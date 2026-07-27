@@ -163,6 +163,9 @@ namespace Inzynierka.Data.Migrations
                     b.Property<string>("ProponowanaSciezkaOkladki")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ProponowaneCechyJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ProponowaneGatunkiIds")
                         .HasColumnType("nvarchar(max)");
 

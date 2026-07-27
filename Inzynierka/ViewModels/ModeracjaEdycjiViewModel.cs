@@ -16,6 +16,12 @@
         // --- CHECKBOXY DECYZYJNE ADMINA ---
         public bool ZastosujOpis { get; set; }
         public bool ZastosujPostacie { get; set; }
+        // Checkbox dla admina
+        public bool ZastosujCechy { get; set; }
+
+        // Pojemniki do wyświetlenia w widoku: klucz to nazwa cechy (np. "Platforma"), wartość to np. "PC, PS4"
+        public Dictionary<string, string> AktualneCechy { get; set; } = new();
+        public Dictionary<string, string> ProponowaneCechy { get; set; } = new();
 
         // NOWE CHECKBOXY:
         public bool ZastosujTytul { get; set; }

@@ -89,6 +89,152 @@
                 </div>
             </div>
         </div>
+        <!-- 3. Porównanie Tytułów -->
+        <div class="card bg-dark text-light mb-4 border-secondary">
+            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
+                <h5 class="text-warning mb-0">3. Porównanie Tytułów</h5>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" asp-for="ZastosujTytul">
+                    <label class="form-check-label font-weight-bold" asp-for="ZastosujTytul">Zastosuj nowe tytuły</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 border-end border-secondary">
+                        <p class="text-muted mb-1">Aktualny tytuł w bazie:</p>
+                        <p>@ViewBag.AktualnyTytul</p>
+                        <p class="text-muted mb-1">Aktualne tytuły alternatywne:</p>
+                        <p>@(string.IsNullOrWhiteSpace(ViewBag.AktualneTytulyAlternatywne) ? "Brak" : ViewBag.AktualneTytulyAlternatywne)</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-success mb-1">Proponowany tytuł:</p>
+                        <p>@(string.IsNullOrWhiteSpace(Model.ProponowanyTytul) ? "Brak zmian" : Model.ProponowanyTytul)</p>
+                        <p class="text-success mb-1">Proponowane tytuły alternatywne:</p>
+                        <p>@(string.IsNullOrWhiteSpace(Model.ProponowaneTytulyAlternatywne) ? "Brak / Usunięte" : Model.ProponowaneTytulyAlternatywne)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Porównanie Gatunków -->
+        <div class="card bg-dark text-light mb-4 border-secondary">
+            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
+                <h5 class="text-warning mb-0">4. Porównanie Gatunków</h5>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" asp-for="ZastosujGatunki">
+                    <label class="form-check-label font-weight-bold" asp-for="ZastosujGatunki">Zastosuj te gatunki</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 border-end border-secondary">
+                        <p class="text-muted mb-1">Aktualne gatunki:</p>
+                        <ul>
+                            @if (ViewBag.AktualneGatunki != null)
+                            {
+                                foreach (var gatunek in ViewBag.AktualneGatunki)
+                                {
+                                    <li>@gatunek</li>
+                                }
+                            }
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-success mb-1">Proponowane gatunki:</p>
+                        <ul>
+                            @if (ViewBag.ProponowaneGatunki != null && ((List<string>)ViewBag.ProponowaneGatunki).Any())
+                            {
+                                foreach (var gatunek in ViewBag.ProponowaneGatunki)
+                                {
+                                    <li>@gatunek</li>
+                                }
+                            }
+                            else
+                            {
+                                <li><em class="text-muted">Brak zgłoszonych gatunków</em></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Porównanie Okładki -->
+        <div class="card bg-dark text-light mb-4 border-secondary">
+            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
+                <h5 class="text-warning mb-0">5. Porównanie Okładki</h5>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" asp-for="ZastosujOkladke">
+                    <label class="form-check-label font-weight-bold" asp-for="ZastosujOkladke">Zastosuj nową okładkę</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 border-end border-secondary text-center">
+                        <p class="text-muted mb-1">Aktualna okładka:</p>
+                        @if (!string.IsNullOrEmpty(ViewBag.AktualnaOkladka))
+                        {
+                            <img src="@ViewBag.AktualnaOkladka" style="max-height: 200px; max-width: 100%; object-fit: contain;" alt="Stara okładka" />
+                        }
+                        else
+                        {
+                            <p>Brak okładki</p>
+                        }
+                    </div>
+                    <div class="col-md-6 text-center">
+                        <p class="text-success mb-1">Proponowana okładka:</p>
+                        @if (!string.IsNullOrEmpty(Model.ProponowanaSciezkaOkladki))
+                        {
+                            <img src="@Model.ProponowanaSciezkaOkladki" style="max-height: 200px; max-width: 100%; object-fit: contain;" alt="Nowa okładka" />
+                        }
+                        else
+                        {
+                            <p><em class="text-muted">Brak nowej okładki</em></p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 6. Porównanie Cech Szczegółowych -->
+        <div class="card bg-dark text-light mb-4 border-secondary">
+            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
+                <h5 class="text-warning mb-0">6. Porównanie Cech Szczegółowych</h5>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" asp-for="ZastosujCechy">
+                    <label class="form-check-label font-weight-bold" asp-for="ZastosujCechy">Zastosuj nowe cechy</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 border-end border-secondary">
+                        <p class="text-muted mb-2">Aktualne cechy (Platforma, PEGI itp.):</p>
+                        <ul>
+                            @foreach (var cecha in Model.AktualneCechy)
+                            {
+                                <li><strong>@cecha.Key:</strong> @cecha.Value</li>
+                            }
+                            @if (!Model.AktualneCechy.Any())
+                            {
+                                <li class="text-muted">Brak zdefiniowanych cech</li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-success mb-2">Proponowane nowe cechy:</p>
+                        <ul>
+                            @foreach (var cecha in Model.ProponowaneCechy)
+                            {
+                                <li><strong>@cecha.Key:</strong> @cecha.Value</li>
+                            }
+                            @if (!Model.ProponowaneCechy.Any())
+                            {
+                                <li class="text-muted">Brak zgłoszonych nowych cech</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div> <!-- KONIEC GŁÓWNEGO ROW -->
     <!-- PRZYCISKI AKCJI -->
     <div class="d-flex gap-2">

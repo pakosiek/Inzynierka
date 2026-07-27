@@ -22,6 +22,7 @@ namespace Inzynierka.Models
         // Przechowujemy zaznaczone przez użytkownika postaci jako tekst (np. "3,7,12")
         [Display(Name = "Proponowane postaci (ID)")]
         public string? ProponowanePostacieIds { get; set; }
+        public string? ProponowaneCechyJson { get; set; }
 
         public string? ProponowanyTytul { get; set; }
         public string? ProponowaneTytulyAlternatywne { get; set; }

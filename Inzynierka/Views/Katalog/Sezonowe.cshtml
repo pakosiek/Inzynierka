@@ -1,0 +1,140 @@
+﻿@model Inzynierka.ViewModels.SezonoweViewModel
+
+@{
+    ViewData["Title"] = Model.AktualnySezon + " - " + Model.Kategoria;
+}
+
+<div class="container mt-4">
+    <h3 class="text-light fw-bold mb-3">Sezonowe @Model.Kategoria</h3>
+
+    <!-- 1. ZAKŁADKI SEZONÓW / LAT ORAZ "SKOCZ DO" -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom border-secondary mb-4 pb-2">
+
+        <!-- Pasek zakładek -->
+        <ul class="nav nav-pills mb-2 mb-md-0 gap-2">
+            @foreach (var s in Model.NawigacjaSezonow)
+            {
+                <li class="nav-item">
+                    <a class="btn btn-sm fw-bold px-3 @(Model.AktualnySezon == s ? "btn-primary text-white" : "btn-outline-secondary text-light")"
+                       asp-action="Sezonowe"
+                       asp-route-kategoria="@Model.Kategoria"
+                       asp-route-sezon="@(Model.Kategoria == "ANIME" ? s : null)"
+                       asp-route-rok="@(Model.Kategoria != "ANIME" ? s : null)">
+                        @s
+                    </a>
+                </li>
+            }
+        </ul>
+
+        <!-- Formularz "Skocz do" -->
+        @if (Model.Kategoria != "ANIME")
+        {
+            <form asp-action="Sezonowe" method="get" class="d-flex align-items-center bg-dark p-1 rounded border border-secondary">
+                <input type="hidden" name="kategoria" value="@Model.Kategoria" />
+                <span class="text-muted small me-2 ms-2 fw-bold">Skocz do:</span>
+                <select name="rok" class="form-select form-select-sm bg-dark text-light border-secondary" style="width: 100px;">
+                    <option value="Później" selected="@(Model.AktualnySezon == "Później" ? "selected" : null)">Później</option>
+                    @for (int r = 2028; r >= 1950; r--)
+                    {
+                        <option value="@r" selected="@(Model.AktualnySezon == r.ToString() ? "selected" : null)">@r</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary ms-2 fw-bold">Go</button>
+            </form>
+        }
+    </div>
+
+    <!-- 2. BELKA GRUPUJĄCA (np. TV New) -->
+    <div class="bg-primary bg-opacity-75 text-center text-white fw-bold py-1 mb-3 rounded-1 shadow-sm">
+        @(Model.Kategoria == "ANIME" ? "Opublikowane w sezonie:" : "Wydane w roku:") @Model.AktualnySezon
+    </div>
+
+    <!-- 3. SIATKA ZASOBÓW (Wzorowana na MAL) -->
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-5">
+        @foreach (var wpis in Model.Wyniki)
+        {
+            <div class="col">
+                <div class="card bg-dark border-secondary h-100 shadow-sm text-light">
+
+                    <!-- Tytuł -->
+                    <div class="card-header border-secondary text-center py-2" style="min-height: 55px; background-color: #1a1a1a;">
+                        <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id" class="fw-bold fs-6 text-decoration-none text-light hover-primary" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                            @wpis.Zasob.Tytul
+                        </a>
+                    </div>
+
+                    <div class="card-body p-2 d-flex flex-column">
+                        <!-- Podtytuł (Data i odcinki) -->
+                        <div class="d-flex justify-content-center gap-3 small text-muted mb-2 border-bottom border-secondary pb-1">
+                            <span>
+                                @(wpis.Zasob.CechyZasobu.FirstOrDefault(c => c.CechaKategorii.Nazwa == "Data premiery")?.Wartosc ?? "Brak daty")
+                            </span>
+                        </div>
+
+                        <!-- Gatunki -->
+                        <div class="text-center mb-2">
+                            @foreach (var gz in wpis.Zasob.GatunkiZasobu.Take(4))
+                            {
+                                <span class="badge bg-secondary bg-opacity-50 text-light fw-normal mx-1" style="font-size: 0.65rem;">@gz.Gatunek.Nazwa</span>
+                            }
+                        </div>
+
+                        <!-- Ciało karty (Obrazek lewo, tekst prawo) -->
+                        <div class="d-flex flex-grow-1 gap-2 mt-1">
+                            <!-- Obrazek -->
+                            <div style="width: 45%; flex-shrink: 0;">
+                                <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id">
+                                    <div class="border border-secondary rounded overflow-hidden" style="aspect-ratio: 3/4; width: 100%; background-color: #000;">
+                                        @if (!string.IsNullOrEmpty(wpis.Zasob.SciezkaOkladki))
+                                        {
+                                            <img src="@wpis.Zasob.SciezkaOkladki" alt="Okładka" style="width: 100%; height: 100%; object-fit: cover;" />
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex align-items-center justify-content-center h-100 text-muted small">Brak okładki</div>
+                                        }
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Szczegóły tekstu -->
+                            <div class="d-flex flex-column" style="width: 55%;">
+                                <div class="small mb-1 text-muted">
+                                    <span class="d-block mb-1">
+                                        <strong>@Model.NazwaCechyTworcow:</strong>
+                                        <span class="text-info">@(wpis.Zasob.CechyZasobu.FirstOrDefault(c => c.CechaKategorii.Nazwa == Model.NazwaCechyTworcow)?.Wartosc ?? "?")</span>
+                                    </span>
+                                </div>
+                                <div class="small text-light" style="font-size: 0.75rem; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; text-align: justify; line-height: 1.4;">
+                                    @(!string.IsNullOrWhiteSpace(wpis.Zasob.Opis) ? wpis.Zasob.Opis : "Brak opisu dla tej pozycji w bazie danych.")
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stopka (Ocena, liczba ocen i przycisk) -->
+                    <div class="card-footer border-secondary p-1 px-2 d-flex justify-content-between align-items-center" style="background-color: #1f1f1f;">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-light fw-bold" style="font-size: 0.85rem;">
+                                <span class="text-warning">★</span> @(wpis.SredniaOcena > 0 ? wpis.SredniaOcena.ToString("0.00") : "N/A")
+                            </span>
+                            <span class="text-muted small" style="font-size: 0.75rem;">
+                                <i class="bi bi-person-fill"></i> @wpis.LiczbaGlosow
+                            </span>
+                        </div>
+                        <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id" class="btn btn-success btn-sm px-3 py-0" style="font-size: 0.75rem; line-height: 1.8;">
+                            Dodaj
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Wyniki.Any())
+    {
+        <div class="text-center p-5 border border-secondary rounded bg-dark mt-3">
+            <p class="text-light fs-5 mb-0">Brak premier w sezonie @Model.AktualnySezon.</p>
+        </div>
+    }
+</div>
