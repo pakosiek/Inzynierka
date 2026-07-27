@@ -14,6 +14,7 @@ public class EmailSender : IEmailSender
 
         var client = new SmtpClient("smtp.gmail.com", 587)
         {
+            UseDefaultCredentials = false,
             Credentials = new NetworkCredential("mojabibliotekacyfrowa@gmail.com", mailPassword),
             EnableSsl = true
         };
