@@ -586,7 +586,7 @@ namespace Inzynierka.Controllers
                     UzytkownikId = userId,
                     Wartosc = wartoscOceny,
                     Status = statusZasobu,
-                    DataWystawienia = DateTime.Now
+                    DataWystawienia = DateTime.UtcNow
                 };
                 _context.Oceny.Add(nowyWpis);
             }
