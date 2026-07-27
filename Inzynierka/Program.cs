@@ -4,23 +4,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.UI.Services;
 
-var options = new WebApplicationOptions
-{
-    Args = args,
-    // jeśli potrzebujesz, możesz tu wskazać środowisko, ale standardowo wystarczy:
-};
+// Ominięcie limitu inotify (128 instancji) w środowisku Linux na Renderze
+Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
 
-var builder = WebApplication.CreateBuilder(options);
+var builder = WebApplication.CreateBuilder(args);
 
-// Wyłączenie śledzenia zmian plików (FileSystemWatcher / inotify) w konfiguracji:
-builder.Configuration.Sources.Clear();
-builder.Configuration
-    .SetBasePath(Directory.GetCurrentDirectory())
-    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: false)
-    .AddEnvironmentVariables();
-
-// 1. Połączenie z bazą danych
+// 1. Połączenie z bazą danych (obsługa zmiennej środowiskowej z Rendera lub appsettings lokalnie)
 var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
                        ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
@@ -38,6 +27,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddRazorPages();
 
 // 3. Rejestracja serwisu wysyłającego maile
 builder.Services.AddTransient<IEmailSender, EmailSender>();
