@@ -69,7 +69,6 @@ namespace Inzynierka.Controllers
 
             ViewBag.OcenaUzytkownika = 0;
             ViewBag.StatusUzytkownika = 0;
-            ViewBag.CzyWBibliotece = false;
 
             if (User.Identity.IsAuthenticated)
             {
@@ -81,7 +80,6 @@ namespace Inzynierka.Controllers
                 {
                     ViewBag.OcenaUzytkownika = ocenaUsera.Wartosc;
                     ViewBag.StatusUzytkownika = ocenaUsera.Status;
-                    ViewBag.CzyWBibliotece = true;
                 }
             }
 
@@ -733,34 +731,6 @@ namespace Inzynierka.Controllers
             // Prosta tolerancja na literówki (np. wspólne znaki lub zbliżona długość)
             int wspolne = s1.Intersect(s2).Count();
             return wspolne >= Math.Min(s1.Length, s2.Length) - 2 && Math.Abs(s1.Length - s2.Length) <= 2;
-        }
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize]
-        public async Task<IActionResult> DodajDoBiblioteki(int zasobId)
-        {
-            var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
-
-            // Upewniamy się, że gra już nie istnieje u tego usera
-            var istnieje = await _context.Oceny
-                .AnyAsync(o => o.ZasobCyfrowyId == zasobId && o.UzytkownikId == userId);
-
-            if (!istnieje)
-            {
-                var nowyWpis = new Ocena
-                {
-                    ZasobCyfrowyId = zasobId,
-                    UzytkownikId = userId,
-                    Wartosc = 0, // Domyślnie brak oceny
-                    Status = 5,  // Domyślnie status 5, np. "Planowane"
-                    DataWystawienia = DateTime.Now
-                };
-                _context.Oceny.Add(nowyWpis);
-                await _context.SaveChangesAsync();
-            }
-
-            // Po dodaniu wracamy na stronę gry - teraz załadują się dropdowny
-            return RedirectToAction("Details", new { id = zasobId });
         }
 
         private bool ZasobCyfrowyExists(int id)

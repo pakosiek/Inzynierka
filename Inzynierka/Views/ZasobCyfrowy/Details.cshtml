@@ -88,54 +88,42 @@
                     </div>
                 </div>
 
-                <!-- Pasek akcji użytkownika (Status + Ocena) -->
+               <!-- Pasek akcji użytkownika (Status + Ocena) -->
                 @if (User.Identity.IsAuthenticated)
                 {
-                    if (ViewBag.CzyWBibliotece)
-                    {
-                        <div class="d-flex align-items-center gap-2">
-                            <!-- TO NAPRAWIA BŁĄD W JS - Generuje ukryty token dla funkcji fetch -->
-                            @Html.AntiForgeryToken()
+                    <div class="d-flex align-items-center gap-2">
+        
+                        <!-- TO JEST BRAKUJĄCY ELEMENT, KTÓRY NAPRAWIA BŁĄD W JS -->
+                        @Html.AntiForgeryToken()
 
-                            <!-- Dropdown Statusu -->
-                            <select id="status-dropdown" class="form-select form-select-sm bg-primary text-white border-primary fw-bold shadow-none" style="width: 150px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
-                                <option value="1" selected="@(ViewBag.StatusUzytkownika == 1 ? "selected" : null)">W trakcie</option>
-                                <option value="2" selected="@(ViewBag.StatusUzytkownika == 2 ? "selected" : null)">Ukończone</option>
-                                <option value="3" selected="@(ViewBag.StatusUzytkownika == 3 ? "selected" : null)">Wstrzymane</option>
-                                <option value="4" selected="@(ViewBag.StatusUzytkownika == 4 ? "selected" : null)">Porzucone</option>
-                                <option value="5" selected="@(ViewBag.StatusUzytkownika == 5 ? "selected" : null)">Planowane</option>
-                            </select>
+                        <!-- Dropdown Statusu -->
+                        <select id="status-dropdown" class="form-select form-select-sm bg-primary text-white border-primary fw-bold shadow-none" style="width: 150px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
+                            <option value="0" selected="@(ViewBag.StatusUzytkownika == 0 ? "selected" : null)">+ Dodaj do listy</option>
+                            <option value="1" selected="@(ViewBag.StatusUzytkownika == 1 ? "selected" : null)">W trakcie</option>
+                            <option value="2" selected="@(ViewBag.StatusUzytkownika == 2 ? "selected" : null)">Ukończone</option>
+                            <option value="3" selected="@(ViewBag.StatusUzytkownika == 3 ? "selected" : null)">Wstrzymane</option>
+                            <option value="4" selected="@(ViewBag.StatusUzytkownika == 4 ? "selected" : null)">Porzucone</option>
+                            <option value="5" selected="@(ViewBag.StatusUzytkownika == 5 ? "selected" : null)">Planowane</option>
+                        </select>
 
-                            <!-- Dropdown Oceny -->
-                            <select id="ocena-dropdown" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" style="width: 170px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
-                                <option value="0" selected="@(ViewBag.OcenaUzytkownika == 0 ? "selected" : null)">Wybierz</option>
-                                <option value="10" selected="@(ViewBag.OcenaUzytkownika == 10 ? "selected" : null)">10 - Arcydzieło</option>
-                                <option value="9" selected="@(ViewBag.OcenaUzytkownika == 9 ? "selected" : null)">9 - Rewelacyjne</option>
-                                <option value="8" selected="@(ViewBag.OcenaUzytkownika == 8 ? "selected" : null)">8 - Bardzo dobre</option>
-                                <option value="7" selected="@(ViewBag.OcenaUzytkownika == 7 ? "selected" : null)">7 - Dobre</option>
-                                <option value="6" selected="@(ViewBag.OcenaUzytkownika == 6 ? "selected" : null)">6 - Niezłe</option>
-                                <option value="5" selected="@(ViewBag.OcenaUzytkownika == 5 ? "selected" : null)">5 - Przeciętne</option>
-                                <option value="4" selected="@(ViewBag.OcenaUzytkownika == 4 ? "selected" : null)">4 - Słabe</option>
-                                <option value="3" selected="@(ViewBag.OcenaUzytkownika == 3 ? "selected" : null)">3 - Bardzo słabe</option>
-                                <option value="2" selected="@(ViewBag.OcenaUzytkownika == 2 ? "selected" : null)">2 - Okropne</option>
-                                <option value="1" selected="@(ViewBag.OcenaUzytkownika == 1 ? "selected" : null)">1 - Beznadziejne</option>
-                            </select>
+                        <!-- Dropdown Oceny -->
+                        <select id="ocena-dropdown" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" style="width: 170px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
+                            <option value="0" selected="@(ViewBag.OcenaUzytkownika == 0 ? "selected" : null)">Wybierz</option>
+                            <option value="10" selected="@(ViewBag.OcenaUzytkownika == 10 ? "selected" : null)">10 - Arcydzieło</option>
+                            <option value="9" selected="@(ViewBag.OcenaUzytkownika == 9 ? "selected" : null)">9 - Rewelacyjne</option>
+                            <option value="8" selected="@(ViewBag.OcenaUzytkownika == 8 ? "selected" : null)">8 - Bardzo dobre</option>
+                            <option value="7" selected="@(ViewBag.OcenaUzytkownika == 7 ? "selected" : null)">7 - Dobre</option>
+                            <option value="6" selected="@(ViewBag.OcenaUzytkownika == 6 ? "selected" : null)">6 - Niezłe</option>
+                            <option value="5" selected="@(ViewBag.OcenaUzytkownika == 5 ? "selected" : null)">5 - Przeciętne</option>
+                            <option value="4" selected="@(ViewBag.OcenaUzytkownika == 4 ? "selected" : null)">4 - Słabe</option>
+                            <option value="3" selected="@(ViewBag.OcenaUzytkownika == 3 ? "selected" : null)">3 - Bardzo słabe</option>
+                            <option value="2" selected="@(ViewBag.OcenaUzytkownika == 2 ? "selected" : null)">2 - Okropne</option>
+                            <option value="1" selected="@(ViewBag.OcenaUzytkownika == 1 ? "selected" : null)">1 - Beznadziejne</option>
+                        </select>
 
-                            <!-- Interaktywny komunikat o zapisie -->
-                            <span id="save-status" class="text-success small fw-bold ms-2" style="opacity: 0; transition: opacity 0.3s;">Zapisano ✓</span>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="d-flex align-items-center gap-2">
-                            <form asp-controller="ZasobCyfrowy" asp-action="DodajDoBiblioteki" method="post" class="m-0">
-                                <input type="hidden" name="zasobId" value="@Model.Id" />
-                                <button type="submit" class="btn btn-success fw-bold shadow-sm">
-                                    + Dodaj do biblioteki
-                                </button>
-                            </form>
-                        </div>
-                    }
+                        <!-- Interaktywny komunikat o zapisie -->
+                        <span id="save-status" class="text-success small fw-bold ms-2" style="opacity: 0; transition: opacity 0.3s;">Zapisano ✓</span>
+                    </div>
                 }
 
                 <!-- Gatunki -->
