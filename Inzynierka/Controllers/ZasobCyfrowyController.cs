@@ -230,7 +230,6 @@ namespace Inzynierka.Controllers
                             await okladka.CopyToAsync(memoryStream);
                             byte[] imageBytes = memoryStream.ToArray();
                             string base64String = Convert.ToBase64String(imageBytes);
-
                             proponowanaSciezkaOkladki = $"data:{okladka.ContentType};base64,{base64String}";
                         }
                     }
@@ -248,7 +247,8 @@ namespace Inzynierka.Controllers
                         ZasobCyfrowyId = zasobWBazie.Id,
                         UzytkownikId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier),
                         Status = Inzynierka.Models.StatusZasobu.Oczekujacy,
-                        DataZgloszenia = DateTime.Now,
+                        // NAPRAWA: Zmiana na UtcNow dla bazy PostgreSQL
+                        DataZgloszenia = DateTime.UtcNow,
 
                         ProponowanyOpis = zasobCyfrowy.Opis,
                         ProponowanePostacieIds = ProponowanePostacieIds,
@@ -264,9 +264,10 @@ namespace Inzynierka.Controllers
 
                     TempData["SuccessMessage"] = "Twoja propozycja edycji została wysłana do akceptacji!";
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // Logowanie błędu opcjonalnie
+                    // Koniec z cichym połykaniem błędów! Teraz od razu zobaczysz, co poszło nie tak.
+                    TempData["ErrorMessage"] = "Wystąpił błąd podczas zapisu: " + (ex.InnerException?.Message ?? ex.Message);
                 }
 
                 return RedirectToAction("Details", new { id = zasobCyfrowy.Id });
