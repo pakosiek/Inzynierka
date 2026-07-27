@@ -1,0 +1,99 @@
+﻿@model Inzynierka.Models.ApplicationUser
+
+@{
+    ViewData["Title"] = "Mój Profil";
+    var displayName = !string.IsNullOrWhiteSpace(Model.Pseudonim) ? Model.Pseudonim : Model.Email;
+
+    // Odbieramy listę ocen z kontrolera
+    var mojeOceny = ViewBag.MojeOceny as IEnumerable<Inzynierka.Models.Ocena>;
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <!-- Lewa kolumna: Awatar i podstawowe dane -->
+        <div class="col-md-4 col-lg-3 mb-4">
+            <div class="card bg-dark border-secondary text-center p-4 shadow">
+
+                <!-- ZDJĘCIE AWATARA -->
+                <div class="mx-auto mb-3 border border-secondary" style="width: 150px; height: 150px; overflow: hidden; border-radius: 50%;">
+                    @if (!string.IsNullOrEmpty(Model.SciezkaAwatara))
+                    {
+                        <img src="@Model.SciezkaAwatara" alt="Twój Awatar" style="width: 100%; height: 100%; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="bg-secondary d-flex align-items-center justify-content-center w-100 h-100">
+                            <span class="fs-1 text-light">👤</span>
+                        </div>
+                    }
+                </div>
+
+                <!-- Przycisk wgrywania -->
+                <form asp-action="ZmienAwatar" method="post" enctype="multipart/form-data" class="mb-4">
+                    <label for="awatarInput" class="btn btn-outline-info btn-sm w-100 mb-1" style="cursor: pointer;">
+                        Zmień zdjęcie
+                    </label>
+                    <input type="file" name="awatar" id="awatarInput" class="d-none" onchange="this.form.submit()" accept="image/*" />
+                </form>
+
+                <!-- Imię / Pseudonim (E-mail został usunięty) -->
+                <h4 class="text-light fw-bold text-break mb-1">@displayName</h4>
+
+                <!-- Plakietka tylko dla Admina -->
+                @if (ViewBag.IsAdmin != null && ViewBag.IsAdmin)
+                {
+                    <span class="badge bg-danger mt-2">Administrator</span>
+                }
+            </div>
+        </div>
+
+        <!-- Prawa kolumna: Nawigacja po listach -->
+        <div class="col-md-8 col-lg-9">
+            <h3 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">Moje Listy</h3>
+
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+
+                <div class="col">
+                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="GRA" class="text-decoration-none">
+                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
+                            <h4 class="text-light mb-0 fw-bold">🎮 Gry</h4>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col">
+                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="ANIME" class="text-decoration-none">
+                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
+                            <h4 class="text-light mb-0 fw-bold">⛩️ Anime</h4>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col">
+                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="FILM" class="text-decoration-none">
+                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
+                            <h4 class="text-light mb-0 fw-bold">🎬 Filmy</h4>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col">
+                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="SERIAL" class="text-decoration-none">
+                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
+                            <h4 class="text-light mb-0 fw-bold">📺 Seriale</h4>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col">
+                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="MANGA" class="text-decoration-none">
+                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
+                            <h4 class="text-light mb-0 fw-bold">📖 Manga</h4>
+                        </div>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

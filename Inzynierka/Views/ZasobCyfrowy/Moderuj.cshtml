@@ -1,0 +1,101 @@
+﻿@model Inzynierka.ViewModels.ModeracjaEdycjiViewModel
+
+@{
+    ViewData["Title"] = "Moderacja Edycji";
+}
+
+<h2 class="text-light mb-4">Weryfikacja proponowanych zmian</h2>
+
+<form asp-action="Moderuj" method="post">
+    <!-- Ukryte pola ID, niezbędne do przesłania danych do kontrolera -->
+    <input type="hidden" asp-for="EdycjaId" />
+    <input type="hidden" asp-for="ZasobCyfrowyId" />
+
+    <div class="row">
+        <!-- ========================================== -->
+        <!-- 1. SEKCJA OPISU -->
+        <!-- ========================================== -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark border-secondary">
+                <div class="card-header border-secondary text-warning fw-bold d-flex justify-content-between align-items-center">
+                    <span>1. Porównanie Opisów</span>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOpis" id="checkOpis" style="cursor: pointer;">
+                        <label class="form-check-label text-light ms-2 fw-bold" for="checkOpis" style="cursor: pointer;">Zastosuj ten opis</label>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end border-secondary">
+                            <span class="text-muted small">Aktualny opis w bazie:</span>
+                            <p class="text-light text-opacity-75 mt-2">@(string.IsNullOrWhiteSpace(Model.AktualnyOpis) ? "Brak opisu." : Model.AktualnyOpis)</p>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-success small">Proponowany nowy opis:</span>
+                            <p class="text-light mt-2">@(string.IsNullOrWhiteSpace(Model.ProponowanyOpis) ? "Użytkownik nie zaproponował zmian." : Model.ProponowanyOpis)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 2. SEKCJA POSTACI -->
+        <!-- ========================================== -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark border-secondary">
+                <div class="card-header border-secondary text-warning fw-bold d-flex justify-content-between align-items-center">
+                    <span>2. Porównanie Postaci</span>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujPostacie" id="zastosujPostacieCheck" style="cursor: pointer;">
+                        <label class="form-check-label text-light fw-bold ms-2" for="zastosujPostacieCheck" style="cursor: pointer;">Zastosuj te postacie</label>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end border-secondary">
+                            <span class="text-muted small">Aktualne postacie przypisane do gry:</span>
+                            <ul class="text-light mt-2 list-unstyled">
+                                @if (ViewBag.AktualnePostacie != null && ((IEnumerable<string>)ViewBag.AktualnePostacie).Any())
+                                {
+                                    foreach (var postac in ViewBag.AktualnePostacie)
+                                    {
+                                        <li>- @postac</li>
+                                    }
+                                }
+                                else
+                                {
+                                    <li class="fst-italic text-secondary">Brak postaci w bazie</li>
+                                }
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-success small">Proponowana nowa lista postaci:</span>
+                            <ul class="text-light mt-2 list-unstyled">
+                                @if (ViewBag.ProponowanePostacie != null && ((IEnumerable<string>)ViewBag.ProponowanePostacie).Any())
+                                {
+                                    foreach (var postac in ViewBag.ProponowanePostacie)
+                                    {
+                                        <li class="fw-bold">- @postac</li>
+                                    }
+                                }
+                                else
+                                {
+                                    <li class="fst-italic text-secondary">Brak zgłoszonych postaci</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!-- KONIEC GŁÓWNEGO ROW -->
+    <!-- PRZYCISKI AKCJI -->
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success fw-bold">Zapisz wybrane zmiany do bazy</button>
+        <button type="submit" asp-action="OdrzucEdycje" asp-route-id="@Model.EdycjaId" class="btn btn-danger mx-2" formnovalidate onclick="return confirm('Czy na pewno chcesz usunąć tę propozycję zmian?');">
+            Odrzuć propozycję
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Anuluj i wróć</a>
+    </div>
+</form>

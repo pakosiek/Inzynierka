@@ -1,0 +1,169 @@
+﻿@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
+
+@{
+    // Ustawiamy ładny tytuł na karcie przeglądarki
+    ViewData["Title"] = "Katalog Zasobów";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-2">
+    <!-- Usunąłem text-light, żeby tekst przyjął domyślny kolor (będzie widoczny i na jasnym, i na ciemnym tle) -->
+    <h2 class="m-0">Katalog Zasobów</h2>
+
+    <!-- Dodane bezpieczne znaki zapytania (Null-conditional operator) -->
+    @if (User?.Identity?.IsAuthenticated == true)
+    {
+        <a asp-action="Create" class="btn btn-success fw-bold">
+            + Dodaj nowy zasób do bazy
+        </a>
+    }
+    else
+    {
+        <span class="text-muted small">Zaloguj się, aby dodawać zasoby</span>
+    }
+</div>
+
+<!-- ========================================================================= -->
+<!-- NOWOŚĆ: TABELA Z OCZEKUJĄCYMI POPRAWKAMI OPISÓW (WIDOCZNA TYLKO GDY SĄ EDYCJE) -->
+<!-- ========================================================================= -->
+@if (ViewBag.OczekujaceEdycje != null && ((IEnumerable<dynamic>)ViewBag.OczekujaceEdycje).Any())
+{
+    <div class="alert alert-warning mt-3 shadow-sm">
+        <h4 class="alert-heading">Zgłoszone poprawki do moderacji!</h4>
+        <p class="mb-0">Poniżej znajdują się propozycje zmian w istniejących zasobach.</p>
+    </div>
+
+    <table class="table table-bordered border-warning mb-5">
+        <thead class="table-warning">
+            <tr>
+                <th>Tytuł gry</th>
+                <th>Kto zaproponował</th>
+                <th>Data zgłoszenia</th>
+                <th>Akcja</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var edycja in ViewBag.OczekujaceEdycje)
+            {
+                <tr>
+                    <td class="fw-bold align-middle">@edycja.ZasobCyfrowy.Tytul</td>
+                    <td class="align-middle">@(string.IsNullOrWhiteSpace(edycja.Uzytkownik?.Pseudonim) ? edycja.Uzytkownik?.UserName : edycja.Uzytkownik?.Pseudonim)</td>
+                    <td class="align-middle">@edycja.DataZgloszenia.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td class="align-middle">
+                        <a asp-action="Moderuj" asp-route-id="@edycja.Id" class="btn btn-sm btn-primary fw-bold">Oceń zgłoszenie</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <hr class="mb-5" />
+}
+<!-- ========================================================================= -->
+<!-- KONIEC NOWOŚCI -->
+<!-- ========================================================================= -->
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.Tytul)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Opis)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Status)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Kategoria)
+            </th>
+            <th>
+                Autor
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ZasobNadrzedny)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Tytul)
+                </td>
+                <td class="align-middle" style="max-width: 400px; word-wrap: break-word; word-break: break-word;">
+                    @if (!string.IsNullOrEmpty(item.Opis) && item.Opis.Length > 150)
+                    {
+                        // Ucinamy przy 150 znakach, żeby tabela wyglądała zgrabnie
+                        var shortText = item.Opis.Substring(0, 150) + "...";
+                        var uniqueId = "zasob_" + item.Id;
+
+                        <span id="short-@uniqueId">@shortText</span>
+                        <span id="full-@uniqueId" class="d-none">@item.Opis</span>
+                        <a href="javascript:void(0);" onclick="toggleOpisZasobu('@uniqueId')" id="btn-@uniqueId" class="text-info text-decoration-none fw-bold ms-1" style="font-size: 0.85rem;">Rozwiń</a>
+                    }
+                    else
+                    {
+                        @item.Opis
+                    }
+                </td>
+                <td>
+                    @if (item.Status.ToString() == "Oczekujacy")
+                    {
+                        <span class="badge bg-danger">Do zatwierdzenia</span>
+                    }
+                    else if (item.Status.ToString() == "Zatwierdzony")
+                    {
+                        <span class="badge bg-success">Zatwierdzone</span>
+                    }
+                    else
+                    {
+                        @item.Status
+                    }
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Kategoria.Nazwa)
+                </td>
+                <td>
+                    @(string.IsNullOrWhiteSpace(item.Uzytkownik.Pseudonim) ? item.Uzytkownik.UserName : item.Uzytkownik.Pseudonim)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ZasobNadrzedny.Tytul)
+                </td>
+                <td>
+                    @if (item.Status.ToString() == "Oczekujacy")
+                    {
+                        <a asp-action="Zatwierdz" asp-route-id="@item.Id" class="text-success fw-bold text-decoration-none">Zatwierdź</a> <span class="text-muted">|</span>
+                    }
+                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        function toggleOpisZasobu(id) {
+            var shortText = document.getElementById('short-' + id);
+            var fullText = document.getElementById('full-' + id);
+            var btn = document.getElementById('btn-' + id);
+
+            if (fullText.classList.contains('d-none')) {
+                // Rozwijanie
+                fullText.classList.remove('d-none');
+                shortText.classList.add('d-none');
+                btn.innerText = 'Zwiń';
+            } else {
+                // Zwijanie
+                fullText.classList.add('d-none');
+                shortText.classList.remove('d-none');
+                btn.innerText = 'Rozwiń';
+            }
+        }
+    </script>
+}

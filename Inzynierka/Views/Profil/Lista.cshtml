@@ -1,0 +1,121 @@
+﻿@model IEnumerable<Inzynierka.Models.Ocena>
+
+@{
+    ViewData["Title"] = "Moja Lista - " + ViewBag.Kategoria;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-baseline border-bottom border-secondary pb-2 mb-3">
+        <h2 class="text-light fw-bold mb-0">Lista: @ViewBag.Kategoria</h2>
+        <a asp-controller="Profil" asp-action="Index" class="text-muted text-decoration-none hover-white">Wróć do kokpitu</a>
+    </div>
+
+    <!-- PASEK SORTOWANIA I FILTRÓW -->
+    <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex justify-content-between align-items-center">
+        <div class="text-muted small fw-bold">
+            Znaleziono wpisów: <span class="text-light">@Model.Count()</span>
+        </div>
+
+        <form asp-controller="Profil" asp-action="Lista" method="get" class="d-flex align-items-center gap-2 m-0">
+            <!-- Przekazujemy kategorię w ukrytym polu, żeby jej nie zgubić przy zmianie sortowania -->
+            <input type="hidden" name="kategoria" value="@ViewBag.Kategoria" />
+
+            <label for="sortOrder" class="text-muted small fw-bold text-nowrap m-0">Sortuj według:</label>
+            <select name="sortOrder" id="sortOrder" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" style="width: auto; min-width: 200px;" onchange="this.form.submit()">
+                <option value="date_desc" selected="@(ViewBag.CurrentSort == "date_desc" || string.IsNullOrEmpty(ViewBag.CurrentSort) ? "selected" : null)">@ViewBag.OstatnioTekst (Najnowsze)</option>
+                <option value="date_asc" selected="@(ViewBag.CurrentSort == "date_asc" ? "selected" : null)">@ViewBag.OstatnioTekst (Najstarsze)</option>
+                <option value="score_desc" selected="@(ViewBag.CurrentSort == "score_desc" ? "selected" : null)">Moja ocena (Najwyższe)</option>
+                <option value="score_asc" selected="@(ViewBag.CurrentSort == "score_asc" ? "selected" : null)">Moja ocena (Najniższe)</option>
+                <option value="global_rating" selected="@(ViewBag.CurrentSort == "global_rating" ? "selected" : null)">Globalna ocena serwisu</option>
+                <option value="popularity" selected="@(ViewBag.CurrentSort == "popularity" ? "selected" : null)">Popularność na platformie</option>
+                <option value="title_asc" selected="@(ViewBag.CurrentSort == "title_asc" ? "selected" : null)">Tytuł (A-Z)</option>
+                <option value="title_desc" selected="@(ViewBag.CurrentSort == "title_desc" ? "selected" : null)">Tytuł (Z-A)</option>
+            </select>
+        </form>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-4 text-center mt-3">
+            <p class="text-light fs-5 mb-0">Nie masz jeszcze żadnych wpisów w kategorii @ViewBag.Kategoria.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-xl-2 g-3">
+            @foreach (var wpis in Model)
+            {
+                <div class="col">
+                    <div class="d-flex bg-dark text-light border border-secondary shadow-sm h-100" style="min-height: 160px;">
+
+                        <!-- LEWA STRONA: Okładka -->
+                        <div style="width: 110px; min-width: 110px; border-right: 1px solid #6c757d;">
+                            @if (!string.IsNullOrEmpty(wpis.ZasobCyfrowy.SciezkaOkladki))
+                            {
+                                <img src="@wpis.ZasobCyfrowy.SciezkaOkladki" alt="Okładka" style="width: 100%; height: 100%; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="bg-secondary d-flex align-items-center justify-content-center w-100 h-100 small text-light text-opacity-50">
+                                    Brak
+                                </div>
+                            }
+                        </div>
+
+                        <!-- PRAWA STRONA: Zawartość karty -->
+                        <div class="d-flex flex-column flex-grow-1">
+
+                            <div class="p-3 flex-grow-1">
+                                <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.ZasobCyfrowyId" class="text-light text-decoration-none fs-5 fw-bold d-block lh-sm mb-1">
+                                    @wpis.ZasobCyfrowy.Tytul
+                                </a>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center p-2 px-3 bg-black bg-opacity-25 border-top border-secondary" style="font-size: 0.9em;">
+                                <div class="d-flex gap-4">
+
+                                    <span class="text-light fw-bold" title="Twoja ocena">
+                                        <span class="text-warning">★</span> @(wpis.Wartosc > 0 ? wpis.Wartosc.ToString() : "-")
+                                    </span>
+
+                                    <span class="fw-bold">
+                                        @if (wpis.Status == 1)
+                                        {
+                                            <span class="text-primary">W trakcie</span>
+                                        }
+                                        else if (wpis.Status == 2)
+                                        {
+
+                                            <span class="text-success">Ukończone</span>
+                                        }
+                                        else if (wpis.Status == 3)
+                                        {
+
+                                            <span class="text-warning">Wstrzymane</span>
+                                        }
+                                        else if (wpis.Status == 4)
+                                        {
+
+                                            <span class="text-danger">Porzucone</span>
+                                        }
+                                        else if (wpis.Status == 5)
+                                        {
+
+                                            <span class="text-muted">Planowane</span>
+                                        }
+                                    </span>
+                                </div>
+
+                                <div>
+                                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.ZasobCyfrowyId" class="text-light text-decoration-none hover-white" title="Przejdź do strony zasobu by edytować">
+                                        Edytuj
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

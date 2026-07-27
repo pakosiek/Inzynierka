@@ -1,0 +1,91 @@
+﻿@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
+
+@{
+    ViewData["Title"] = "Strona Główna";
+}
+
+<div class="text-center mt-5 mb-5">
+    <h1 class="display-4">Witaj w Cyfrowej Bibliotece!</h1>
+    <p class="lead">Odkrywaj, oceniaj i dodawaj swoje ulubione gry, filmy oraz seriale.</p>
+</div>
+
+<hr />
+
+<h3 class="mb-4">Ostatnio dodane nowości</h3>
+
+<div class="container mt-4">
+    <div class="row">
+
+        <!-- LEWA KOLUMNA: Główna siatka kafelków (8 z 12 kolumn) -->
+        <div class="col-lg-8">
+            <h4 class="mb-3 border-bottom border-secondary pb-2 text-light">Ostatnio dodane nowości</h4>
+
+            <div class="row row-cols-1 row-cols-md-2 g-4">
+                <!-- KAFELEK 1 (Twój obecny Wiedźmin) -->
+                <div class="col">
+                    <div class="card h-100 bg-dark border-secondary">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">Wiedźmin 3: Dziki Gon</h5>
+                            <p class="card-text small text-muted mb-2">Kategoria: GRA</p>
+                            <span class="badge bg-secondary me-1">RPG</span>
+                            <span class="badge bg-secondary">PC</span>
+                        </div>
+                        <div class="card-footer border-secondary">
+                            <a href="#" class="btn btn-outline-primary btn-sm">Zobacz szczegóły</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KAFELEK 2 (Przykład z Light Novel) -->
+                <div class="col">
+                    <div class="card h-100 bg-dark border-secondary">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">Re:Zero IF Stories</h5>
+                            <p class="card-text small text-muted mb-2">Kategoria: LIGHT NOVEL</p>
+                            <span class="badge bg-secondary me-1">Fantasy</span>
+                            <span class="badge bg-secondary">Isekai</span>
+                        </div>
+                        <div class="card-footer border-secondary">
+                            <a href="#" class="btn btn-outline-primary btn-sm">Zobacz szczegóły</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRAWA KOLUMNA: Sidebar z rankingiem (4 z 12 kolumn) -->
+        <div class="col-lg-4">
+            <h4 class="mb-3 border-bottom border-secondary pb-2 text-light">Najwyżej oceniane</h4>
+
+            <div class="list-group list-group-flush border border-secondary rounded">
+                <!-- Pozycja 1 -->
+                <a href="#" class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-3">
+                    <div>
+                        <span class="fw-bold me-3 text-warning">1</span>
+                        Fate/strange Fake
+                    </div>
+                    <span class="badge bg-primary rounded-pill">9.8</span>
+                </a>
+
+                <!-- Pozycja 2 -->
+                <a href="#" class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-3">
+                    <div>
+                        <span class="fw-bold me-3 text-warning">2</span>
+                        Wiedźmin 3: Dziki Gon
+                    </div>
+                    <span class="badge bg-primary rounded-pill">9.5</span>
+                </a>
+
+                <!-- Pozycja 3 -->
+                <a href="#" class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-3">
+                    <div>
+                        <span class="fw-bold me-3 text-warning">3</span>
+                        Yakuza 0
+                    </div>
+                    <span class="badge bg-primary rounded-pill">9.2</span>
+                </a>
+            </div>
+        </div>
+
+    </div>
+</div>

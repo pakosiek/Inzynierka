@@ -1,0 +1,71 @@
+@model Inzynierka.Models.Postac
+
+@{
+    ViewData["Title"] = "Dodaj Postać";
+    var zasobId = ViewBag.ZasobId as int?;
+}
+
+<div class="container mt-4">
+    <h2 class="text-light mb-4 border-bottom border-secondary pb-2">
+        @(zasobId.HasValue ? "Dodaj nową postać do zasobu" : "Dodaj nową postać do bazy")
+    </h2>
+
+    <div class="row">
+        <div class="col-md-6">
+            <!-- PAMIĘTAJ O ENCTYPE przy plikach! -->
+            <form asp-action="Create" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <!-- Przekazujemy ukryte ID zasobu do kontrolera -->
+                @if (zasobId.HasValue)
+                {
+                    <input type="hidden" name="zasobId" value="@zasobId" />
+                }
+
+                <div class="form-group mb-3">
+                    <label asp-for="ImieINazwisko" class="control-label text-light fw-bold"></label>
+                    <input asp-for="ImieINazwisko" class="form-control bg-dark text-light border-secondary" />
+                    <span asp-validation-for="ImieINazwisko" class="text-danger"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label class="control-label text-light fw-bold">Zdjęcie (Avatar)</label>
+                    <input type="file" name="zdjecie" class="form-control bg-dark text-light border-secondary" accept="image/*" />
+                </div>
+
+                <div class="form-group mb-3">
+                    <label asp-for="Opis" class="control-label text-light fw-bold"></label>
+                    <textarea asp-for="Opis" class="form-control bg-dark text-light border-secondary" rows="4"></textarea>
+                    <span asp-validation-for="Opis" class="text-danger"></span>
+                </div>
+
+                <!-- Złoty detal: Rola postaci (widoczna tylko jeśli dodajemy ją z poziomu gry) -->
+                @if (zasobId.HasValue)
+                {
+                    <div class="form-group mb-4 p-3 border border-secondary rounded bg-dark">
+                        <label class="control-label text-warning fw-bold mb-2">Rola w tym dziele</label>
+                        <select name="rola" class="form-control bg-dark text-light border-secondary">
+                            <option value="Main">Main (Główna)</option>
+                            <option value="Supporting">Supporting (Poboczna)</option>
+                            <option value="Guest">Guest (Gościnna)</option>
+                        </select>
+                    </div>
+                }
+
+                <div class="form-group mt-4">
+                    <input type="submit" value="Zapisz postać" class="btn btn-primary fw-bold px-4" />
+                    @if (zasobId.HasValue)
+                    {
+                        <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@zasobId" class="btn btn-outline-secondary ms-2">Anuluj i wróć</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

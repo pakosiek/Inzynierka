@@ -1,0 +1,56 @@
+﻿@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
+
+@{
+    ViewData["Title"] = "Katalog Gier";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <h3 class="text-light m-0">Katalog Gier (@Model.Count())</h3>
+
+        @if (User?.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="ZasobCyfrowy" asp-action="Create" class="btn btn-success btn-sm fw-bold">
+                + Dodaj nową grę
+            </a>
+        }
+    </div>
+
+    <!-- row-cols-md-3 sprawia, że na średnich/dużych ekranach będą 3 karty w rzędzie -->
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card bg-dark border-secondary h-100" style="height: 140px;">
+                    <div class="row g-0 h-100">
+                        <!-- Lewa strona: okładka -->
+                        <div class="col-4" style="max-width: 100px;">
+                            @if (!string.IsNullOrEmpty(item.SciezkaOkladki))
+                            {
+                                <!-- object-position: top sprawia, że zdjęcie zawsze zaczyna się od góry -->
+                                <img src="@item.SciezkaOkladki" class="img-fluid h-100 w-100" style="object-fit: cover; object-position: top;" alt="@item.Tytul" />
+                            }
+                            else
+                            {
+                                <div class="bg-secondary h-100 w-100 d-flex align-items-center justify-content-center text-muted" style="font-size: 0.6rem;">Brak</div>
+                            }
+                        </div>
+
+                        <!-- Prawa strona: treść -->
+                        <div class="col-8">
+                            <div class="card-body p-2 d-flex flex-column h-100">
+                                <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.Id"
+                                   class="text-primary fw-bold text-decoration-none" style="font-size: 0.85rem; line-height: 1.1;">
+                                    @item.Tytul
+                                </a>
+                                <div class="text-light small mt-1" style="font-size: 0.75rem; opacity: 0.7;">
+                                    @(string.IsNullOrEmpty(item.Opis) ? "" : (item.Opis.Length > 50 ? item.Opis.Substring(0, 50) + "..." : item.Opis))
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

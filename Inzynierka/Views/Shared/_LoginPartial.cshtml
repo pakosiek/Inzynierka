@@ -1,0 +1,41 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav align-items-center">
+    @if (SignInManager.IsSignedIn(User))
+    {
+        var currentUser = await UserManager.GetUserAsync(User);
+        var displayName = !string.IsNullOrWhiteSpace(currentUser?.Pseudonim)
+            ? currentUser.Pseudonim
+            : User.Identity?.Name;
+
+        <li class="nav-item dropdown me-3">
+            <!-- Klikalny napis "Witaj, Pako!" otwierający menu -->
+            <a class="nav-link dropdown-toggle text-light fw-bold text-decoration-none" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Witaj, @displayName!
+            </a>
+
+            <!-- Zawartość rozwijanego menu -->
+            <ul class="dropdown-menu dropdown-menu-end bg-dark border border-secondary" aria-labelledby="profileDropdown">
+                <li><a class="dropdown-item text-light" asp-controller="Profil" asp-action="Index">Mój Profil</a></li>
+                <li><a class="dropdown-item text-light" asp-area="Identity" asp-page="/Account/Manage/Index">Ustawienia konta</a></li>
+                <li><hr class="dropdown-divider border-secondary"></li>
+                <li>
+                    <form class="form-inline m-0" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                        <button type="submit" class="dropdown-item text-warning fw-bold">Wyloguj</button>
+                    </form>
+                </li>
+            </ul>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-light" asp-area="Identity" asp-page="/Account/Register">Zarejestruj się</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-light" asp-area="Identity" asp-page="/Account/Login">Zaloguj</a>
+        </li>
+    }
+</ul>

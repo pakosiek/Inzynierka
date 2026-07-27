@@ -1,0 +1,66 @@
+@model Inzynierka.Models.Postac
+
+@{
+    ViewData["Title"] = Model.ImieINazwisko;
+}
+
+<div class="container mt-4 mb-5">
+    <div class="row bg-dark border border-secondary rounded p-4 shadow">
+
+        <!-- KOLUMNA LEWA: ZDJĘCIE -->
+        <div class="col-md-4 text-center mb-4 mb-md-0">
+            @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
+            {
+                <img src="@Model.SciezkaZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-secondary shadow-sm w-100" style="max-height: 500px; object-fit: cover;" />
+            }
+            else
+            {
+                <!-- Zaślepka, gdy postać nie ma zdjęcia -->
+                <div class="bg-secondary d-flex justify-content-center align-items-center rounded border border-secondary w-100" style="height: 400px;">
+                    <span class="text-light fw-bold">Brak zdjęcia</span>
+                </div>
+            }
+        </div>
+
+        <!-- KOLUMNA PRAWA: INFORMACJE -->
+        <div class="col-md-8 d-flex flex-column">
+
+            <!-- Imię i Nazwisko jako główny nagłówek -->
+            <h1 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">
+                @Model.ImieINazwisko
+            </h1>
+
+            <!-- Opis -->
+            <h5 class="text-info mb-2">Opis</h5>
+            <p class="text-light mb-4" style="line-height: 1.6; word-wrap: break-word; word-break: break-word; white-space: pre-wrap;">
+                @(string.IsNullOrWhiteSpace(Model.Opis) ? "Brak opisu postaci." : Model.Opis)
+            </p>
+
+            <!-- Lista przypisanych gier/zasobów -->
+            <h5 class="text-info mb-2">Występuje w:</h5>
+            @if (Model.PostaciZasobow != null && Model.PostaciZasobow.Any())
+            {
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    @foreach (var pz in Model.PostaciZasobow)
+                    {
+                        <!-- Klikalny kafelek prowadzący do danej gry -->
+                        <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@pz.ZasobCyfrowyId" class="badge bg-primary text-decoration-none border border-secondary p-2 fs-6">
+                            @pz.ZasobCyfrowy.Tytul
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted small fst-italic mb-4">Postać nie została jeszcze przypisana do żadnego dzieła.</p>
+            }
+
+            <!-- Wypychamy przyciski na sam dół (mt-auto) -->
+            <div class="mt-auto pt-3 border-top border-secondary">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary fw-bold px-4">Edytuj postać</a>
+                <a href="javascript:history.back()" class="btn btn-outline-secondary ms-2">Powrót</a>
+            </div>
+
+        </div>
+    </div>
+</div>

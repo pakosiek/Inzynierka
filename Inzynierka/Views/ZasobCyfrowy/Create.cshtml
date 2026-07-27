@@ -1,0 +1,136 @@
+﻿@model Inzynierka.Models.ZasobCyfrowy
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>ZasobCyfrowy</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="Tytul" class="control-label"></label>
+                <input asp-for="Tytul" class="form-control" />
+                <span asp-validation-for="Tytul" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-3">
+                <label asp-for="TytulyAlternatywne" class="control-label text-light">Tytuły alternatywne</label>
+                <input asp-for="TytulyAlternatywne" class="form-control bg-dark text-light border-secondary" placeholder="np. Witcher 3, Wiedzmin 3 (po przecinku)" />
+                <span asp-validation-for="TytulyAlternatywne" class="text-danger"></span>
+                <small class="form-text text-muted">Wpisz alternatywne nazwy po przecinku, aby ułatwić wyszukiwanie.</small>
+            </div>
+            <div class="form-group">
+                <label asp-for="Opis" class="control-label"></label>
+                <input asp-for="Opis" class="form-control" />
+                <span asp-validation-for="Opis" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-3">
+                <label class="control-label text-light">Okładka / Plakat</label>
+                <!-- Zauważ, że name="okladka" musi się zgadzać z nazwą parametru IFormFile w kontrolerze! -->
+                <input type="file" name="okladka" class="form-control bg-dark text-light border-secondary" accept="image/*" />
+            </div>
+            <div class="form-group">
+                <label asp-for="KategoriaId" class="control-label"></label>
+                <select asp-for="KategoriaId" class="form-control" asp-items="ViewBag.KategorieList"></select>
+            </div>
+            <div id="dynamiczny-panel" class="mt-3 mb-3 p-3 border border-secondary rounded bg-dark" style="display: none;">
+            </div>
+            <div class="form-group">
+                <label asp-for="ZasobNadrzednyId" class="control-label"></label>
+                <select asp-for="ZasobNadrzednyId" class="form-control" asp-items="ViewBag.ZasobyNadrzedneList">
+                    <option value="">Brak (To jest główny zasób)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function () {
+            var panel = $("#dynamiczny-panel");
+
+            $("#KategoriaId").change(function () {
+                var kategoriaId = $(this).val();
+
+                if (!kategoriaId) {
+                    panel.hide();
+                    panel.empty();
+                    return;
+                }
+
+                // Bezpieczne zapytanie do API
+                        // Absolutna ścieżka - przeglądarka zawsze zacznie szukać od głównej domeny (localhost:port/)
+                $.getJSON('/ZasobCyfrowy/PobierzGatunkiICechy?kategoriaId=' + kategoriaId, function (data) {
+                    panel.empty();
+                    var html = "";
+
+                    // GATUNKI (Dark Mode CSS)
+                    if (data.gatunki && data.gatunki.length > 0) {
+                        html += "<h5 class='mb-2 text-light'>Gatunki:</h5><div class='mb-3 text-light'>";
+                        data.gatunki.forEach(g => {
+                            html += `
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input bg-dark border-secondary" type="checkbox" name="WybraneGatunki" value="${g.id}" id="gatunek_${g.id}">
+                                    <label class="form-check-label" for="gatunek_${g.id}">${g.nazwa}</label>
+                                </div>
+                            `;
+                        });
+                        html += "</div>";
+                    }
+
+                    // CECHY (Dark Mode CSS)
+                    if (data.cechy && data.cechy.length > 0) {
+                        html += "<h5 class='mb-2 mt-3 text-light border-top border-secondary pt-2'>Cechy szczegółowe:</h5>";
+                        data.cechy.forEach(c => {
+                            html += `<div class="form-group mb-2">
+                                        <label class="control-label text-muted small fw-bold">${c.nazwa}</label>`;
+
+                            if (c.dozwoloneWartosci) {
+                                const opcje = c.dozwoloneWartosci.split(',');
+                                html += `<div class="mb-2 text-light">`;
+                                opcje.forEach(opt => {
+                                    let czystaOpcja = opt.trim();
+                                    let chkId = `cecha_${c.id}_${czystaOpcja.replace(/[^a-zA-Z0-9]/g, '')}`;
+                                    html += `
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input bg-dark border-secondary" type="checkbox" name="WartosciCech[${c.id}]" value="${czystaOpcja}" id="${chkId}">
+                                            <label class="form-check-label" for="${chkId}">${czystaOpcja}</label>
+                                        </div>
+                                    `;
+                                });
+                                html += `</div>`;
+                            } else {
+                                html += `<input type="text" name="WartosciCech[${c.id}]" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="Wpisz wartość..." />`;
+                            }
+                            html += `</div>`;
+                        });
+                    }
+
+                    panel.html(html);
+                    panel.show();
+                }).fail(function(jqXHR, textStatus, errorThrown) {
+                    console.error("Błąd API: ", textStatus, errorThrown);
+                });
+            });
+
+            // ZŁOTY STRZAŁ: Odpalamy event "change" od razu po załadowaniu strony!
+            $("#KategoriaId").trigger("change");
+        });
+    </script>
+}

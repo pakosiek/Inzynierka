@@ -1,0 +1,192 @@
+﻿@model Inzynierka.ViewModels.WyszukiwarkaViewModel
+
+@{
+    ViewData["Title"] = "Katalog " + Model.Kategoria;
+}
+
+<div class="container mt-4">
+    <!-- WYSZUKIWARKA GŁÓWNA -->
+    <form asp-action="Szukaj" method="get" class="mb-4">
+        <input type="hidden" name="kategoria" value="@Model.Kategoria" />
+
+        <div class="input-group input-group-lg shadow-sm">
+            <input type="text" name="szukanaFraza" value="@Model.SzukanaFraza" class="form-control bg-dark text-light border-secondary" placeholder="Szukaj w @Model.Kategoria..." autocomplete="off" />
+            <button class="btn btn-primary px-4 fw-bold" type="submit">Szukaj</button>
+        </div>
+
+        @if (Model.CzyWyszukiwano)
+        {
+            <div class="text-end mt-2">
+                <a asp-action="Szukaj" asp-route-kategoria="@Model.Kategoria" class="text-muted small text-decoration-none hover-white">&laquo; Wróć do pełnego katalogu</a>
+            </div>
+        }
+    </form>
+
+    <!-- JEŚLI TO STRONA GŁÓWNA KATALOGU (Wyświetlamy filtry i linki) -->
+    @if (!Model.CzyWyszukiwano)
+    {
+        <div class="katalog-kategorii mt-5">
+
+            <!-- 1. GATUNKI -->
+            <h5 class="text-light border-bottom border-secondary pb-1 mb-3 fw-bold">Gatunki</h5>
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2 mb-5">
+                @foreach (var gatunek in Model.DostepneGatunki)
+                {
+                    <div class="col">
+                        <a asp-action="Szukaj" asp-route-kategoria="@Model.Kategoria" asp-route-wybraneGatunki="@gatunek.Id" class="text-info text-decoration-none hover-white small d-block py-1">
+                            &rsaquo; @gatunek.Nazwa
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- 2. CECHY DYNAMICZNE (Platformy, Deweloperzy, itp.) -->
+            @foreach (var cecha in Model.DostepneCechy)
+            {
+                <div class="d-flex justify-content-between align-items-baseline border-bottom border-secondary pb-1 mb-3">
+                    <h5 class="text-light fw-bold mb-0">@cecha.Key</h5>
+                </div>
+
+                <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2 mb-5">
+                    @foreach (var wartosc in cecha.Value)
+                    {
+                        <div class="col">
+                            <a asp-action="Szukaj" asp-route-kategoria="@Model.Kategoria" asp-route-wybranaCechaNazwa="@cecha.Key" asp-route-wybranaCechaWartosc="@wartosc" class="text-info text-decoration-none hover-white small d-block py-1 text-truncate" title="@wartosc">
+                                &rsaquo; @wartosc
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- 3. RANKINGI -->
+            <h5 class="text-light border-bottom border-secondary pb-1 mb-3 fw-bold mt-5">Rankingi</h5>
+            <div class="row row-cols-2 row-cols-md-4 g-2 mb-5">
+                <div class="col"><a asp-action="Top" asp-route-kategoria="@Model.Kategoria" class="text-info text-decoration-none hover-white small">&rsaquo; Najlepiej Oceniane</a></div>
+                <div class="col"><a asp-action="Top" asp-route-kategoria="@Model.Kategoria" asp-route-sort="popularnosc" class="text-info text-decoration-none hover-white small">&rsaquo; Najpopularniejsze</a></div>
+                <div class="col"><a href="#" class="text-info text-decoration-none hover-white small">&rsaquo; Ulubione przez społeczność</a></div>
+                <div class="col"><a href="#" class="text-info text-decoration-none hover-white small">&rsaquo; Najgorętsze premiery</a></div>
+            </div>
+
+            <!-- 4. LATA I SEZONY -->
+            <div class="d-flex justify-content-between align-items-baseline border-bottom border-secondary pb-1 mb-3 mt-4">
+                <h5 class="text-light fw-bold mb-0">
+                    @(Model.Kategoria == "ANIME" ? "Sezony Anime" : "Lata Wydania")
+                </h5>
+                <a href="#" class="text-muted small text-decoration-none hover-white">Zobacz starsze &raquo;</a>
+            </div>
+            <div class="row row-cols-2 row-cols-md-4 g-3 mb-5">
+                @if (Model.Kategoria == "ANIME")
+                {
+                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Zima 2027" class="text-info text-decoration-none hover-white small">&rsaquo; Zima 2027</a></div>
+                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Jesień 2026" class="text-info text-decoration-none hover-white small">&rsaquo; Jesień 2026</a></div>
+                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Lato 2026" class="text-info text-decoration-none hover-white small">&rsaquo; Lato 2026</a></div>
+                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Wiosna 2026" class="text-info text-decoration-none hover-white small">&rsaquo; Wiosna 2026</a></div>
+                }
+                else
+                {
+                    for (int rok = 2026; rok >= 2023; rok--)
+                    {
+                        <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-rok="@rok" class="text-info text-decoration-none hover-white small">&rsaquo; Rok @rok</a></div>
+                    }
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- JEŚLI WYKONANO WYSZUKIWANIE (Wyświetlamy karty wzorowane na MAL) -->
+        <h5 class="text-light border-bottom border-secondary pb-1 mb-3 mt-4">
+        Wyniki wyszukiwania <span class="text-muted fs-6 fw-normal">(@Model.Wyniki.Count znalezionych)</span>
+    </h5>
+
+    @if (!Model.Wyniki.Any())
+    {
+        <div class="text-center p-5 border border-secondary rounded bg-dark mt-3">
+            <p class="text-light fs-5 mb-0">Nie znaleziono pozycji spełniających kryteria.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-xl-2 g-3 mt-3">
+            @foreach (var wpis in Model.Wyniki)
+            {
+                <div class="col">
+                    <div class="card bg-dark border-secondary h-100 shadow-sm">
+
+                        <!-- Tytuł -->
+                        <div class="card-header border-secondary text-center py-2 bg-secondary bg-opacity-10">
+                            <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id" class="text-light fw-bold fs-5 text-decoration-none">
+                                @wpis.Zasob.Tytul
+                            </a>
+                        </div>
+
+                        <!-- Gatunki -->
+                        <div class="text-center py-1 border-bottom border-secondary" style="background-color: #2b2b2b;">
+                            @if (wpis.Zasob.GatunkiZasobu != null && wpis.Zasob.GatunkiZasobu.Any())
+                            {
+                                foreach (var gz in wpis.Zasob.GatunkiZasobu)
+                                {
+                                    <span class="badge bg-secondary text-light fw-normal mx-1" style="font-size: 0.70rem;">@gz.Gatunek.Nazwa</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted" style="font-size: 0.75rem;">Brak przypisanych gatunków</span>
+                            }
+                        </div>
+
+                        <!-- Zawartość -->
+                        <div class="d-flex p-2 flex-grow-1">
+                            <div style="width: 120px; min-width: 120px; flex-shrink: 0;">
+                                <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id">
+                                    <div class="bg-black bg-opacity-50 border border-secondary rounded d-flex align-items-center justify-content-center" style="aspect-ratio: 3/4; width: 100%; overflow: hidden;">
+                                        @if (!string.IsNullOrEmpty(wpis.Zasob.SciezkaOkladki))
+                                        {
+                                            <img src="@wpis.Zasob.SciezkaOkladki" alt="Okładka" style="width: 100%; height: 100%; object-fit: contain;" />
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-light opacity-50" style="font-size: 10px;">Brak</span>
+                                        }
+                                    </div>
+                                </a>
+                            </div>
+
+                            <div class="ms-3 d-flex flex-column flex-grow-1">
+                                <p class="text-light mb-2 small" style="display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; text-align: justify;">
+                                    @(!string.IsNullOrWhiteSpace(wpis.Zasob.Opis) ? wpis.Zasob.Opis : "Brak opisu dla tego zasobu.")
+                                </p>
+
+                                <div class="mt-auto small text-muted pb-1">
+                                    <strong>@(Model.Kategoria == "GRA" ? "Deweloper" : (Model.Kategoria == "ANIME" ? "Studio" : "Twórca")): </strong>
+                                    @if (wpis.Zasob.CechyZasobu != null && wpis.Zasob.CechyZasobu.Any(cz => cz.CechaKategorii.Nazwa == Model.NazwaCechyTworcow))
+                                    {
+                                        <span class="text-info">@string.Join(", ", wpis.Zasob.CechyZasobu.Where(cz => cz.CechaKategorii.Nazwa == Model.NazwaCechyTworcow).Select(cz => cz.Wartosc))</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Brak danych</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ocena i akcja -->
+                        <div class="card-footer border-secondary p-2 px-3 d-flex justify-content-between align-items-center bg-black bg-opacity-25">
+                            <div class="d-flex gap-3">
+                                <span class="text-light fw-bold" style="font-size: 0.85rem;" title="Średnia ocena społeczności (@wpis.LiczbaGlosow ocen)">
+                                    <span class="text-warning">★</span> @(wpis.SredniaOcena > 0 ? wpis.SredniaOcena.ToString("0.00") : "N/A")
+                                </span>
+                            </div>
+                            <div>
+                                <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id" class="btn btn-outline-primary btn-sm py-0 fw-bold" style="font-size: 0.75rem;">Szczegóły / Dodaj</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    }
+</div>

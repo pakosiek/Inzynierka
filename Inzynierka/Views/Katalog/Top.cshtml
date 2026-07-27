@@ -1,0 +1,103 @@
+﻿@model IEnumerable<Inzynierka.ViewModels.ZasobRankingViewModel>
+@using Inzynierka.Models
+
+@{
+    ViewData["Title"] = "Top " + ViewBag.Kategoria;
+
+    // Rzutowanie słownika z ocenami usera, jeśli jest zalogowany
+    var mojeOceny = ViewBag.MojeOceny as Dictionary<int, Ocena>;
+}
+
+<div class="container mt-4">
+    <div class="border-bottom border-secondary pb-2 mb-4">
+        <h2 class="text-light fw-bold mb-0">Top @ViewBag.Kategoria</h2>
+        <span class="text-muted small">Najlepiej oceniane pozycje przez społeczność. Zaktualizowano w czasie rzeczywistym.</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-4 text-center">
+            <p class="text-light fs-5 mb-0">Brak danych do wyświetlenia rankingu dla kategorii @ViewBag.Kategoria.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive shadow-sm">
+            <table class="table table-dark table-hover align-middle border-secondary mb-0">
+                <thead class="table-secondary">
+                    <tr>
+                        <th class="text-center text-muted" style="width: 80px; font-size: 0.85rem;">Miejsce</th>
+                        <th style="font-size: 0.85rem;">Tytuł</th>
+                        <th class="text-center" style="width: 120px; font-size: 0.85rem;">Średnia</th>
+                        <th class="text-center" style="width: 120px; font-size: 0.85rem;">Twoja Ocena</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int rank = 1;
+                    }
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <!-- Miejsce w rankingu (Wielka liczba jak na MAL) -->
+                            <td class="text-center">
+                                <span class="fw-bold text-light opacity-75" style="font-size: 2.5rem; line-height: 1;">@rank</span>
+                            </td>
+
+                            <!-- Okładka i Tytuł -->
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3" style="width: 50px; min-width: 50px; height: 70px;">
+                                        @if (!string.IsNullOrEmpty(item.Zasob.SciezkaOkladki))
+                                        {
+                                            <img src="@item.Zasob.SciezkaOkladki" alt="Okładka" style="width: 100%; height: 100%; object-fit: cover;" class="rounded border border-secondary" />
+                                        }
+                                        else
+                                        {
+                                            <div class="bg-secondary rounded w-100 h-100 d-flex align-items-center justify-content-center">
+                                                <span class="small text-light opacity-50" style="font-size: 10px;">Brak</span>
+                                            </div>
+                                        }
+                                    </div>
+                                    <div>
+                                        <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.Zasob.Id" class="text-primary text-decoration-none fw-bold fs-5">
+                                            @item.Zasob.Tytul
+                                        </a>
+                                        <div class="small text-muted mt-1">
+                                            @item.Zasob.Kategoria.Nazwa • @item.LiczbaGlosow oceniających
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Globalna Średnia -->
+                            <td class="text-center fw-bold fs-5 text-light">
+                                <span class="text-warning">★</span> @item.SredniaOcena.ToString("0.00")
+                            </td>
+
+                            <!-- Ocena Użytkownika -->
+                            <td class="text-center">
+                                @if (mojeOceny != null)
+                                {
+                                    if (mojeOceny.ContainsKey(item.Zasob.Id) && mojeOceny[item.Zasob.Id].Wartosc > 0)
+                                    {
+                                        <span class="fw-bold text-info"><span class="text-warning small">★</span> @mojeOceny[item.Zasob.Id].Wartosc</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">N/A</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">-</span>
+                                }
+                            </td>
+                        </tr>
+                        rank++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
