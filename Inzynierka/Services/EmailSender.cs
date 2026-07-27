@@ -1,45 +1,54 @@
 ﻿using Microsoft.AspNetCore.Identity.UI.Services;
-using MimeKit;
-using MailKit.Net.Smtp;
-using MailKit.Security;
 using System;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 public class EmailSender : IEmailSender
 {
+    private static readonly HttpClient client = new HttpClient();
+
     public async Task SendEmailAsync(string email, string subject, string htmlMessage)
     {
-        var mailPassword = Environment.GetEnvironmentVariable("GMAIL_PASSWORD") ?? "ianpzjcuzlytykzs";
+        // Pobieramy klucz API Brevo ze zmiennych środowiskowych Rendera
+        var apiKey = Environment.GetEnvironmentVariable("BREVO_API_KEY");
 
-        var message = new MimeMessage();
-        message.From.Add(new MailboxAddress("Moja Biblioteka", "mojabibliotekacyfrowa@gmail.com"));
-        message.To.Add(new MailboxAddress("", email));
-        message.Subject = subject;
+        // Jeśli klucz nie jest ustawiony (np. lokalnie), możesz wpisać go na chwilę tutaj testowo
+        if (string.IsNullOrEmpty(apiKey))
+        {
+            apiKey = "TUTAJ_WKLEJ_KLUCZ_API_LOKALNIE_JESI_CHCESZ";
+        }
 
-        var bodyBuilder = new BodyBuilder { HtmlBody = htmlMessage };
-        message.Body = bodyBuilder.ToMessageBody();
+        var url = "https://api.brevo.com/v3/smtp/email";
 
-        // Używamy SmtpClient z biblioteki MailKit
-        using var client = new SmtpClient();
+        // Tworzymy strukturę żądania wymaganą przez API Brevo
+        var payload = new
+        {
+            sender = new { name = "Moja Biblioteka", email = "mojabibliotekacyfrowa@gmail.com" }, // TUTAJ MUSI BYĆ TWÓJ ZWERYFIKOWANY E-MAIL Z BREVO
+            to = new[] { new { email = email } },
+            subject = subject,
+            htmlContent = htmlMessage
+        };
 
-        // Twardy limit 10 sekund - aplikacja już nigdy nie zawiesi się w nieskończoność
-        client.Timeout = 10000;
+        var jsonPayload = JsonSerializer.Serialize(payload);
+        var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+        client.DefaultRequestHeaders.Clear();
+        client.DefaultRequestHeaders.Add("api-key", apiKey);
 
         try
         {
-            // Port 465 z wymuszonym SSL świetnie omija blokady w chmurze
-            await client.ConnectAsync("smtp.gmail.com", 465, SecureSocketOptions.SslOnConnect);
-            await client.AuthenticateAsync("mojabibliotekacyfrowa@gmail.com", mailPassword);
-            await client.SendAsync(message);
+            var response = await client.PostAsync(url, content);
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorResponse = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"Błąd wysyłania emaila przez Brevo: {errorResponse}");
+            }
         }
         catch (Exception ex)
         {
-            // Błąd wyląduje w logach, ale użytkownik nie dostanie błędu 500
-            Console.WriteLine($"Błąd wysyłania emaila: {ex.Message}");
-        }
-        finally
-        {
-            await client.DisconnectAsync(true);
+            Console.WriteLine($"Wyjątek podczas wysyłania emaila: {ex.Message}");
         }
     }
 }
