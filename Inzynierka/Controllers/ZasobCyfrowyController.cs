@@ -207,6 +207,14 @@ namespace Inzynierka.Controllers
             ModelState.Remove("GatunkiZasobu");
             ModelState.Remove("CechyZasobu");
 
+            ModelState.Remove("UzytkownikId");
+            ModelState.Remove("PostaciZasobu");
+            ModelState.Remove("Oceny");
+            ModelState.Remove("Komentarze");
+            ModelState.Remove("Linki");
+            ModelState.Remove("SlowaKluczowe");
+            ModelState.Remove("ZgloszeniaNaduzycia");
+
             if (ModelState.IsValid)
             {
                 try
