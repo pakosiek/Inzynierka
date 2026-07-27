@@ -25,43 +25,52 @@
 <!-- ========================================================================= -->
 <!-- NOWOŚĆ: TABELA Z OCZEKUJĄCYMI POPRAWKAMI OPISÓW (WIDOCZNA TYLKO GDY SĄ EDYCJE) -->
 <!-- ========================================================================= -->
-@if (ViewBag.OczekujaceEdycje != null && ((IEnumerable<dynamic>)ViewBag.OczekujaceEdycje).Any())
+@{
+    // Bezpieczne rzutowanie na konkretny typ zamiast dynamic
+    var oczekujace = ViewBag.OczekujaceEdycje as IEnumerable<Inzynierka.Models.EdycjaZasobu>;
+}
+
+@if (oczekujace != null && oczekujace.Any())
 {
-    <div class="alert alert-warning mt-3 shadow-sm">
-        <h4 class="alert-heading">Zgłoszone poprawki do moderacji!</h4>
-        <p class="mb-0">Poniżej znajdują się propozycje zmian w istniejących zasobach.</p>
+    <div class="card bg-dark border-warning mb-5 shadow-sm">
+        <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
+            <span>Zgłoszone poprawki do moderacji!</span>
+            <span class="badge bg-dark text-warning">@oczekujace.Count() zgłoszeń</span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Tytuł gry</th>
+                        <th>Kto zaproponował</th>
+                        <th>Data zgłoszenia</th>
+                        <th class="text-end pe-3">Akcja</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var edycja in oczekujace)
+                    {
+                        <tr>
+                            <td class="fw-bold align-middle ps-3">@edycja.ZasobCyfrowy.Tytul</td>
+                            <td class="align-middle">
+                                @(string.IsNullOrWhiteSpace(edycja.Uzytkownik?.Pseudonim) ? edycja.Uzytkownik?.UserName : edycja.Uzytkownik?.Pseudonim)
+                            </td>
+                            <td class="align-middle text-muted">@edycja.DataZgloszenia.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="align-middle text-end pe-3">
+                                <a asp-action="Moderuj" asp-route-id="@edycja.Id" class="btn btn-sm btn-warning fw-bold text-dark">
+                                    Oceń zgłoszenie
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
-
-    <table class="table table-bordered border-warning mb-5">
-        <thead class="table-warning">
-            <tr>
-                <th>Tytuł gry</th>
-                <th>Kto zaproponował</th>
-                <th>Data zgłoszenia</th>
-                <th>Akcja</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var edycja in ViewBag.OczekujaceEdycje)
-            {
-                <tr>
-                    <td class="fw-bold align-middle">@edycja.ZasobCyfrowy.Tytul</td>
-                    <td class="align-middle">@(string.IsNullOrWhiteSpace(edycja.Uzytkownik?.Pseudonim) ? edycja.Uzytkownik?.UserName : edycja.Uzytkownik?.Pseudonim)</td>
-                    <td class="align-middle">@edycja.DataZgloszenia.ToString("dd.MM.yyyy HH:mm")</td>
-                    <td class="align-middle">
-                        <a asp-action="Moderuj" asp-route-id="@edycja.Id" class="btn btn-sm btn-primary fw-bold">Oceń zgłoszenie</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
-    <hr class="mb-5" />
 }
 <!-- ========================================================================= -->
 <!-- KONIEC NOWOŚCI -->
 <!-- ========================================================================= -->
-
 <table class="table">
     <thead>
         <tr>

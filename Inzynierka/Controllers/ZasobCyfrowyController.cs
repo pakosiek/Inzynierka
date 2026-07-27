@@ -125,17 +125,14 @@ namespace Inzynierka.Controllers
             {
                 if (okladka != null && okladka.Length > 0)
                 {
-                    var folderDocelowy = Path.Combine(_webHostEnvironment.WebRootPath, "images", "okladki");
-                    if (!Directory.Exists(folderDocelowy)) Directory.CreateDirectory(folderDocelowy);
-
-                    var unikalnaNazwa = Guid.NewGuid().ToString() + "_" + Path.GetFileName(okladka.FileName);
-                    var pelnaSciezka = Path.Combine(folderDocelowy, unikalnaNazwa);
-
-                    using (var stream = new FileStream(pelnaSciezka, FileMode.Create))
+                    using (var memoryStream = new MemoryStream())
                     {
-                        await okladka.CopyToAsync(stream);
+                        await okladka.CopyToAsync(memoryStream);
+                        var bytes = memoryStream.ToArray();
+                        var base64 = Convert.ToBase64String(bytes);
+                        // Zapisujemy plik w formacie Data URL w kolumnie SciezkaOkladki
+                        zasobCyfrowy.SciezkaOkladki = $"data:{okladka.ContentType};base64,{base64}";
                     }
-                    zasobCyfrowy.SciezkaOkladki = "/images/okladki/" + unikalnaNazwa;
                 }
 
                 if (WybraneGatunki != null && WybraneGatunki.Length > 0)
@@ -220,17 +217,14 @@ namespace Inzynierka.Controllers
                     string? proponowanaSciezkaOkladki = null;
                     if (okladka != null && okladka.Length > 0)
                     {
-                        var folderDocelowy = Path.Combine(_webHostEnvironment.WebRootPath, "images", "okladki");
-                        if (!Directory.Exists(folderDocelowy)) Directory.CreateDirectory(folderDocelowy);
-
-                        var unikalnaNazwa = Guid.NewGuid().ToString() + "_" + Path.GetFileName(okladka.FileName);
-                        var pelnaSciezka = Path.Combine(folderDocelowy, unikalnaNazwa);
-
-                        using (var stream = new FileStream(pelnaSciezka, FileMode.Create))
+                        using (var memoryStream = new MemoryStream())
                         {
-                            await okladka.CopyToAsync(stream);
+                            await okladka.CopyToAsync(memoryStream);
+                            byte[] imageBytes = memoryStream.ToArray();
+                            string base64String = Convert.ToBase64String(imageBytes);
+
+                            proponowanaSciezkaOkladki = $"data:{okladka.ContentType};base64,{base64String}";
                         }
-                        proponowanaSciezkaOkladki = "/images/okladki/" + unikalnaNazwa;
                     }
 
                     string? proponowaneGatunki = WybraneGatunki != null && WybraneGatunki.Length > 0
@@ -428,14 +422,6 @@ namespace Inzynierka.Controllers
 
                 if (model.ZastosujOkladke && !string.IsNullOrWhiteSpace(edycja.ProponowanaSciezkaOkladki))
                 {
-                    if (!string.IsNullOrEmpty(zasob.SciezkaOkladki))
-                    {
-                        var staraSciezka = Path.Combine(_webHostEnvironment.WebRootPath, zasob.SciezkaOkladki.TrimStart('/', '\\'));
-                        if (System.IO.File.Exists(staraSciezka))
-                        {
-                            System.IO.File.Delete(staraSciezka);
-                        }
-                    }
                     zasob.SciezkaOkladki = edycja.ProponowanaSciezkaOkladki;
                 }
 

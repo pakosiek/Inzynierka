@@ -74,20 +74,17 @@ public class PostacController : Controller
         if (ModelState.IsValid)
         {
             postac.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
-            // 1. Obsługa zdjęcia (zapisujemy w folderze images/postacie)
+            // 1. Obsługa zdjęcia (zapisujemy w formacie Base64 do bazy)
             if (zdjecie != null && zdjecie.Length > 0)
             {
-                var folderDocelowy = Path.Combine(_webHostEnvironment.WebRootPath, "images", "postacie");
-                if (!Directory.Exists(folderDocelowy)) Directory.CreateDirectory(folderDocelowy);
-
-                var unikalnaNazwa = Guid.NewGuid().ToString() + "_" + Path.GetFileName(zdjecie.FileName);
-                var pelnaSciezka = Path.Combine(folderDocelowy, unikalnaNazwa);
-
-                using (var stream = new FileStream(pelnaSciezka, FileMode.Create))
+                using (var memoryStream = new MemoryStream())
                 {
-                    await zdjecie.CopyToAsync(stream);
+                    await zdjecie.CopyToAsync(memoryStream);
+                    byte[] imageBytes = memoryStream.ToArray();
+                    string base64String = Convert.ToBase64String(imageBytes);
+
+                    postac.SciezkaZdjecia = $"data:{zdjecie.ContentType};base64,{base64String}";
                 }
-                postac.SciezkaZdjecia = "/images/postacie/" + unikalnaNazwa;
             }
 
             // 2. Zapisujemy postać w bazie

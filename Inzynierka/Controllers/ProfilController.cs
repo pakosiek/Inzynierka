@@ -99,36 +99,17 @@ namespace Inzynierka.Controllers
                 {
                     var user = await _userManager.GetUserAsync(User);
 
-                    string webRootPath = _env.WebRootPath;
-                    if (string.IsNullOrWhiteSpace(webRootPath))
+                    // KONWERSJA PLIKU NA TEKST BASE64
+                    using (var memoryStream = new MemoryStream())
                     {
-                        webRootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                        await awatar.CopyToAsync(memoryStream);
+                        byte[] imageBytes = memoryStream.ToArray();
+                        string base64String = Convert.ToBase64String(imageBytes);
+
+                        // Zapisujemy bezpośrednio jako tekstowy Data URI w modelu użytkownika
+                        user.SciezkaAwatara = $"data:{awatar.ContentType};base64,{base64String}";
                     }
 
-                    var folderDocelowy = Path.Combine(webRootPath, "images", "awatary");
-                    if (!Directory.Exists(folderDocelowy))
-                    {
-                        Directory.CreateDirectory(folderDocelowy);
-                    }
-
-                    var nazwaPliku = Guid.NewGuid().ToString() + "_" + Path.GetFileName(awatar.FileName);
-                    var pelnaSciezka = Path.Combine(folderDocelowy, nazwaPliku);
-
-                    using (var stream = new FileStream(pelnaSciezka, FileMode.Create))
-                    {
-                        await awatar.CopyToAsync(stream);
-                    }
-
-                    if (!string.IsNullOrEmpty(user.SciezkaAwatara))
-                    {
-                        var staraSciezka = Path.Combine(webRootPath, user.SciezkaAwatara.TrimStart('/', '\\'));
-                        if (System.IO.File.Exists(staraSciezka))
-                        {
-                            System.IO.File.Delete(staraSciezka);
-                        }
-                    }
-
-                    user.SciezkaAwatara = "/images/awatary/" + nazwaPliku;
                     await _userManager.UpdateAsync(user);
                 }
             }
