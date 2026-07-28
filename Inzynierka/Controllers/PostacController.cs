@@ -330,6 +330,32 @@ public class PostacController : Controller
         // Wracamy gładko na profil gry
         return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
     }
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ZatwierdzWGrze(int postacId, int zasobId)
+    {
+        // 1. Zatwierdzamy samą postać (jeśli to była zupełnie nowa postać czekająca na akceptację)
+        var postac = await _context.Postacie.FindAsync(postacId);
+        if (postac != null && postac.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+        {
+            postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+        }
+
+        // 2. Zatwierdzamy przypisanie (relację) do tej konkretnej gry
+        var relacja = await _context.PostaciZasobow
+            .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
+
+        if (relacja != null && relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+        {
+            relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+        }
+
+        await _context.SaveChangesAsync();
+        TempData["SuccessMessage"] = "Pomyślnie zatwierdzono postać i jej przypisanie do tego zasobu.";
+
+        // Wracamy na stronę gry
+        return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
+    }
     private bool PostacExists(int? id)
     {
         return _context.Postacie.Any(e => e.Id == id);

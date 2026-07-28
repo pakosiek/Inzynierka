@@ -172,7 +172,9 @@
             <!-- PANEL MODERATORA (Tylko dla Admina) -->
             @if (User.IsInRole("Admin"))
             {
-                var oczekujacePostacie = Model.PostaciZasobu?.Where(pz => pz.Postac.Status == Inzynierka.Models.StatusZasobu.Oczekujacy).ToList();
+                var oczekujacePostacie = Model.PostaciZasobu?.Where(pz =>
+                    pz.Postac.Status == Inzynierka.Models.StatusZasobu.Oczekujacy ||
+                    pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy).ToList();
 
                 if (oczekujacePostacie != null && oczekujacePostacie.Any())
                 {
@@ -185,7 +187,7 @@
                                     <div>
                                         <strong>@pz.Postac.ImieINazwisko</strong> (Rola: @pz.Rola)
                                     </div>
-                                    <form asp-controller="Postac" asp-action="Zatwierdz" asp-route-id="@pz.Postac.Id" method="post" class="m-0">
+                                    <form asp-controller="Postac" asp-action="ZatwierdzWGrze" asp-route-postacId="@pz.Postac.Id" asp-route-zasobId="@Model.Id" method="post" class="m-0">
                                         <button type="submit" class="btn btn-sm btn-success fw-bold shadow-none">Zatwierdź</button>
                                     </form>
                                 </li>
@@ -197,7 +199,9 @@
 
             <!-- ZATWIERDZONE POSTACIE (Dla wszystkich) -->
             @{
-                var zatwierdzonePostacie = Model.PostaciZasobu?.Where(pz => pz.Postac.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony).ToList();
+                var zatwierdzonePostacie = Model.PostaciZasobu?.Where(pz =>
+                    pz.Postac.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                    pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony).ToList();
             }
 
             @if (zatwierdzonePostacie != null && zatwierdzonePostacie.Any())

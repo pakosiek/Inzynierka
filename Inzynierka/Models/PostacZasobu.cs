@@ -10,5 +10,6 @@
 
         // Przechowujemy informację o roli, np. "Main", "Supporting", "Guest"
         public string Rola { get; set; }
+        public Inzynierka.Models.StatusZasobu StatusPrzypisania { get; set; } = Inzynierka.Models.StatusZasobu.Oczekujacy;
     }
 }

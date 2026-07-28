@@ -399,6 +399,9 @@ namespace Inzynierka.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("StatusPrzypisania")
+                        .HasColumnType("integer");
+
                     b.HasKey("ZasobCyfrowyId", "PostacId");
 
                     b.HasIndex("PostacId");
