@@ -3,17 +3,27 @@
 @{
     ViewData["Title"] = "Moderacja Edycji";
 
-    // --- LOGIKA WYKRYWANIA ZMIAN ---
-    // Sprawdzamy, czy ktoś w ogóle coś wpisał i czy to różni się od bazy
+    // --- LOGIKA WYKRYWANIA ZMIAN (NAPRAWIONA) ---
+    // 1. Zwykłe teksty (Opis, Tytuł, Okładka)
     bool opisZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyOpis) && Model.ProponowanyOpis != Model.AktualnyOpis;
     bool tytulZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyTytul) && Model.ProponowanyTytul != ViewBag.AktualnyTytul?.ToString();
     bool tytulyAltZmienione = Model.ProponowaneTytulyAlternatywne != ViewBag.AktualneTytulyAlternatywne?.ToString() && !string.IsNullOrWhiteSpace(Model.ProponowaneTytulyAlternatywne);
     bool okladkaZmieniona = !string.IsNullOrWhiteSpace(Model.ProponowanaSciezkaOkladki) && Model.ProponowanaSciezkaOkladki != ViewBag.AktualnaOkladka?.ToString();
 
-    // Dla list sprawdzamy, czy w ogóle zostały jakieś przesłane do akceptacji
-    bool postacieZmienione = ViewBag.ProponowanePostacie != null && ((IEnumerable<string>)ViewBag.ProponowanePostacie).Any();
-    bool gatunkiZmienione = ViewBag.ProponowaneGatunki != null && ((IEnumerable<string>)ViewBag.ProponowaneGatunki).Any();
-    bool cechyZmienione = Model.ProponowaneCechy != null && Model.ProponowaneCechy.Any();
+    // 2. Prawdziwe porównanie zawartości list (Gatunki, Postacie)
+    var stareGatunki = (ViewBag.AktualneGatunki as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(g => g).ToList();
+    var noweGatunki = (ViewBag.ProponowaneGatunki as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(g => g).ToList();
+    // System uzna to za zmianę TYLKO wtedy, gdy listy nie są puste i faktycznie się od siebie różnią
+    bool gatunkiZmienione = noweGatunki.Any() && !stareGatunki.SequenceEqual(noweGatunki);
+
+    var starePostacie = (ViewBag.AktualnePostacie as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(p => p).ToList();
+    var nowePostacie = (ViewBag.ProponowanePostacie as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(p => p).ToList();
+    bool postacieZmienione = nowePostacie.Any() && !starePostacie.SequenceEqual(nowePostacie);
+
+    // 3. Prawdziwe porównanie słowników dla Cech
+    var stareCechy = Model.AktualneCechy != null ? string.Join("|", Model.AktualneCechy.OrderBy(c => c.Key).Select(c => c.Key + c.Value)) : "";
+    var noweCechy = Model.ProponowaneCechy != null ? string.Join("|", Model.ProponowaneCechy.OrderBy(c => c.Key).Select(c => c.Key + c.Value)) : "";
+    bool cechyZmienione = Model.ProponowaneCechy != null && Model.ProponowaneCechy.Any() && stareCechy != noweCechy;
 }
 
 <h2 class="text-light mb-4">Weryfikacja proponowanych zmian</h2>
