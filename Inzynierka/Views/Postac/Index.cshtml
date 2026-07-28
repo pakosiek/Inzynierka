@@ -63,10 +63,10 @@
 
                 <!-- KOLUMNA "WYSTĘPUJE W" (Zmodyfikowana dla akceptacji przypisań) -->
                 <td>
-                    @if (item.PostaciZasobu != null && item.PostaciZasobu.Any())
+                    @if (item.PostaciZasobow != null && item.PostaciZasobow.Any())
                     {
                         <ul class="list-unstyled mb-0">
-                            @foreach (var pz in item.PostaciZasobu)
+                            @foreach (var pz in item.PostaciZasobow)
                             {
                                 <li class="mb-2 d-flex align-items-center">
                                     <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@pz.ZasobCyfrowyId" class="text-info text-decoration-none fw-bold">
