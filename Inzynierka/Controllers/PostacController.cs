@@ -1,9 +1,10 @@
 
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Inzynierka.Models;
 using Inzynierka.Data;
+using Inzynierka.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 public class PostacController : Controller
 {
@@ -278,6 +279,49 @@ public class PostacController : Controller
         return Json(postacie);
     }
 
+    // GET: Wyświetla formularz wyboru istniejącej postaci
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> PrzypiszIstniejaca(int zasobId)
+    {
+        // Pobieramy tylko zatwierdzone postacie, żeby użytkownicy nie przypisywali śmieci
+        var zatwierdzonePostacie = await _context.Postacie
+            .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
+            .OrderBy(p => p.ImieINazwisko)
+            .ToListAsync();
+
+        ViewBag.ZasobId = zasobId;
+        ViewBag.PostacieList = new SelectList(zatwierdzonePostacie, "Id", "ImieINazwisko");
+
+        return View();
+    }
+
+    // POST: Zapisuje relację w bazie
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrzypiszIstniejaca(int zasobId, int postacId, string rola)
+    {
+        // Sprawdzamy czy relacja już nie istnieje, żeby ktoś nie dodał Geralta 2 razy do W3
+        bool czyJuzPrzypisana = await _context.PostacieZasobow
+            .AnyAsync(pz => pz.ZasobCyfrowyId == zasobId && pz.PostacId == postacId);
+
+        if (!czyJuzPrzypisana)
+        {
+            var nowaRelacja = new Inzynierka.Models.PostacZasobu
+            {
+                ZasobCyfrowyId = zasobId,
+                PostacId = postacId,
+                Rola = rola
+            };
+
+            _context.PostacieZasobow.Add(nowaRelacja);
+            await _context.SaveChangesAsync();
+        }
+
+        // Wracamy gładko na profil gry
+        return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
+    }
     private bool PostacExists(int? id)
     {
         return _context.Postacie.Any(e => e.Id == id);

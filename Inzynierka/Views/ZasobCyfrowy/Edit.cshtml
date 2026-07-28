@@ -65,51 +65,7 @@
                 </select>
                 <span asp-validation-for="ZasobNadrzednyId" class="text-danger"></span>
             </div>
-            <!-- WYSZUKIWARKA POSTACI (AJAX) -->
-            <div class="form-group mb-4 p-3 border border-secondary rounded bg-dark position-relative">
-                <label class="control-label text-info fw-bold mb-2">Przypisz istniejące postacie (Opcjonalne)</label>
-
-                <!-- Pole tekstowe -->
-                <input type="text" id="wyszukiwarka-postaci" class="form-control bg-dark text-light border-secondary" placeholder="Zacznij wpisywać imię postaci..." autocomplete="off" />
-
-                <!-- Rozwijana lista wyników (ukryta domyślnie) -->
-                <ul id="wyniki-wyszukiwania" class="list-group position-absolute w-100 shadow" style="z-index: 1000; display: none; top: 100%; left: 0;"></ul>
-
-                <!-- Koszyk (Kafelki z wybranymi postaciami) -->
-                <div id="koszyk-postaci" class="d-flex flex-wrap gap-2 mt-3">
-                    <!-- Tutaj JS będzie wstrzykiwał wybrane postacie -->
-                </div>
-
-                <!-- Ukryty input, który wyśle IDki na serwer pod postacią "1,4,5" -->
-                <input type="hidden" id="ProponowanePostacieIds" name="ProponowanePostacieIds" value="" />
-            </div>
-            <div class="form-group mb-4 mt-4 p-3 border border-secondary rounded bg-dark">
-                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-secondary pb-2">
-                    <label class="control-label text-light fw-bold mb-0">Przypisane postacie</label>
-                    <a asp-controller="Postac" asp-action="Create" asp-route-zasobId="@Model.Id" class="btn btn-sm btn-outline-primary fw-bold">
-                        + Dodaj postać
-                    </a>
-                </div>
-
-                @if (Model.PostaciZasobu != null && Model.PostaciZasobu.Any())
-                {
-                    <ul class="list-group list-group-flush border border-secondary rounded">
-                        @foreach (var pz in Model.PostaciZasobu)
-                        {
-                            <li class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center px-3 py-2">
-                                <div>
-                                    <span class="fw-bold">@pz.Postac.ImieINazwisko</span>
-                                    <span class="badge bg-secondary ms-2">@pz.Rola</span>
-                                </div>
-                            </li>
-                        }
-                    </ul>
-                }
-                else
-                {
-                    <p class="text-muted small mb-0">Brak postaci. Kliknij przycisk wyżej, aby dodać bohaterów do tej produkcji.</p>
-                }
-            </div>
+            
             <div class="form-group">
                 <input type="submit" value="Save" class="btn btn-primary" />
             </div>
