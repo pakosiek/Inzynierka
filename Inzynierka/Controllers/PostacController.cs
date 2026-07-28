@@ -61,58 +61,75 @@ public class PostacController : Controller
         return View();
     }
 
-    // POST: Postac/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
     public async Task<IActionResult> Create(
-        [Bind("Id,ImieINazwisko,Opis")] Postac postac,
-        IFormFile? zdjecie,
-        int? zasobId,
-        string? rola) // rola np. "Main" albo "Supporting"
+    [Bind("Id,ImieINazwisko,Opis")] Postac postac,
+    IFormFile? zdjecie,
+    int? zasobId,
+    string? rola)
     {
+        // Ignorujemy właściwości, których nie ma w formularzu (inaczej ASP.NET zablokuje zapis)
+        ModelState.Remove("SciezkaZdjecia");
+        ModelState.Remove("PostaciZasobow");
+
         if (ModelState.IsValid)
         {
-            postac.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
-            // 1. Obsługa zdjęcia (zapisujemy w formacie Base64 do bazy)
-            if (zdjecie != null && zdjecie.Length > 0)
+            try
             {
-                using (var memoryStream = new MemoryStream())
-                {
-                    await zdjecie.CopyToAsync(memoryStream);
-                    byte[] imageBytes = memoryStream.ToArray();
-                    string base64String = Convert.ToBase64String(imageBytes);
+                postac.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
 
-                    postac.SciezkaZdjecia = $"data:{zdjecie.ContentType};base64,{base64String}";
+                // 1. Obsługa zdjęcia (zapisujemy w formacie Base64 do bazy)
+                if (zdjecie != null && zdjecie.Length > 0)
+                {
+                    using (var memoryStream = new MemoryStream())
+                    {
+                        await zdjecie.CopyToAsync(memoryStream);
+                        byte[] imageBytes = memoryStream.ToArray();
+                        string base64String = Convert.ToBase64String(imageBytes);
+                        postac.SciezkaZdjecia = $"data:{zdjecie.ContentType};base64,{base64String}";
+                    }
                 }
-            }
 
-            // 2. Zapisujemy postać w bazie
-            _context.Add(postac);
-            await _context.SaveChangesAsync(); // Musimy zapisać, żeby postać dostała nowe Id!
-
-            // 3. MAGIA UX: Jeśli przyszliśmy z profilu gry/anime, od razu robimy relację!
-            if (zasobId.HasValue && !string.IsNullOrEmpty(rola))
-            {
-                var relacja = new PostacZasobu // (Zostaw swoją nazwę modelu relacji)
-                {
-                    ZasobCyfrowyId = zasobId.Value,
-                    PostacId = postac.Id,
-                    Rola = rola
-                };
-                _context.PostacieZasobow.Add(relacja);
+                // 2. Zapisujemy postać w bazie
+                _context.Add(postac);
                 await _context.SaveChangesAsync();
 
-                // Dajemy znać, że się udało i zachęcamy do dalszej pracy
-                TempData["SuccessMessage"] = "Postać została dodana i czeka na weryfikację. Możesz teraz kontynuować edycję gry lub dodać kolejną postać!";
+                // 3. MAGIA UX: Dodawanie relacji, jeśli dodajemy postać z poziomu gry
+                if (zasobId.HasValue && !string.IsNullOrEmpty(rola))
+                {
+                    var relacja = new PostacZasobu
+                    {
+                        ZasobCyfrowyId = zasobId.Value,
+                        PostacId = postac.Id,
+                        Rola = rola
+                    };
+                    _context.PostacieZasobow.Add(relacja);
+                    await _context.SaveChangesAsync();
 
-                // ZMIANA TUTAJ: Wracamy do akcji "Edit", a nie "Details"!
-                return RedirectToAction("Edit", "ZasobCyfrowy", new { id = zasobId.Value });
+                    TempData["SuccessMessage"] = "Postać została dodana i czeka na weryfikację. Możesz teraz kontynuować edycję gry lub dodać kolejną postać!";
+                    return RedirectToAction("Edit", "ZasobCyfrowy", new { id = zasobId.Value });
+                }
+
+                TempData["SuccessMessage"] = "Postać została zgłoszona i oczekuje na weryfikację przez administratora.";
+                return RedirectToAction(nameof(Details), new { id = postac.Id });
             }
-
-            TempData["SuccessMessage"] = "Postać została zgłoszona i oczekuje na weryfikację przez administratora.";
-            return RedirectToAction(nameof(Details), new { id = postac.Id });
+            catch (Exception ex)
+            {
+                // Koniec z Error 500! Jeśli baza rzuci błędem, wyświetlimy go na ekranie.
+                TempData["ErrorMessage"] = "Wystąpił błąd podczas zapisu w bazie: " + (ex.InnerException?.Message ?? ex.Message);
+            }
         }
+        else
+        {
+            // Jeśli ModelState dalej jest zły, łapiemy nazwy błędów
+            var err = string.Join(" | ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            TempData["ErrorMessage"] = "Błąd formularza: " + err;
+        }
+
+        // Odświeżenie widoku w razie błędu – upewniamy się, że ViewBag ma ID zasobu, inaczej strona by się zepsuła
+        ViewBag.ZasobId = zasobId;
         return View(postac);
     }
 
