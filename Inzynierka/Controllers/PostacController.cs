@@ -190,7 +190,6 @@ public class PostacController : Controller
         return View(postac);
     }
 
-    // POST: POSTACS/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
@@ -198,7 +197,6 @@ public class PostacController : Controller
     {
         if (id != postacFormularz.Id) return NotFound();
 
-        // Usuwamy z walidacji to, czego nie ma w formularzu
         ModelState.Remove("PostaciZasobow");
         ModelState.Remove("NoweZdjecie");
 
@@ -209,11 +207,9 @@ public class PostacController : Controller
                 var postacWBazie = await _context.Postacie.FindAsync(id);
                 if (postacWBazie == null) return NotFound();
 
-                // 1. Aktualizacja podstawowych danych
                 postacWBazie.ImieINazwisko = postacFormularz.ImieINazwisko;
                 postacWBazie.Opis = postacFormularz.Opis;
 
-                // 2. Obsługa zdjęcia -> Zapisujemy jako Base64 (tak jak masz w Create!)
                 if (NoweZdjecie != null && NoweZdjecie.Length > 0)
                 {
                     using (var memoryStream = new MemoryStream())
@@ -225,7 +221,6 @@ public class PostacController : Controller
                     }
                 }
 
-                // 3. Statusy
                 if (!User.IsInRole("Admin"))
                 {
                     postacWBazie.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
@@ -233,28 +228,26 @@ public class PostacController : Controller
                 }
                 else
                 {
-                    // Admin ma w widoku pole wyboru statusu, więc bierzemy to z formularza
                     postacWBazie.Status = postacFormularz.Status;
                     TempData["SuccessMessage"] = "Zapisano zmiany postaci.";
                 }
 
                 _context.Update(postacWBazie);
                 await _context.SaveChangesAsync();
+
+                // ZMIANA NR 3: Przekierowanie do Details zamiast Index (Panelu)
+                return RedirectToAction(nameof(Details), new { id = postacWBazie.Id });
             }
             catch (DbUpdateConcurrencyException)
             {
                 if (!PostacExists(postacFormularz.Id)) return NotFound();
                 else throw;
             }
-            return RedirectToAction(nameof(Index));
         }
 
-        // W razie błędu odświeżamy listę gier
         ViewBag.DostepneGry = await _context.ZasobyCyfrowe.OrderBy(z => z.Tytul).ToListAsync();
         return View(postacFormularz);
     }
-
-    // --- NOWE AKCJE POMOCNICZE ---
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
@@ -277,18 +270,21 @@ public class PostacController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DodajPrzypisanieGry(int postacId, int zasobId, string rola)
     {
-        var relacja = new Inzynierka.Models.PostacZasobu
+        var relacja = new Inzynierka.Models.PostacZasobu // To jest nazwa pojedynczej klasy modelu przypisania
         {
             PostacId = postacId,
             ZasobCyfrowyId = zasobId,
-            Rola = string.IsNullOrEmpty(rola) ? "Brak danych" : rola,
-            StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony
+            Rola = string.IsNullOrEmpty(rola) ? "Main (Główna)" : rola,
+
+            // ZMIANA NR 2: Zawsze wymuszamy status oczekujący, żeby Admin musiał kliknąć "Zatwierdź" w panelu
+            StatusPrzypisania = Inzynierka.Models.StatusZasobu.Oczekujacy
         };
 
         _context.PostacieZasobow.Add(relacja);
         await _context.SaveChangesAsync();
-        TempData["SuccessMessage"] = "Przypisano postać do nowej gry.";
+        TempData["SuccessMessage"] = "Przypisano postać do nowej gry. Oczekuje na zatwierdzenie w Panelu.";
 
+        // Po dodaniu gry zostajemy w widoku edycji tej postaci (żeby móc ew. dodać kolejne gry)
         return RedirectToAction(nameof(Edit), new { id = postacId });
     }
 
