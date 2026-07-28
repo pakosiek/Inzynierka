@@ -1,99 +1,97 @@
 ﻿@model Inzynierka.Models.Postac
 
 @{
-    ViewData["Title"] = "Weryfikacja Postaci";
+    ViewData["Title"] = "Weryfikacja zmian postaci";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
-    <h1>Panel Weryfikacji Postaci</h1>
+    <h1>Weryfikacja zmian: <span class="text-warning">@Model.ImieINazwisko</span></h1>
     <a asp-action="Index" asp-route-sortOrder="wymaga_akcji" class="btn btn-outline-secondary">Wróć do panelu</a>
 </div>
 
 <div class="row">
-    <!-- LEWA STRONA: DANE POSTACI -->
-    <div class="col-md-5 mb-4">
-        <div class="card bg-dark border-warning shadow">
+    <!-- WERSJA OCZEKUJĄCA (NOWA) -->
+    <div class="col-md-6 mb-4">
+        <div class="card bg-dark border-warning shadow h-100">
             <div class="card-header bg-warning text-dark fw-bold">
-                <i class="bi bi-exclamation-triangle-fill"></span> Postać oczekująca na zatwierdzenie
-                </div>
-                <div class="card-body text-light">
-                    <div class="text-center mb-3">
-                        @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
-                        {
-                            <img src="@Model.SciezkaZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-secondary" style="max-height: 250px; object-fit: cover;" />
-                        }
-                        else
-                        {
-                            <div class="bg-secondary text-light p-4 rounded">Brak zdjęcia</div>
-                        }
-                    </div>
-
-                    <h3 class="text-primary">@Model.ImieINazwisko</h3>
-                    <hr class="border-secondary" />
-                    <h6 class="text-muted">Opis postaci:</h6>
-                    <p class="bg-black p-3 rounded border border-secondary">
-                        @(string.IsNullOrEmpty(Model.Opis) ? "Brak opisu." : Model.Opis)
-                    </p>
-
-                    @if (Model.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
-                    {
-                        <form asp-action="Zatwierdz" asp-route-id="@Model.Id" method="post" class="mt-4">
-                            <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow-none">✓ Zatwierdź całą postać</button>
-                        </form>
-                    }
-                </div>
+                <i class="bi bi-clock-history"></i> Wersja zgłoszona przez użytkownika (Do akceptacji)
             </div>
-        </div>
-
-        <!-- PRAWA STRONA: POWIĄZANIA Z GRAMI (Oczekiwania na relacje) -->
-        <div class="col-md-7">
-            <div class="card bg-dark border-secondary">
-                <div class="card-header border-secondary text-light">
-                    <h5 class="mb-0">Powiązania z grami (Wymagające uwagi)</h5>
-                </div>
-                <div class="card-body">
-                    @if (Model.PostaciZasobow != null && Model.PostaciZasobow.Any())
+            <div class="card-body text-light">
+                <div class="text-center mb-3">
+                    @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
                     {
-                        <ul class="list-group list-group-flush">
-                            @foreach (var pz in Model.PostaciZasobow)
-                            {
-                                <li class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-3">
-                                    <div>
-                                        <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@pz.ZasobCyfrowyId" class="text-info text-decoration-none fw-bold fs-5">
-                                            @pz.ZasobCyfrowy.Tytul
-                                        </a>
-                                        <div class="text-muted small">Rola: <span class="text-light">@pz.Rola</span></div>
-
-                                        @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
-                                        {
-                                            <span class="badge bg-warning text-dark mt-1">Nowe przypisanie do gry (Oczekuje)</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-success mt-1">Przypisanie zatwierdzone</span>
-                                        }
-                                    </div>
-
-                                    <div class="d-flex gap-1">
-                                        @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
-                                        {
-                                            <form asp-action="ZatwierdzPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post">
-                                                <button type="submit" class="btn btn-sm btn-success fw-bold shadow-none">Zatwierdź grę</button>
-                                            </form>
-                                            <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" onsubmit="return confirm('Odrzucić to przypisanie?');">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger shadow-none">Odrzuć</button>
-                                            </form>
-                                        }
-                                    </div>
-                                </li>
-                            }
-                        </ul>
+                        <img src="@Model.SciezkaZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-warning" style="max-height: 200px; object-fit: cover;" />
                     }
                     else
                     {
-                        <p class="text-muted mb-0">Ta postać nie ma jeszcze przypisanych żadnych gier.</p>
+                        <div class="bg-secondary text-light p-3 rounded">Brak zdjęcia</div>
                     }
                 </div>
+
+                <h4 class="text-warning">@Model.ImieINazwisko</h4>
+                <hr class="border-secondary" />
+                <h6 class="text-muted">Zgłoszony opis:</h6>
+                <div class="bg-black p-3 rounded border border-secondary" style="min-height: 100px;">
+                    @(string.IsNullOrEmpty(Model.Opis) ? "Brak opisu." : Model.Opis)
+                </div>
+
+                @if (Model.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                {
+                    <form asp-action="Zatwierdz" asp-route-id="@Model.Id" method="post" class="mt-4">
+                        <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow-none">✓ Zatwierdź te zmiany</button>
+                    </form>
+                }
             </div>
         </div>
     </div>
+
+    <!-- POWIĄZANIA Z GRAMI DO WERYFIKACI -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary h-100">
+            <div class="card-header border-secondary text-light fw-bold">
+                <i class="bi bi-controller"></i> Przypisania do gier
+            </div>
+            <div class="card-body">
+                @if (Model.PostaciZasobow != null && Model.PostaciZasobow.Any())
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var pz in Model.PostaciZasobow)
+                        {
+                            <li class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <span class="text-info fw-bold fs-6">@pz.ZasobCyfrowy.Tytul</span>
+                                    <div class="text-muted small">Rola: <span class="text-light">@pz.Rola</span></div>
+
+                                    @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                    {
+                                        <span class="badge bg-warning text-dark mt-1">Oczekuje na zatwierdzenie w grze</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success mt-1">Zatwierdzone</span>
+                                    }
+                                </div>
+
+                                <div class="d-flex gap-1">
+                                    @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                    {
+                                        <form asp-action="ZatwierdzPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post">
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold">✓</button>
+                                        </form>
+                                        <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" onsubmit="return confirm('Odrzucić to przypisanie?');">
+                                            <button type="submit" class="btn btn-sm btn-danger">X</button>
+                                        </form>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Brak powiązań z grami.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
