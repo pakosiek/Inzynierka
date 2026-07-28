@@ -81,12 +81,12 @@
                                         {
                                             <div class="d-inline-flex ms-1 align-items-center">
                                                 <!-- Przycisk Zatwierdź -->
-                                                <form asp-action="ZatwierdzPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0 p-0">
+                                                <form action="/Postac/ZatwierdzPrzypisanie?postacId=@pz.PostacId&zasobId=@pz.ZasobCyfrowyId" method="post" class="m-0 p-0">
                                                     <button type="submit" class="btn btn-sm btn-success py-0 px-2 fw-bold shadow-none" style="font-size: 0.75em;" title="Zatwierdź przypisanie">✓</button>
                                                 </form>
 
-                                                <!-- Przycisk Odrzuć (Usuń relację) -->
-                                                <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0 p-0 ms-1" onsubmit="return confirm('Na pewno odrzucić to przypisanie?');">
+                                                <!-- Przycisk Odrzuć -->
+                                                <form action="/Postac/OdrzucPrzypisanie?postacId=@pz.PostacId&zasobId=@pz.ZasobCyfrowyId" method="post" class="m-0 p-0 ms-1" onsubmit="return confirm('Na pewno odrzucić to przypisanie?');">
                                                     <button type="submit" class="btn btn-sm btn-danger py-0 px-2 fw-bold shadow-none" style="font-size: 0.75em;" title="Odrzuć przypisanie">X</button>
                                                 </form>
                                             </div>
