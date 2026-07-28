@@ -250,7 +250,7 @@ public class PostacController : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize] // <-- Ponownie: dostęp dla wszystkich zalogowanych, ale logika w środku robi magię
     public async Task<IActionResult> UsunPrzypisanieGry(int postacId, int zasobId)
     {
         var relacja = await _context.PostacieZasobow
@@ -258,33 +258,59 @@ public class PostacController : Controller
 
         if (relacja != null)
         {
-            _context.PostacieZasobow.Remove(relacja);
-            await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Usunięto postać z gry.";
+            if (User.IsInRole("Admin"))
+            {
+                // Admin może wszystko - usuwamy trwale z bazy
+                _context.PostacieZasobow.Remove(relacja);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Trwale usunięto postać z gry.";
+            }
+            else
+            {
+                // Użytkownik może usunąć TYLKO relację, która jeszcze nie została zatwierdzona (czyli anuluje swój błąd)
+                if (relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                {
+                    _context.PostacieZasobow.Remove(relacja);
+                    await _context.SaveChangesAsync();
+                    TempData["SuccessMessage"] = "Anulowano oczekujące zgłoszenie.";
+                }
+                else
+                {
+                    // Użytkownik próbuje usunąć prawomocną postać! Blokujemy trolla.
+                    TempData["ErrorMessage"] = "Tylko administrator może usunąć zweryfikowaną już postać z gry.";
+                }
+            }
         }
 
         return RedirectToAction(nameof(Edit), new { id = postacId });
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize] // <-- Usunięto Roles = "Admin", każdy zalogowany może zgłaszać
     public async Task<IActionResult> DodajPrzypisanieGry(int postacId, int zasobId, string rola)
     {
-        var relacja = new Inzynierka.Models.PostacZasobu // To jest nazwa pojedynczej klasy modelu przypisania
+        var relacja = new Inzynierka.Models.PostacZasobu
         {
             PostacId = postacId,
             ZasobCyfrowyId = zasobId,
             Rola = string.IsNullOrEmpty(rola) ? "Main (Główna)" : rola,
 
-            // ZMIANA NR 2: Zawsze wymuszamy status oczekujący, żeby Admin musiał kliknąć "Zatwierdź" w panelu
-            StatusPrzypisania = Inzynierka.Models.StatusZasobu.Oczekujacy
+            // Jeśli dodaje Admin, od razu leci na stronę główną. Jeśli zwykły user - idzie do poczekalni.
+            StatusPrzypisania = User.IsInRole("Admin") ? Inzynierka.Models.StatusZasobu.Zatwierdzony : Inzynierka.Models.StatusZasobu.Oczekujacy
         };
 
         _context.PostacieZasobow.Add(relacja);
         await _context.SaveChangesAsync();
-        TempData["SuccessMessage"] = "Przypisano postać do nowej gry. Oczekuje na zatwierdzenie w Panelu.";
 
-        // Po dodaniu gry zostajemy w widoku edycji tej postaci (żeby móc ew. dodać kolejne gry)
+        if (User.IsInRole("Admin"))
+        {
+            TempData["SuccessMessage"] = "Przypisano i od razu zatwierdzono postać w nowej grze.";
+        }
+        else
+        {
+            TempData["SuccessMessage"] = "Zgłoszono postać do nowej gry. Oczekuje na weryfikację moderatora.";
+        }
+
         return RedirectToAction(nameof(Edit), new { id = postacId });
     }
 
