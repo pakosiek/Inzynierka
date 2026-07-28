@@ -2,12 +2,23 @@
 
 @{
     ViewData["Title"] = "Moderacja Edycji";
+
+    // --- LOGIKA WYKRYWANIA ZMIAN ---
+    // Sprawdzamy, czy ktoś w ogóle coś wpisał i czy to różni się od bazy
+    bool opisZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyOpis) && Model.ProponowanyOpis != Model.AktualnyOpis;
+    bool tytulZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyTytul) && Model.ProponowanyTytul != ViewBag.AktualnyTytul?.ToString();
+    bool tytulyAltZmienione = Model.ProponowaneTytulyAlternatywne != ViewBag.AktualneTytulyAlternatywne?.ToString() && !string.IsNullOrWhiteSpace(Model.ProponowaneTytulyAlternatywne);
+    bool okladkaZmieniona = !string.IsNullOrWhiteSpace(Model.ProponowanaSciezkaOkladki) && Model.ProponowanaSciezkaOkladki != ViewBag.AktualnaOkladka?.ToString();
+
+    // Dla list sprawdzamy, czy w ogóle zostały jakieś przesłane do akceptacji
+    bool postacieZmienione = ViewBag.ProponowanePostacie != null && ((IEnumerable<string>)ViewBag.ProponowanePostacie).Any();
+    bool gatunkiZmienione = ViewBag.ProponowaneGatunki != null && ((IEnumerable<string>)ViewBag.ProponowaneGatunki).Any();
+    bool cechyZmienione = Model.ProponowaneCechy != null && Model.ProponowaneCechy.Any();
 }
 
 <h2 class="text-light mb-4">Weryfikacja proponowanych zmian</h2>
 
 <form asp-action="Moderuj" method="post">
-    <!-- Ukryte pola ID, niezbędne do przesłania danych do kontrolera -->
     <input type="hidden" asp-for="EdycjaId" />
     <input type="hidden" asp-for="ZasobCyfrowyId" />
 
@@ -16,23 +27,35 @@
         <!-- 1. SEKCJA OPISU -->
         <!-- ========================================== -->
         <div class="col-12 mb-4">
-            <div class="card bg-dark border-secondary">
-                <div class="card-header border-secondary text-warning fw-bold d-flex justify-content-between align-items-center">
-                    <span>1. Porównanie Opisów</span>
+            <div class="card bg-dark @(opisZmieniony ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(opisZmieniony ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">1. Porównanie Opisów</h5>
+                        @if (opisZmieniony)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
+                    </div>
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" asp-for="ZastosujOpis" id="checkOpis" style="cursor: pointer;">
-                        <label class="form-check-label text-light ms-2 fw-bold" for="checkOpis" style="cursor: pointer;">Zastosuj ten opis</label>
+                        <label class="form-check-label ms-2 fw-bold" for="checkOpis" style="cursor: pointer;">Zastosuj ten opis</label>
                     </div>
                 </div>
                 <div class="card-body p-3">
                     <div class="row m-0">
-                        <div class="col-md-6 border-end border-secondary">
+                        <div class="col-md-6 border-end @(opisZmieniony ? "border-warning" : "border-secondary")">
                             <span class="text-muted small">Aktualny opis w bazie:</span>
-                            <p class="text-light text-opacity-75 mt-2">@(string.IsNullOrWhiteSpace(Model.AktualnyOpis) ? "Brak opisu." : Model.AktualnyOpis)</p>
+                            <!-- Jeśli zmieniono, przekreślamy stary tekst na czerwono -->
+                            <p class="mt-2 @(opisZmieniony ? "text-danger text-decoration-line-through text-opacity-75" : "text-light text-opacity-75")">
+                                @(string.IsNullOrWhiteSpace(Model.AktualnyOpis) ? "Brak opisu." : Model.AktualnyOpis)
+                            </p>
                         </div>
                         <div class="col-md-6">
-                            <span class="text-success small">Proponowany nowy opis:</span>
-                            <p class="text-light mt-2">@(string.IsNullOrWhiteSpace(Model.ProponowanyOpis) ? "Użytkownik nie zaproponował zmian." : Model.ProponowanyOpis)</p>
+                            <span class="small @(opisZmieniony ? "text-success fw-bold" : "text-muted")">Proponowany nowy opis:</span>
+                            <!-- Jeśli zmieniono, dajemy na zielono -->
+                            <p class="mt-2 @(opisZmieniony ? "text-success" : "text-light text-opacity-50")">
+                                @(string.IsNullOrWhiteSpace(Model.ProponowanyOpis) ? "Brak zmian" : Model.ProponowanyOpis)
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -43,19 +66,25 @@
         <!-- 2. SEKCJA POSTACI -->
         <!-- ========================================== -->
         <div class="col-12 mb-4">
-            <div class="card bg-dark border-secondary">
-                <div class="card-header border-secondary text-warning fw-bold d-flex justify-content-between align-items-center">
-                    <span>2. Porównanie Postaci</span>
+            <div class="card bg-dark @(postacieZmienione ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(postacieZmienione ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">2. Porównanie Postaci</h5>
+                        @if (postacieZmienione)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
+                    </div>
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" asp-for="ZastosujPostacie" id="zastosujPostacieCheck" style="cursor: pointer;">
-                        <label class="form-check-label text-light fw-bold ms-2" for="zastosujPostacieCheck" style="cursor: pointer;">Zastosuj te postacie</label>
+                        <label class="form-check-label fw-bold ms-2" for="zastosujPostacieCheck" style="cursor: pointer;">Zastosuj te postacie</label>
                     </div>
                 </div>
                 <div class="card-body p-3">
                     <div class="row m-0">
-                        <div class="col-md-6 border-end border-secondary">
-                            <span class="text-muted small">Aktualne postacie przypisane do gry:</span>
-                            <ul class="text-light mt-2 list-unstyled">
+                        <div class="col-md-6 border-end @(postacieZmienione ? "border-warning" : "border-secondary")">
+                            <span class="text-muted small">Aktualne postacie:</span>
+                            <ul class="text-light mt-2 list-unstyled @(postacieZmienione ? "text-danger text-decoration-line-through text-opacity-75" : "")">
                                 @if (ViewBag.AktualnePostacie != null && ((IEnumerable<string>)ViewBag.AktualnePostacie).Any())
                                 {
                                     foreach (var postac in ViewBag.AktualnePostacie)
@@ -70,9 +99,9 @@
                             </ul>
                         </div>
                         <div class="col-md-6">
-                            <span class="text-success small">Proponowana nowa lista postaci:</span>
-                            <ul class="text-light mt-2 list-unstyled">
-                                @if (ViewBag.ProponowanePostacie != null && ((IEnumerable<string>)ViewBag.ProponowanePostacie).Any())
+                            <span class="small @(postacieZmienione ? "text-success fw-bold" : "text-muted")">Proponowana lista postaci:</span>
+                            <ul class="mt-2 list-unstyled @(postacieZmienione ? "text-success" : "text-light text-opacity-50")">
+                                @if (postacieZmienione)
                                 {
                                     foreach (var postac in ViewBag.ProponowanePostacie)
                                     {
@@ -81,7 +110,7 @@
                                 }
                                 else
                                 {
-                                    <li class="fst-italic text-secondary">Brak zgłoszonych postaci</li>
+                                    <li class="fst-italic">Brak zmian</li>
                                 }
                             </ul>
                         </div>
@@ -89,148 +118,203 @@
                 </div>
             </div>
         </div>
-        <!-- 3. Porównanie Tytułów -->
-        <div class="card bg-dark text-light mb-4 border-secondary">
-            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
-                <h5 class="text-warning mb-0">3. Porównanie Tytułów</h5>
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" asp-for="ZastosujTytul">
-                    <label class="form-check-label font-weight-bold" asp-for="ZastosujTytul">Zastosuj nowe tytuły</label>
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6 border-end border-secondary">
-                        <p class="text-muted mb-1">Aktualny tytuł w bazie:</p>
-                        <p>@ViewBag.AktualnyTytul</p>
-                        <p class="text-muted mb-1">Aktualne tytuły alternatywne:</p>
-                        <p>@(string.IsNullOrWhiteSpace(ViewBag.AktualneTytulyAlternatywne) ? "Brak" : ViewBag.AktualneTytulyAlternatywne)</p>
+
+        <!-- ========================================== -->
+        <!-- 3. SEKCJA TYTUŁÓW -->
+        <!-- ========================================== -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark @(tytulZmieniony || tytulyAltZmienione ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(tytulZmieniony || tytulyAltZmienione ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">3. Porównanie Tytułów</h5>
+                        @if (tytulZmieniony || tytulyAltZmienione)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
                     </div>
-                    <div class="col-md-6">
-                        <p class="text-success mb-1">Proponowany tytuł:</p>
-                        <p>@(string.IsNullOrWhiteSpace(Model.ProponowanyTytul) ? "Brak zmian" : Model.ProponowanyTytul)</p>
-                        <p class="text-success mb-1">Proponowane tytuły alternatywne:</p>
-                        <p>@(string.IsNullOrWhiteSpace(Model.ProponowaneTytulyAlternatywne) ? "Brak / Usunięte" : Model.ProponowaneTytulyAlternatywne)</p>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujTytul" id="checkTytul" style="cursor: pointer;">
+                        <label class="form-check-label fw-bold ms-2" for="checkTytul" style="cursor: pointer;">Zastosuj nowe tytuły</label>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end @(tytulZmieniony || tytulyAltZmienione ? "border-warning" : "border-secondary")">
+                            <p class="text-muted mb-1 small">Główny tytuł:</p>
+                            <p class="@(tytulZmieniony ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">@ViewBag.AktualnyTytul</p>
+
+                            <p class="text-muted mb-1 small mt-2">Tytuły alternatywne:</p>
+                            <p class="@(tytulyAltZmienione ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">
+                                @(string.IsNullOrWhiteSpace(ViewBag.AktualneTytulyAlternatywne?.ToString()) ? "Brak" : ViewBag.AktualneTytulyAlternatywne)
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="small mb-1 @(tytulZmieniony ? "text-success fw-bold" : "text-muted")">Proponowany tytuł:</p>
+                            <p class="@(tytulZmieniony ? "text-success" : "text-light text-opacity-50")">
+                                @(string.IsNullOrWhiteSpace(Model.ProponowanyTytul) ? "Brak zmian" : Model.ProponowanyTytul)
+                            </p>
+
+                            <p class="small mb-1 mt-2 @(tytulyAltZmienione ? "text-success fw-bold" : "text-muted")">Proponowane tyt. alternatywne:</p>
+                            <p class="@(tytulyAltZmienione ? "text-success" : "text-light text-opacity-50")">
+                                @(string.IsNullOrWhiteSpace(Model.ProponowaneTytulyAlternatywne) ? "Brak zmian" : Model.ProponowaneTytulyAlternatywne)
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 4. Porównanie Gatunków -->
-        <div class="card bg-dark text-light mb-4 border-secondary">
-            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
-                <h5 class="text-warning mb-0">4. Porównanie Gatunków</h5>
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" asp-for="ZastosujGatunki">
-                    <label class="form-check-label font-weight-bold" asp-for="ZastosujGatunki">Zastosuj te gatunki</label>
+        <!-- ========================================== -->
+        <!-- 4. SEKCJA GATUNKÓW -->
+        <!-- ========================================== -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark @(gatunkiZmienione ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(gatunkiZmienione ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">4. Porównanie Gatunków</h5>
+                        @if (gatunkiZmienione)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujGatunki" id="checkGatunki" style="cursor: pointer;">
+                        <label class="form-check-label fw-bold ms-2" for="checkGatunki" style="cursor: pointer;">Zastosuj te gatunki</label>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end @(gatunkiZmienione ? "border-warning" : "border-secondary")">
+                            <p class="text-muted mb-1 small">Aktualne gatunki:</p>
+                            <ul class="@(gatunkiZmienione ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">
+                                @if (ViewBag.AktualneGatunki != null)
+                                {
+                                    foreach (var gatunek in ViewBag.AktualneGatunki)
+                                    {
+                                        <li>@gatunek</li>
+                                    }
+                                }
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="small mb-1 @(gatunkiZmienione ? "text-success fw-bold" : "text-muted")">Proponowane gatunki:</p>
+                            <ul class="@(gatunkiZmienione ? "text-success" : "text-light text-opacity-50")">
+                                @if (gatunkiZmienione)
+                                {
+                                    foreach (var gatunek in ViewBag.ProponowaneGatunki)
+                                    {
+                                        <li>@gatunek</li>
+                                    }
+                                }
+                                else
+                                {
+                                    <li class="fst-italic text-muted list-unstyled">Brak zmian</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6 border-end border-secondary">
-                        <p class="text-muted mb-1">Aktualne gatunki:</p>
-                        <ul>
-                            @if (ViewBag.AktualneGatunki != null)
-                            {
-                                foreach (var gatunek in ViewBag.AktualneGatunki)
-                                {
-                                    <li>@gatunek</li>
-                                }
-                            }
-                        </ul>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 5. SEKCJA OKŁADKI -->
+        <!-- ========================================== -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark @(okladkaZmieniona ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(okladkaZmieniona ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">5. Porównanie Okładki</h5>
+                        @if (okladkaZmieniona)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
                     </div>
-                    <div class="col-md-6">
-                        <p class="text-success mb-1">Proponowane gatunki:</p>
-                        <ul>
-                            @if (ViewBag.ProponowaneGatunki != null && ((List<string>)ViewBag.ProponowaneGatunki).Any())
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOkladke" id="checkOkladka" style="cursor: pointer;">
+                        <label class="form-check-label fw-bold ms-2" for="checkOkladka" style="cursor: pointer;">Zastosuj nową okładkę</label>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row m-0 text-center">
+                        <div class="col-md-6 border-end @(okladkaZmieniona ? "border-warning" : "border-secondary")">
+                            <p class="text-muted mb-2 small">Aktualna okładka:</p>
+                            @if (!string.IsNullOrEmpty(ViewBag.AktualnaOkladka?.ToString()))
                             {
-                                foreach (var gatunek in ViewBag.ProponowaneGatunki)
-                                {
-                                    <li>@gatunek</li>
-                                }
+                                <img src="@ViewBag.AktualnaOkladka" style="max-height: 200px; max-width: 100%; object-fit: contain;" class="@(okladkaZmieniona ? "opacity-50" : "")" />
                             }
                             else
                             {
-                                <li><em class="text-muted">Brak zgłoszonych gatunków</em></li>
+
+                                <p class="text-muted">Brak okładki</p>
                             }
-                        </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="small mb-2 @(okladkaZmieniona ? "text-success fw-bold" : "text-muted")">Proponowana okładka:</p>
+                            @if (okladkaZmieniona)
+                            {
+                                <img src="@Model.ProponowanaSciezkaOkladki" style="max-height: 200px; max-width: 100%; object-fit: contain; border: 2px solid #198754; padding: 2px;" />
+                            }
+                            else
+                            {
+
+                                <p class="text-muted fst-italic mt-5">Brak zmian</p>
+                            }
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 5. Porównanie Okładki -->
-        <div class="card bg-dark text-light mb-4 border-secondary">
-            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
-                <h5 class="text-warning mb-0">5. Porównanie Okładki</h5>
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" asp-for="ZastosujOkladke">
-                    <label class="form-check-label font-weight-bold" asp-for="ZastosujOkladke">Zastosuj nową okładkę</label>
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6 border-end border-secondary text-center">
-                        <p class="text-muted mb-1">Aktualna okładka:</p>
-                        @if (!string.IsNullOrEmpty(ViewBag.AktualnaOkladka))
+        <!-- ========================================== -->
+        <!-- 6. SEKCJA CECH -->
+        <!-- ========================================== -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark @(cechyZmienione ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(cechyZmienione ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">6. Porównanie Cech Szczegółowych</h5>
+                        @if (cechyZmienione)
                         {
-                            <img src="@ViewBag.AktualnaOkladka" style="max-height: 200px; max-width: 100%; object-fit: contain;" alt="Stara okładka" />
-                        }
-                        else
-                        {
-                            <p>Brak okładki</p>
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
                         }
                     </div>
-                    <div class="col-md-6 text-center">
-                        <p class="text-success mb-1">Proponowana okładka:</p>
-                        @if (!string.IsNullOrEmpty(Model.ProponowanaSciezkaOkladki))
-                        {
-                            <img src="@Model.ProponowanaSciezkaOkladki" style="max-height: 200px; max-width: 100%; object-fit: contain;" alt="Nowa okładka" />
-                        }
-                        else
-                        {
-                            <p><em class="text-muted">Brak nowej okładki</em></p>
-                        }
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujCechy" id="checkCechy" style="cursor: pointer;">
+                        <label class="form-check-label fw-bold ms-2" for="checkCechy" style="cursor: pointer;">Zastosuj nowe cechy</label>
                     </div>
                 </div>
-            </div>
-        </div>
-        <!-- 6. Porównanie Cech Szczegółowych -->
-        <div class="card bg-dark text-light mb-4 border-secondary">
-            <div class="card-header d-flex justify-content-between align-items-center border-secondary">
-                <h5 class="text-warning mb-0">6. Porównanie Cech Szczegółowych</h5>
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" asp-for="ZastosujCechy">
-                    <label class="form-check-label font-weight-bold" asp-for="ZastosujCechy">Zastosuj nowe cechy</label>
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6 border-end border-secondary">
-                        <p class="text-muted mb-2">Aktualne cechy (Platforma, PEGI itp.):</p>
-                        <ul>
-                            @foreach (var cecha in Model.AktualneCechy)
-                            {
-                                <li><strong>@cecha.Key:</strong> @cecha.Value</li>
-                            }
-                            @if (!Model.AktualneCechy.Any())
-                            {
-                                <li class="text-muted">Brak zdefiniowanych cech</li>
-                            }
-                        </ul>
-                    </div>
-                    <div class="col-md-6">
-                        <p class="text-success mb-2">Proponowane nowe cechy:</p>
-                        <ul>
-                            @foreach (var cecha in Model.ProponowaneCechy)
-                            {
-                                <li><strong>@cecha.Key:</strong> @cecha.Value</li>
-                            }
-                            @if (!Model.ProponowaneCechy.Any())
-                            {
-                                <li class="text-muted">Brak zgłoszonych nowych cech</li>
-                            }
-                        </ul>
+                <div class="card-body p-3">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end @(cechyZmienione ? "border-warning" : "border-secondary")">
+                            <p class="text-muted mb-2 small">Aktualne cechy:</p>
+                            <ul class="@(cechyZmienione ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">
+                                @foreach (var cecha in Model.AktualneCechy)
+                                {
+                                    <li><strong>@cecha.Key:</strong> @cecha.Value</li>
+                                }
+                                @if (!Model.AktualneCechy.Any())
+                                {
+                                    <li class="text-muted list-unstyled">Brak zdefiniowanych cech</li>
+                                }
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="small mb-2 @(cechyZmienione ? "text-success fw-bold" : "text-muted")">Proponowane nowe cechy:</p>
+                            <ul class="@(cechyZmienione ? "text-success" : "text-light text-opacity-50")">
+                                @if (cechyZmienione)
+                                {
+                                    foreach (var cecha in Model.ProponowaneCechy)
+                                    {
+                                        <li><strong>@cecha.Key:</strong> @cecha.Value</li>
+                                    }
+                                }
+                                else
+                                {
+                                    <li class="text-muted list-unstyled fst-italic">Brak zmian</li>
+                                }
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>
