@@ -61,7 +61,7 @@
                     }
                 </td>
 
-                <!-- KOLUMNA "WYSTĘPUJE W" (Zmodyfikowana dla akceptacji przypisań) -->
+                <!-- KOLUMNA "WYSTĘPUJE W" -->
                 <td>
                     @if (item.PostaciZasobow != null && item.PostaciZasobow.Any())
                     {
@@ -73,7 +73,6 @@
                                         @pz.ZasobCyfrowy.Tytul
                                     </a>
 
-                                    <!-- Jeśli przypisanie czeka na weryfikację, pokazujemy to Adminowi -->
                                     @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
                                     {
                                         <span class="badge bg-warning text-dark ms-2" style="font-size: 0.70em;">Oczekuje w grze</span>
@@ -123,10 +122,8 @@
                 <td>
                     @if (item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy && User.IsInRole("Admin"))
                     {
-                        <!-- Upewniłem się, że to wysyła POSTa dla bezpieczeństwa, jak w reszcie przycisków -->
-                        <form asp-action="Zatwierdz" asp-route-id="@item.Id" method="post" class="d-inline m-0 p-0">
-                            <button type="submit" class="btn btn-link p-0 text-success fw-bold text-decoration-none me-1 shadow-none">Zatwierdź</button>
-                        </form>
+                        <!-- Zmieniono na link do dedykowanego widoku weryfikacji -->
+                        <a asp-action="Weryfikuj" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;">Zweryfikuj</a>
                         <span class="text-muted">|</span>
                     }
                     <a asp-action="Edit" asp-route-id="@item.Id" class="text-decoration-none ms-1">Edit</a> |

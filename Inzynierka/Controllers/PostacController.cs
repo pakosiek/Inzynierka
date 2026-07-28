@@ -482,6 +482,20 @@ public class PostacController : Controller
         // Wracamy na stronę gry
         return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
     }
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Weryfikuj(int? id)
+    {
+        if (id == null) return NotFound();
+
+        var postac = await _context.Postacie
+            .Include(p => p.PostaciZasobow)
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+            .FirstOrDefaultAsync(m => m.Id == id);
+
+        if (postac == null) return NotFound();
+
+        return View(postac);
+    }
     private bool PostacExists(int? id)
     {
         return _context.Postacie.Any(e => e.Id == id);
