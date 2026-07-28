@@ -14,10 +14,11 @@
     <div class="col-md-6 mb-4">
         <div class="card bg-dark border-warning shadow h-100">
             <div class="card-header bg-warning text-dark fw-bold">
-                <i class="bi bi-clock-history"></i> Wersja zgłoszona przez użytkownika (Do akceptacji)
+                <i class="bi bi-clock-history"></i> Zgłoszenie użytkownika (Wymaga decyzji)
             </div>
             <div class="card-body text-light">
                 <div class="text-center mb-3">
+                    <span class="text-muted small d-block mb-1">Zgłoszone zdjęcie (Avatar):</span>
                     @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
                     {
                         <img src="@Model.SciezkaZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-warning" style="max-height: 200px; object-fit: cover;" />
@@ -31,21 +32,29 @@
                 <h4 class="text-warning">@Model.ImieINazwisko</h4>
                 <hr class="border-secondary" />
                 <h6 class="text-muted">Zgłoszony opis:</h6>
-                <div class="bg-black p-3 rounded border border-secondary" style="min-height: 100px;">
+                <div class="bg-black p-3 rounded border border-secondary mb-4" style="min-height: 80px;">
                     @(string.IsNullOrEmpty(Model.Opis) ? "Brak opisu." : Model.Opis)
                 </div>
 
                 @if (Model.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
                 {
-                    <form asp-action="Zatwierdz" asp-route-id="@Model.Id" method="post" class="mt-4">
-                        <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow-none">✓ Zatwierdź te zmiany</button>
-                    </form>
+                    <div class="d-flex gap-2">
+                        <!-- Zatwierdź zmiany -->
+                        <form asp-action="Zatwierdz" asp-route-id="@Model.Id" method="post" class="flex-grow-1 m-0">
+                            <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow-none">✓ Zatwierdź</button>
+                        </form>
+
+                        <!-- Odrzuć zmiany -->
+                        <form asp-action="OdrzucZmianyPostaci" asp-route-id="@Model.Id" method="post" class="flex-grow-1 m-0" onsubmit="return confirm('Na pewno odrzucić te zmiany?');">
+                            <button type="submit" class="btn btn-danger w-100 fw-bold py-2 shadow-none">✕ Odrzuć zmiany</button>
+                        </form>
+                    </div>
                 }
             </div>
         </div>
     </div>
 
-    <!-- POWIĄZANIA Z GRAMI DO WERYFIKACI -->
+    <!-- POWIĄZANIA Z GRAMI -->
     <div class="col-md-6">
         <div class="card bg-dark border-secondary h-100">
             <div class="card-header border-secondary text-light fw-bold">
@@ -64,7 +73,7 @@
 
                                     @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
                                     {
-                                        <span class="badge bg-warning text-dark mt-1">Oczekuje na zatwierdzenie w grze</span>
+                                        <span class="badge bg-warning text-dark mt-1">Oczekuje w grze</span>
                                     }
                                     else
                                     {
@@ -79,7 +88,7 @@
                                             <button type="submit" class="btn btn-sm btn-success fw-bold">✓</button>
                                         </form>
                                         <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" onsubmit="return confirm('Odrzucić to przypisanie?');">
-                                            <button type="submit" class="btn btn-sm btn-danger">X</button>
+                                            <button type="submit" class="btn btn-sm btn-danger">✕</button>
                                         </form>
                                     }
                                 </div>

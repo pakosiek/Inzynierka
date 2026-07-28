@@ -499,6 +499,27 @@ public class PostacController : Controller
     [HttpPost]
     [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> OdrzucZmianyPostaci(int id)
+    {
+        var postac = await _context.Postacie.FindAsync(id);
+        if (postac == null) return NotFound();
+
+        // Możemy np. zresetować status do zatwierdzonego (uznać, że zmiany zostały odrzucone, a postać zostaje w starej wersji)
+        // Jeśli to była całkowicie nowa postać i ją odrzucasz całkowicie, od tego masz przycisk Delete. 
+        // Tutaj zakładamy cofnięcie statusu oczekiwania:
+        postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+
+        // Ewentualnie możesz też wyczyścić niezatwierdzony opis/zdjęcie, jeśli trzymasz historię. 
+        // W tej architekturze po prostu zatwierdzamy status, a administrator może też wejść w Edit i poprawić ręcznie.
+
+        await _context.SaveChangesAsync();
+        TempData["SuccessMessage"] = "Odrzucono zgłoszone zmiany postaci.";
+
+        return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
+    }
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ZatwierdzPrzypisanie(int postacId, int zasobId)
     {
         var relacja = await _context.PostacieZasobow
