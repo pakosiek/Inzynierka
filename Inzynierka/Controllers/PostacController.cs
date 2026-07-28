@@ -169,59 +169,127 @@ public class PostacController : Controller
             return NotFound();
         }
 
-        var postac = await _context.Postacie.FindAsync(id);
+        // Dociągamy powiązane gry korzystając z poprawnej nazwy: PostaciZasobow
+        var postac = await _context.Postacie
+            .Include(p => p.PostaciZasobow)
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
         if (postac == null)
         {
             return NotFound();
         }
+
+        // Pobieramy listę gier, do których postać JESZCZE NIE JEST przypisana
+        var przypisaneGryIds = postac.PostaciZasobow.Select(pz => pz.ZasobCyfrowyId).ToList();
+        ViewBag.DostepneGry = await _context.ZasobyCyfrowe
+            .Where(z => !przypisaneGryIds.Contains(z.Id))
+            .OrderBy(z => z.Tytul)
+            .ToListAsync();
+
         return View(postac);
     }
 
     // POST: POSTACS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize] // Zwykły user może wejść
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,ImieINazwisko,Opis,SciezkaZdjecia")] Postac postac)
+    [Authorize]
+    public async Task<IActionResult> Edit(int id, [Bind("Id,ImieINazwisko,Opis,SciezkaZdjecia,Status")] Postac postacFormularz, IFormFile? NoweZdjecie)
     {
-        if (id != postac.Id) return NotFound();
+        if (id != postacFormularz.Id) return NotFound();
+
+        // Usuwamy z walidacji to, czego nie ma w formularzu
+        ModelState.Remove("PostaciZasobow");
+        ModelState.Remove("NoweZdjecie");
 
         if (ModelState.IsValid)
         {
             try
             {
-                // --- ZABEZPIECZENIE PRZED TROLLAMI ---
-                // Jeśli edytuje to ktokolwiek inny niż Admin, cofamy postać do weryfikacji
+                var postacWBazie = await _context.Postacie.FindAsync(id);
+                if (postacWBazie == null) return NotFound();
+
+                // 1. Aktualizacja podstawowych danych
+                postacWBazie.ImieINazwisko = postacFormularz.ImieINazwisko;
+                postacWBazie.Opis = postacFormularz.Opis;
+
+                // 2. Obsługa zdjęcia -> Zapisujemy jako Base64 (tak jak masz w Create!)
+                if (NoweZdjecie != null && NoweZdjecie.Length > 0)
+                {
+                    using (var memoryStream = new MemoryStream())
+                    {
+                        await NoweZdjecie.CopyToAsync(memoryStream);
+                        byte[] imageBytes = memoryStream.ToArray();
+                        string base64String = Convert.ToBase64String(imageBytes);
+                        postacWBazie.SciezkaZdjecia = $"data:{NoweZdjecie.ContentType};base64,{base64String}";
+                    }
+                }
+
+                // 3. Statusy
                 if (!User.IsInRole("Admin"))
                 {
-                    postac.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
+                    postacWBazie.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
                     TempData["SuccessMessage"] = "Zmiany zostały zapisane, ale postać musi zostać ponownie zweryfikowana przez moderatora.";
                 }
                 else
                 {
-                    // Jeśli admin sam to edytuje, to od razu jest zatwierdzone
-                    postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+                    // Admin ma w widoku pole wyboru statusu, więc bierzemy to z formularza
+                    postacWBazie.Status = postacFormularz.Status;
+                    TempData["SuccessMessage"] = "Zapisano zmiany postaci.";
                 }
 
-                _context.Update(postac);
+                _context.Update(postacWBazie);
                 await _context.SaveChangesAsync();
             }
-            // ... reszta catch(DbUpdateConcurrencyException) zostaje bez zmian ...
             catch (DbUpdateConcurrencyException)
             {
-                if (!PostacExists(postac.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                if (!PostacExists(postacFormularz.Id)) return NotFound();
+                else throw;
             }
             return RedirectToAction(nameof(Index));
         }
-        return View(postac);
+
+        // W razie błędu odświeżamy listę gier
+        ViewBag.DostepneGry = await _context.ZasobyCyfrowe.OrderBy(z => z.Tytul).ToListAsync();
+        return View(postacFormularz);
+    }
+
+    // --- NOWE AKCJE POMOCNICZE ---
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UsunPrzypisanieGry(int postacId, int zasobId)
+    {
+        var relacja = await _context.PostacieZasobow
+            .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
+
+        if (relacja != null)
+        {
+            _context.PostacieZasobow.Remove(relacja);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Usunięto postać z gry.";
+        }
+
+        return RedirectToAction(nameof(Edit), new { id = postacId });
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DodajPrzypisanieGry(int postacId, int zasobId, string rola)
+    {
+        var relacja = new Inzynierka.Models.PostacZasobu
+        {
+            PostacId = postacId,
+            ZasobCyfrowyId = zasobId,
+            Rola = string.IsNullOrEmpty(rola) ? "Brak danych" : rola,
+            StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony
+        };
+
+        _context.PostacieZasobow.Add(relacja);
+        await _context.SaveChangesAsync();
+        TempData["SuccessMessage"] = "Przypisano postać do nowej gry.";
+
+        return RedirectToAction(nameof(Edit), new { id = postacId });
     }
 
     // GET: POSTACS/Delete/5

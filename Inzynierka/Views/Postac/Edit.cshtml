@@ -1,44 +1,158 @@
 @model Inzynierka.Models.Postac
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Edytuj Postać";
+    var dostepneGry = ViewBag.DostepneGry as IEnumerable<Inzynierka.Models.ZasobCyfrowy>;
 }
 
-<h1>Edit</h1>
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <h1>Edytuj Postać: <span class="text-primary">@Model.ImieINazwisko</span></h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">Wróć do listy</a>
+</div>
 
-<h4>Postac</h4>
-<hr />
 <div class="row">
-    <div class="col-md-4">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="Id" />
-            <div class="form-group">
-                <label asp-for="ImieINazwisko" class="control-label"></label>
-                <input asp-for="ImieINazwisko" class="form-control" />
-                <span asp-validation-for="ImieINazwisko" class="text-danger"></span>
+    <!-- LEWA KOLUMNA: EDYCJA DANYCH POSTACI -->
+    <div class="col-md-6 mb-4">
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <h4 class="mb-0 text-light">Dane podstawowe</h4>
             </div>
-            <div class="form-group mb-3">
-                <label asp-for="Opis" class="control-label fw-bold mb-1"></label>
-                <textarea asp-for="Opis" class="form-control bg-dark text-light border-secondary" rows="6"></textarea>
-                <span asp-validation-for="Opis" class="text-danger"></span>
+            <div class="card-body">
+                <!-- Dodano enctype="multipart/form-data" - niezbędne do wgrywania plików z komputera! -->
+                <form asp-action="Edit" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <input type="hidden" asp-for="Id" />
+
+                    <!-- Zachowujemy obecną ścieżkę (Base64) w ukrytym polu, na wypadek gdyby użytkownik nie zmienił zdjęcia -->
+                    <input type="hidden" asp-for="SciezkaZdjecia" />
+
+                    <div class="form-group mb-3">
+                        <label asp-for="ImieINazwisko" class="control-label text-light mb-1">Imię i Nazwisko</label>
+                        <input asp-for="ImieINazwisko" class="form-control bg-dark text-light border-secondary shadow-none" />
+                        <span asp-validation-for="ImieINazwisko" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Opis" class="control-label text-light mb-1"></label>
+                        <textarea asp-for="Opis" class="form-control bg-dark text-light border-secondary shadow-none" rows="5"></textarea>
+                        <span asp-validation-for="Opis" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <label class="control-label text-light mb-2">Zdjęcie postaci</label>
+
+                        <!-- Podgląd aktualnego zdjęcia -->
+                        <div class="mb-2">
+                            @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
+                            {
+                                <img src="@Model.SciezkaZdjecia" alt="Aktualne zdjęcie" class="img-thumbnail bg-dark border-secondary" style="max-height: 200px;" />
+                            }
+                            else
+                            {
+                                <div class="text-muted fst-italic">Brak wgranego zdjęcia.</div>
+                            }
+                        </div>
+
+                        <!-- Pole typu 'file' do wgrywania nowego zdjęcia -->
+                        <input type="file" name="NoweZdjecie" class="form-control bg-dark text-light border-secondary shadow-none" accept="image/*" />
+                        <small class="form-text text-muted">Wybierz nowy plik, aby podmienić obecne zdjęcie.</small>
+                    </div>
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="form-group mb-4">
+                            <label asp-for="Status" class="control-label text-light mb-1">Status Postaci</label>
+                            <select asp-for="Status" class="form-select bg-dark text-light border-secondary shadow-none">
+                                <option value="Oczekujacy">Oczekujący</option>
+                                <option value="Zatwierdzony">Zatwierdzony</option>
+                            </select>
+                        </div>
+                    }
+                    else
+                    {
+                        <input type="hidden" asp-for="Status" />
+                    }
+
+                    <div class="form-group">
+                        <input type="submit" value="Zapisz zmiany postaci" class="btn btn-primary w-100 fw-bold shadow-none" />
+                    </div>
+                </form>
             </div>
-            <div class="form-group">
-                <label asp-for="SciezkaZdjecia" class="control-label"></label>
-                <input asp-for="SciezkaZdjecia" class="form-control" />
-                <span asp-validation-for="SciezkaZdjecia" class="text-danger"></span>
+        </div>
+    </div>
+
+    <!-- PRAWA KOLUMNA: ZARZĄDZANIE POWIĄZANIAMI Z GRAMI -->
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary mb-4">
+            <div class="card-header border-secondary">
+                <h4 class="mb-0 text-light">Występuje w...</h4>
             </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+            <div class="card-body">
+                @if (Model.PostaciZasobow != null && Model.PostaciZasobow.Any())
+                {
+                    <ul class="list-group list-group-flush mb-0">
+                        @foreach (var pz in Model.PostaciZasobow)
+                        {
+                            <li class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong class="text-info">@pz.ZasobCyfrowy.Tytul</strong>
+                                    <span class="text-muted ms-2 small">(Rola: @pz.Rola)</span>
+                                </div>
+                                <form asp-action="UsunPrzypisanieGry" asp-route-postacId="@Model.Id" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0" onsubmit="return confirm('Czy na pewno chcesz usunąć tę postać z gry @pz.ZasobCyfrowy.Tytul?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger shadow-none">Usuń z gry</button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Ta postać nie jest jeszcze przypisana do żadnej gry.</p>
+                }
             </div>
-        </form>
+        </div>
+
+        <!-- DODAWANIE DO NOWEJ GRY -->
+        <div class="card bg-dark border-secondary">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0 text-light">Dodaj do kolejnej gry</h5>
+            </div>
+            <div class="card-body">
+                @if (dostepneGry != null && dostepneGry.Any())
+                {
+                    <form asp-action="DodajPrzypisanieGry" method="post" class="m-0">
+                        <input type="hidden" name="postacId" value="@Model.Id" />
+
+                        <div class="form-group mb-3">
+                            <label class="text-light small mb-1">Wybierz grę</label>
+                            <select name="zasobId" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" required>
+                                <option value="">-- Wybierz --</option>
+                                @foreach (var gra in dostepneGry)
+                                {
+                                    <option value="@gra.Id">@gra.Tytul</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="text-light small mb-1">Rola (opcjonalnie)</label>
+                            <input type="text" name="rola" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none" placeholder="np. Główny bohater, NPC" />
+                        </div>
+
+                        <button type="submit" class="btn btn-sm btn-success w-100 shadow-none">+ Dodaj do tej gry</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">Postać jest już przypisana do wszystkich dostępnych gier w bazie.</p>
+                }
+            </div>
+        </div>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }
