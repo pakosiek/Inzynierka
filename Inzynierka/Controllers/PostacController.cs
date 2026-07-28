@@ -342,7 +342,7 @@ public class PostacController : Controller
         }
 
         // 2. Zatwierdzamy przypisanie (relację) do tej konkretnej gry
-        var relacja = await _context.PostaciZasobow
+        var relacja = await _context.PostacieZasobow
             .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
 
         if (relacja != null && relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
