@@ -1,0 +1,42 @@
+﻿@{
+    ViewData["Title"] = "Przypisz istniejącą postać";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card bg-dark border-secondary">
+                <div class="card-header border-secondary fw-bold text-light">
+                    <i class="bi bi-person-plus"></i> Przypisz postać do gry/anime
+                </div>
+                <div class="card-body">
+                    <form asp-action="PrzypiszIstniejaca" method="post">
+                        <!-- Przekazujemy ID zasobu (gry) w ukrytym polu -->
+                        <input type="hidden" name="zasobId" value="@ViewBag.ZasobId" />
+
+                        <div class="mb-3">
+                            <label class="form-label text-light">Wybierz postać z globalnej bazy:</label>
+                            <select name="postacId" class="form-select bg-dark text-light border-secondary shadow-none" asp-items="ViewBag.PostacieList" required>
+                                <option value="">-- Wybierz postać --</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-light">Rola w tej grze/anime:</label>
+                            <select name="rola" class="form-select bg-dark text-light border-secondary shadow-none" required>
+                                <option value="Main">Main (Główna)</option>
+                                <option value="Supporting">Supporting (Poboczna)</option>
+                                <option value="Guest">Guest (Gościnna)</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@ViewBag.ZasobId" class="btn btn-outline-secondary">Anuluj</a>
+                            <button type="submit" class="btn btn-primary">Zapisz przypisanie</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

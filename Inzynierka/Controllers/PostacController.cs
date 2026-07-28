@@ -109,8 +109,16 @@ public class PostacController : Controller
                     _context.PostacieZasobow.Add(relacja);
                     await _context.SaveChangesAsync();
 
-                    TempData["SuccessMessage"] = "Postać została dodana i czeka na weryfikację. Możesz teraz kontynuować edycję gry lub dodać kolejną postać!";
-                    return RedirectToAction("Edit", "ZasobCyfrowy", new { id = zasobId.Value });
+                    TempData["SuccessMessage"] = "Postać została pomyślnie zgłoszona i oczekuje na weryfikację.";
+
+                    if (zasobId.HasValue && zasobId.Value > 0)
+                    {
+                        // TUTAJ JEST POPRAWKA: Wracamy do widoku Details, a nie Edit!
+                        return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId.Value });
+                    }
+
+                    // Jeśli ktoś dodawał postać prosto z Panelu, wraca na listę
+                    return RedirectToAction(nameof(Index));
                 }
 
                 TempData["SuccessMessage"] = "Postać została zgłoszona i oczekuje na weryfikację przez administratora.";
