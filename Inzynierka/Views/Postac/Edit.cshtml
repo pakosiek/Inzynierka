@@ -98,9 +98,14 @@
                                     <strong class="text-info">@pz.ZasobCyfrowy.Tytul</strong>
                                     <span class="text-muted ms-2 small">(Rola: @pz.Rola)</span>
                                 </div>
-                                <form asp-action="UsunPrzypisanieGry" asp-route-postacId="@Model.Id" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0" onsubmit="return confirm('Czy na pewno chcesz usunąć tę postać z gry @pz.ZasobCyfrowy.Tytul?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger shadow-none">Usuń z gry</button>
-                                </form>
+
+                                <!-- Przycisk usuwania widzi tylko Admin ALBO autor weryfikacji, która jeszcze nie przeszła -->
+                                @if (User.IsInRole("Admin") || pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                {
+                                    <form asp-action="UsunPrzypisanieGry" asp-route-postacId="@Model.Id" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0" onsubmit="return confirm('Czy na pewno chcesz usunąć tę postać z gry @pz.ZasobCyfrowy.Tytul?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger shadow-none">Usuń z gry</button>
+                                    </form>
+                                }
                             </li>
                         }
                     </ul>

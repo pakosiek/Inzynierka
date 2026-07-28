@@ -358,19 +358,19 @@ public class PostacController : Controller
     [HttpPost]
     [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ZatwierdzPrzypisanie(int postacId, int zasobId)
+    public async Task<IActionResult> OdrzucPrzypisanie(int postacId, int zasobId)
     {
         var relacja = await _context.PostacieZasobow
             .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
 
-        if (relacja != null && relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+        if (relacja != null)
         {
-            relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+            _context.PostacieZasobow.Remove(relacja);
             await _context.SaveChangesAsync();
-            TempData["SuccessMessage"] = "Pomyślnie zatwierdzono przypisanie postaci do tej gry.";
+            TempData["SuccessMessage"] = "Pomyślnie odrzucono (usunięto) błędne przypisanie do gry.";
         }
 
-        // Wracamy do panelu postaci
+        // Wracamy do panelu postaci z włączonym filtrem
         return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
     }
 
