@@ -19,14 +19,32 @@ public class PostacController : Controller
 
     // GET: POSTAC
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Index()    
+    public async Task<IActionResult> Index(string sortOrder)
     {
-        var postacie = await _context.Postacie
-            .Include(p => p.PostaciZasobow)
-                .ThenInclude(pz => pz.ZasobCyfrowy)
-            .ToListAsync();
+        // Zapisujemy aktualne sortowanie dla widoku
+        ViewData["CurrentSort"] = sortOrder;
 
-        return View(postacie);
+        // Pobieramy wszystkie postacie i ich przypisania do gier
+        var postacie = _context.Postacie
+            .Include(p => p.PostaciZasobow) // UWAGA: upewnij się, że tu jest poprawna nazwa tabeli (PostaciZasobu)
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+            .AsQueryable();
+
+        // Jeśli kliknięto sortowanie, wyciągamy na samą górę te postacie, 
+        // które same czekają na akceptację LUB mają jakiekolwiek niezaakceptowane przypisanie do gry.
+        if (sortOrder == "wymaga_akcji")
+        {
+            postacie = postacie.OrderByDescending(p =>
+                p.Status == Inzynierka.Models.StatusZasobu.Oczekujacy ||
+                p.PostaciZasobow.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy));
+        }
+        else
+        {
+            // Domyślnie alfabetycznie
+            postacie = postacie.OrderBy(p => p.ImieINazwisko);
+        }
+
+        return View(await postacie.ToListAsync());
     }
 
     // GET: POSTACS/Details/5
@@ -246,6 +264,24 @@ public class PostacController : Controller
         await _context.SaveChangesAsync();
 
         return RedirectToAction(nameof(Index));
+    }
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ZatwierdzPrzypisanie(int postacId, int zasobId)
+    {
+        var relacja = await _context.PostacieZasobow
+            .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
+
+        if (relacja != null && relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+        {
+            relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Pomyślnie zatwierdzono przypisanie postaci do tej gry.";
+        }
+
+        // Wracamy do panelu postaci
+        return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
     }
 
     // POST: POSTACS/Delete/5

@@ -169,36 +169,9 @@
                 }
             </div>
 
-            <!-- PANEL MODERATORA (Tylko dla Admina) -->
-            @if (User.IsInRole("Admin"))
-            {
-                var oczekujacePostacie = Model.PostaciZasobu?.Where(pz =>
-                    pz.Postac.Status == Inzynierka.Models.StatusZasobu.Oczekujacy ||
-                    pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy).ToList();
-
-                if (oczekujacePostacie != null && oczekujacePostacie.Any())
-                {
-                    <div class="alert alert-warning mb-4 border-warning">
-                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-shield-lock"></i> Oczekujące na zatwierdzenie (Tylko dla Admina):</h6>
-                        <ul class="list-unstyled mb-0">
-                            @foreach (var pz in oczekujacePostacie)
-                            {
-                                <li class="d-flex justify-content-between align-items-center mb-2 border-bottom border-warning pb-2 text-dark">
-                                    <div>
-                                        <strong>@pz.Postac.ImieINazwisko</strong> (Rola: @pz.Rola)
-                                    </div>
-                                    <form asp-controller="Postac" asp-action="ZatwierdzWGrze" asp-route-postacId="@pz.Postac.Id" asp-route-zasobId="@Model.Id" method="post" class="m-0">
-                                        <button type="submit" class="btn btn-sm btn-success fw-bold shadow-none">Zatwierdź</button>
-                                    </form>
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                }
-            }
-
             <!-- ZATWIERDZONE POSTACIE (Dla wszystkich) -->
             @{
+                // Filtrujemy tak, aby postać była zatwierdzona ORAZ jej przypisanie do tej gry było zatwierdzone
                 var zatwierdzonePostacie = Model.PostaciZasobu?.Where(pz =>
                     pz.Postac.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                     pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony).ToList();
@@ -209,10 +182,9 @@
                 <div class="row row-cols-1 row-cols-md-2 g-2">
                     @foreach (var pz in zatwierdzonePostacie)
                     {
+                        <!-- TUTAJ ZOSTAW KOD GENERUJĄCY KAFELKI POSTACI (ZDJĘCIE, IMIĘ, ROLA) BEZ ZMIAN -->
                         <div class="col">
                             <div class="d-flex bg-dark border border-secondary" style="height: 80px;">
-
-                                <!-- Zdjęcie postaci -->
                                 <div style="width: 60px; min-width: 60px; height: 100%; border-right: 1px solid #6c757d;">
                                     @if (!string.IsNullOrEmpty(pz.Postac.SciezkaZdjecia))
                                     {
@@ -225,15 +197,12 @@
                                         </div>
                                     }
                                 </div>
-
-                                <!-- Dane postaci (imię i rola) -->
                                 <div class="p-2 d-flex flex-column justify-content-center">
                                     <a asp-controller="Postac" asp-action="Details" asp-route-id="@pz.PostacId" class="text-primary text-decoration-none fw-bold" style="font-size: 0.95em;">
                                         @pz.Postac.ImieINazwisko
                                     </a>
                                     <span class="text-light small mt-1">@pz.Rola</span>
                                 </div>
-
                             </div>
                         </div>
                     }

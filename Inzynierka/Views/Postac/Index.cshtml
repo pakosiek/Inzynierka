@@ -1,24 +1,29 @@
 @model IEnumerable<Inzynierka.Models.Postac>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Panel Postaci";
 }
 
-<h1>Index</h1>
+<h1 class="mb-4">Panel Postaci</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
+<p class="mb-4">
+    <a asp-action="Create" class="btn btn-primary">+ Dodaj nową postać</a>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Index" asp-route-sortOrder="@(ViewData["CurrentSort"]?.ToString() == "wymaga_akcji" ? "" : "wymaga_akcji")" class="btn btn-warning ms-2 shadow-none">
+            <i class="bi bi-funnel"></i>
+            @(ViewData["CurrentSort"]?.ToString() == "wymaga_akcji" ? "Pokaż wszystkie" : "Pokaż wymagające akcji na górze")
+        </a>
+    }
 </p>
 
-<table class="table">
+<table class="table table-dark table-striped table-hover border-secondary align-middle">
     <thead>
         <tr>
             <th>@Html.DisplayNameFor(model => model.ImieINazwisko)</th>
             <th>@Html.DisplayNameFor(model => model.Opis)</th>
             <th>Miniaturka</th>
-            <th>
-                Występuje w
-            </th>
+            <th>Występuje w</th>
             <th>Status</th>
             <th>Akcje</th>
         </tr>
@@ -27,10 +32,10 @@
         @foreach (var item in Model)
         {
             <tr>
-                <td class="align-middle">
+                <td class="fw-bold">
                     @Html.DisplayFor(model => item.ImieINazwisko)
                 </td>
-                <td class="align-middle" style="max-width: 300px; word-wrap: break-word; word-break: break-word;">
+                <td style="max-width: 300px; word-wrap: break-word; word-break: break-word;">
                     @if (!string.IsNullOrEmpty(item.Opis) && item.Opis.Length > 100)
                     {
                         var shortText = item.Opis.Substring(0, 100) + "...";
@@ -45,7 +50,7 @@
                         @item.Opis
                     }
                 </td>
-                <td class="align-middle">
+                <td>
                     @if (!string.IsNullOrEmpty(item.SciezkaZdjecia))
                     {
                         <img src="@item.SciezkaZdjecia" alt="@item.ImieINazwisko" style="width: 45px; height: 45px; object-fit: cover;" class="rounded border border-secondary shadow-sm" />
@@ -55,40 +60,70 @@
                         <span class="badge bg-secondary">Brak</span>
                     }
                 </td>
-                <td class="align-middle">
-                    @if (item.PostaciZasobow != null && item.PostaciZasobow.Any())
-                    {
-                        var tytuly = item.PostaciZasobow.Select(pz => pz.ZasobCyfrowy.Tytul);
 
-                        <span class="text-info fw-bold">@string.Join(", ", tytuly)</span>
+                <!-- KOLUMNA "WYSTĘPUJE W" (Zmodyfikowana dla akceptacji przypisań) -->
+                <td>
+                    @if (item.PostaciZasobu != null && item.PostaciZasobu.Any())
+                    {
+                        <ul class="list-unstyled mb-0">
+                            @foreach (var pz in item.PostaciZasobu)
+                            {
+                                <li class="mb-2 d-flex align-items-center">
+                                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@pz.ZasobCyfrowyId" class="text-info text-decoration-none fw-bold">
+                                        @pz.ZasobCyfrowy.Tytul
+                                    </a>
+
+                                    <!-- Jeśli przypisanie czeka na weryfikację, pokazujemy to Adminowi -->
+                                    @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-2" style="font-size: 0.70em;">Oczekuje w grze</span>
+
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <form asp-action="ZatwierdzPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="d-inline m-0 p-0">
+                                                <button type="submit" class="btn btn-sm btn-success py-0 px-2 ms-1 fw-bold shadow-none" style="font-size: 0.75em;" title="Zatwierdź przypisanie">✓</button>
+                                            </form>
+                                        }
+                                    }
+                                </li>
+                            }
+                        </ul>
                     }
                     else
                     {
                         <span class="text-muted small">Brak powiązań</span>
                     }
                 </td>
-                <td class="align-middle">
-                    @if (item.Status.ToString() == "Oczekujacy")
+
+                <!-- STATUS SAMEJ POSTACI -->
+                <td>
+                    @if (item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
                     {
                         <span class="badge bg-danger">Do zatwierdzenia</span>
                     }
-                    else if (item.Status.ToString() == "Zatwierdzony")
+                    else if (item.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
                     {
-                        <span class="badge bg-success">Zatwierdzone</span>
+                        <span class="badge bg-success">Zatwierdzona</span>
                     }
                     else
                     {
                         @item.Status
                     }
                 </td>
-                <td class="align-middle">
-                    @if (item.Status.ToString() == "Oczekujacy")
+
+                <!-- AKCJE -->
+                <td>
+                    @if (item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy && User.IsInRole("Admin"))
                     {
-                        <a asp-action="Zatwierdz" asp-route-id="@item.Id" class="text-success fw-bold text-decoration-none">Zatwierdź</a> <span class="text-muted">|</span>
+                        <!-- Upewniłem się, że to wysyła POSTa dla bezpieczeństwa, jak w reszcie przycisków -->
+                        <form asp-action="Zatwierdz" asp-route-id="@item.Id" method="post" class="d-inline m-0 p-0">
+                            <button type="submit" class="btn btn-link p-0 text-success fw-bold text-decoration-none me-1 shadow-none">Zatwierdź</button>
+                        </form>
+                        <span class="text-muted">|</span>
                     }
-                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                    <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="text-decoration-none ms-1">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="text-decoration-none text-danger">Delete</a>
                 </td>
             </tr>
         }
