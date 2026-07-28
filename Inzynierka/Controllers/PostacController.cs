@@ -496,6 +496,24 @@ public class PostacController : Controller
 
         return View(postac);
     }
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ZatwierdzPrzypisanie(int postacId, int zasobId)
+    {
+        var relacja = await _context.PostacieZasobow
+            .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
+
+        if (relacja != null)
+        {
+            relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Pomyślnie zatwierdzono przypisanie do gry.";
+        }
+
+        // Wracamy do panelu postaci z włączonym filtrem, żeby zachować wygodę moderacji
+        return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
+    }
     private bool PostacExists(int? id)
     {
         return _context.Postacie.Any(e => e.Id == id);
