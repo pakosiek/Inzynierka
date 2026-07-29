@@ -691,30 +691,29 @@ public class PostacController : Controller
         var termLower = term.Trim().ToLower();
         var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-        // Pobieramy postacie z danej kategorii do pamięci, aby móc użyć C# do liczenia literówek
+        // DODANO: Include(p => p.UlubionePostacie) żeby móc sortować po popularności w razie remisu punktów
         var wszystkiePostacie = await _context.Postacie
+            .Include(p => p.UlubionePostacie)
             .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
             .Where(p => p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .ToListAsync();
 
-        // Oceniamy wyniki Twoim algorytmem
         var wynikiZPunktacja = wszystkiePostacie
             .Select(p => new {
                 Postac = p,
-                // Liczymy punkty dla imienia...
                 PunktyImie = ObliczTrafienie(p.ImieINazwisko?.ToLower() ?? "", termLower, slowaFrazy),
-                // ...oraz dla tytułu gry
                 PunktyGra = p.PostaciZasobow.Max(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
             })
             .Select(x => new {
                 x.Postac,
-                Wynik = Math.Max(x.PunktyImie, x.PunktyGra) // Wybieramy lepsze trafienie
+                Wynik = Math.Max(x.PunktyImie, x.PunktyGra)
             })
-            .Where(x => x.Wynik > 0) // Odrzucamy brak dopasowań
-            .OrderByDescending(x => x.Wynik) // Sortujemy od najlepszego
-            .Take(5) // Bierzemy top 5
+            // ZMIANA: Usunięto .Where(x => x.Wynik > 0), żeby ZAWSZE coś wyświetlić
+            .OrderByDescending(x => x.Wynik) // Najpierw sortujemy po wyniku dopasowania...
+            .ThenByDescending(x => x.Postac.UlubionePostacie.Count) // ...a jeśli nikt nie pasuje idealnie, pokazujemy najpopularniejszych!
+            .Take(5)
             .Select(x => new {
                 id = x.Postac.Id,
                 tytul = x.Postac.ImieINazwisko,
@@ -731,52 +730,67 @@ public class PostacController : Controller
 
         int punkty = 0;
 
-        // 1. Idealne trafienie całej frazy (najwyższy priorytet)
+        // 1. Idealne trafienie
         if (tekst.Contains(pelnaFraza))
         {
             punkty += 100;
             if (tekst.StartsWith(pelnaFraza)) punkty += 50;
-
-            // Zwracamy od razu - nie ma sensu liczyć dalej, to jest idealny match
             return punkty;
         }
 
         var slowaTekstu = tekst.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-        // 2. Oceniamy każde wpisane przez użytkownika słowo z osobna
+        // 2. Oceniamy każde wpisane słowo
         foreach (var sf in slowaFrazy)
         {
-            // Trzymamy tylko najwyższy wynik dla danego wpisanego słowa.
-            // Dzięki temu długie nazwy (z wieloma słowami) nie będą sztucznie nabijać punktów.
             int najlepszyWynikSlowa = 0;
 
             foreach (var st in slowaTekstu)
             {
-                // A) Dokładne trafienie całego słowa
                 if (st == sf)
                 {
                     najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 50);
                 }
-                // B) Sprawdzamy literówki i fragmenty tylko dla sensownych długości słów
-                else if (st.Length >= 3 && sf.Length >= 3)
+                else
                 {
-                    int dystans = ObliczDystans(st, sf);
-                    int maxBledow = sf.Length >= 5 ? 2 : 1;
+                    bool znalezionoMocne = false;
 
-                    // Literówka to teraz potężne trafienie (40 punktów) - niewiele słabsze od ideału
-                    if (dystans <= maxBledow)
+                    // Sprawdzamy czy to prawdziwa literówka
+                    if (st.Length >= 3 && sf.Length >= 3)
                     {
-                        najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 40);
+                        int dystans = ObliczDystans(st, sf);
+                        int maxBledow = sf.Length >= 5 ? 2 : 1;
+
+                        if (dystans <= maxBledow)
+                        {
+                            najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 40); // 40 punktów dla literówki
+                            znalezionoMocne = true;
+                        }
                     }
-                    // Fragment słowa jest słabszy (20 punktów)
-                    else if (st.Contains(sf) || sf.Contains(st))
+
+                    if (!znalezionoMocne)
                     {
-                        najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 20);
+                        // Sprawdzamy, czy to fragment większego słowa
+                        if (st.Contains(sf) || sf.Contains(st))
+                        {
+                            najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 20); // 20 punktów za fragment
+                        }
+                        else
+                        {
+                            // "PUNKTY POCIESZENIA" - wyłapujemy cokolwiek!
+                            int wspolne = st.Intersect(sf).Count();
+                            // Dajemy mikro-punkty (od 1 do maksymalnie kilku). 
+                            // To nigdy nie wyprzedzi fragmentu (20 pkt) ani literówki (40 pkt), 
+                            // ale sprawi, że podobnie brzmiące bzdury wylecą wyżej niż nic nie znaczące!
+                            if (wspolne > 0)
+                            {
+                                najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, wspolne);
+                            }
+                        }
                     }
                 }
             }
 
-            // Dodajemy tylko to jedno, najlepsze trafienie
             punkty += najlepszyWynikSlowa;
         }
 
