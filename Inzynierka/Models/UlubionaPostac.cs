@@ -18,6 +18,6 @@ namespace Inzynierka.Models // Zmień na swój namespace, jeśli masz inny
         public int PostacId { get; set; }
         public virtual Postac Postac { get; set; }
 
-        public DateTime DataDodania { get; set; } = DateTime.Now;
+        public DateTime DataDodania { get; set; } = DateTime.UtcNow;
     }
 }

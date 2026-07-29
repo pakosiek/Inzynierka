@@ -646,11 +646,12 @@ public class PostacController : Controller
         else
         {
             // Jeśli nie ma, to dodajemy
+            // Wewnątrz metody ToggleUlubione, w sekcji "else":
             var noweUlubione = new UlubionaPostac
             {
                 PostacId = postacId,
                 UzytkownikId = userId,
-                DataDodania = DateTime.Now
+                DataDodania = DateTime.UtcNow // <-- TUTAJ ZMIANA
             };
             _context.UlubionePostacie.Add(noweUlubione);
             czyDodano = true;
