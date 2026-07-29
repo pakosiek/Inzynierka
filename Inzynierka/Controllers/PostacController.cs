@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 public class PostacController : Controller
 {
@@ -193,59 +194,50 @@ public class PostacController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> Edit(int id, [Bind("Id,ImieINazwisko,Opis,SciezkaZdjecia,Status")] Postac postacFormularz, IFormFile? NoweZdjecie)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,ImieINazwisko,Opis")] Postac postacFormularz, IFormFile? NoweZdjecie)
     {
         if (id != postacFormularz.Id) return NotFound();
 
         ModelState.Remove("PostaciZasobow");
         ModelState.Remove("NoweZdjecie");
+        ModelState.Remove("SciezkaZdjecia");
 
         if (ModelState.IsValid)
         {
-            try
+            var postacWBazie = await _context.Postacie.FindAsync(id);
+            if (postacWBazie == null) return NotFound();
+
+            string? proponowaneZdjecie = null;
+            if (NoweZdjecie != null && NoweZdjecie.Length > 0)
             {
-                var postacWBazie = await _context.Postacie.FindAsync(id);
-                if (postacWBazie == null) return NotFound();
-
-                postacWBazie.ImieINazwisko = postacFormularz.ImieINazwisko;
-                postacWBazie.Opis = postacFormularz.Opis;
-
-                if (NoweZdjecie != null && NoweZdjecie.Length > 0)
+                using (var memoryStream = new MemoryStream())
                 {
-                    using (var memoryStream = new MemoryStream())
-                    {
-                        await NoweZdjecie.CopyToAsync(memoryStream);
-                        byte[] imageBytes = memoryStream.ToArray();
-                        string base64String = Convert.ToBase64String(imageBytes);
-                        postacWBazie.SciezkaZdjecia = $"data:{NoweZdjecie.ContentType};base64,{base64String}";
-                    }
+                    await NoweZdjecie.CopyToAsync(memoryStream);
+                    byte[] imageBytes = memoryStream.ToArray();
+                    string base64String = Convert.ToBase64String(imageBytes);
+                    proponowaneZdjecie = $"data:{NoweZdjecie.ContentType};base64,{base64String}";
                 }
-
-                if (!User.IsInRole("Admin"))
-                {
-                    postacWBazie.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
-                    TempData["SuccessMessage"] = "Zmiany zostały zapisane, ale postać musi zostać ponownie zweryfikowana przez moderatora.";
-                }
-                else
-                {
-                    postacWBazie.Status = postacFormularz.Status;
-                    TempData["SuccessMessage"] = "Zapisano zmiany postaci.";
-                }
-
-                _context.Update(postacWBazie);
-                await _context.SaveChangesAsync();
-
-                // ZMIANA NR 3: Przekierowanie do Details zamiast Index (Panelu)
-                return RedirectToAction(nameof(Details), new { id = postacWBazie.Id });
             }
-            catch (DbUpdateConcurrencyException)
+
+            // Dodajemy wpis do poczekalni zmian
+            var edycja = new EdycjaPostaci
             {
-                if (!PostacExists(postacFormularz.Id)) return NotFound();
-                else throw;
-            }
+                PostacId = postacWBazie.Id,
+                UzytkownikId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier),
+                Status = Inzynierka.Models.StatusZasobu.Oczekujacy,
+                DataZgloszenia = DateTime.UtcNow,
+                ProponowaneImieINazwisko = postacFormularz.ImieINazwisko,
+                ProponowanyOpis = postacFormularz.Opis,
+                ProponowanaSciezkaZdjecia = proponowaneZdjecie
+            };
+
+            _context.EdycjePostaci.Add(edycja);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Zgłoszono propozycję edycji postaci! Oczekuje ona na akceptację moderatora.";
+            return RedirectToAction(nameof(Details), new { id = postacWBazie.Id });
         }
 
-        ViewBag.DostepneGry = await _context.ZasobyCyfrowe.OrderBy(z => z.Tytul).ToListAsync();
         return View(postacFormularz);
     }
 
@@ -534,6 +526,76 @@ public class PostacController : Controller
 
         // Wracamy do panelu postaci z włączonym filtrem, żeby zachować wygodę moderacji
         return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
+    }
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Moderuj(int id) // id to ID z tabeli EdycjaPostaci
+    {
+        var edycja = await _context.EdycjePostaci
+            .Include(e => e.Postac)
+            .FirstOrDefaultAsync(e => e.Id == id);
+
+        if (edycja == null || edycja.Postac == null) return NotFound();
+
+        var vm = new Inzynierka.ViewModels.ModeracjaEdycjiPostaciViewModel
+        {
+            EdycjaId = edycja.Id,
+            PostacId = edycja.PostacId,
+            AktualneImieINazwisko = edycja.Postac.ImieINazwisko,
+            ProponowaneImieINazwisko = edycja.ProponowaneImieINazwisko,
+            AktualnyOpis = edycja.Postac.Opis,
+            ProponowanyOpis = edycja.ProponowanyOpis,
+            AktualnaSciezkaZdjecia = edycja.Postac.SciezkaZdjecia,
+            ProponowanaSciezkaZdjecia = edycja.ProponowanaSciezkaZdjecia
+        };
+
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Moderuj(Inzynierka.ViewModels.ModeracjaEdycjiPostaciViewModel model)
+    {
+        var edycja = await _context.EdycjePostaci.FindAsync(model.EdycjaId);
+        var postac = await _context.Postacie.FindAsync(model.PostacId);
+
+        if (edycja == null || postac == null) return NotFound();
+
+        // 1. Zastosowanie zaznaczonych zmian
+        if (model.ZastosujImieINazwisko && !string.IsNullOrWhiteSpace(edycja.ProponowaneImieINazwisko))
+            postac.ImieINazwisko = edycja.ProponowaneImieINazwisko;
+
+        if (model.ZastosujOpis && !string.IsNullOrWhiteSpace(edycja.ProponowanyOpis))
+            postac.Opis = edycja.ProponowanyOpis;
+
+        if (model.ZastosujZdjecie && !string.IsNullOrWhiteSpace(edycja.ProponowanaSciezkaZdjecia))
+            postac.SciezkaZdjecia = edycja.ProponowanaSciezkaZdjecia;
+
+        // 2. Zamknięcie edycji (Oznaczamy jako zatwierdzona)
+        edycja.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+
+        _context.Update(postac);
+        _context.Update(edycja);
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Zmiany w postaci zostały zastosowane!";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> OdrzucEdycje(int id)
+    {
+        var edycja = await _context.EdycjePostaci.FindAsync(id);
+        if (edycja != null)
+        {
+            _context.EdycjePostaci.Remove(edycja);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Odrzucono (usunięto) zgłoszoną edycję postaci.";
+        }
+        return RedirectToAction(nameof(Index));
     }
     private bool PostacExists(int? id)
     {

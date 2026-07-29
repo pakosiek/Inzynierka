@@ -32,6 +32,7 @@ namespace Inzynierka.Data
         public DbSet<PostacZasobu> PostacieZasobow { get; set; }
 
         public DbSet<EdycjaZasobu> EdycjeZasobow { get; set; }
+        public DbSet<EdycjaPostaci> EdycjePostaci { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

@@ -1,0 +1,140 @@
+﻿@model Inzynierka.ViewModels.ModeracjaEdycjiPostaciViewModel
+
+@{
+    ViewData["Title"] = "Weryfikacja zmian postaci";
+
+    bool nazwaZmieniona = !string.IsNullOrWhiteSpace(Model.ProponowaneImieINazwisko) && Model.ProponowaneImieINazwisko != Model.AktualneImieINazwisko;
+    bool opisZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyOpis) && Model.ProponowanyOpis != Model.AktualnyOpis;
+    bool zdjecieZmienione = !string.IsNullOrWhiteSpace(Model.ProponowanaSciezkaZdjecia) && Model.ProponowanaSciezkaZdjecia != Model.AktualnaSciezkaZdjecia;
+}
+
+<h2 class="text-light mb-4">Weryfikacja proponowanych zmian postaci: <span class="text-warning">@Model.AktualneImieINazwisko</span></h2>
+
+<form asp-action="Moderuj" method="post">
+    <input type="hidden" asp-for="EdycjaId" />
+    <input type="hidden" asp-for="PostacId" />
+
+    <div class="row">
+        <!-- SEKCJA IMIĘ I NAZWISKO -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark @(nazwaZmieniona ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(nazwaZmieniona ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">1. Porównanie Nazwy</h5>
+                        @if (nazwaZmieniona)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujImieINazwisko" id="checkNazwa" style="cursor: pointer;">
+                        <label class="form-check-label ms-2 fw-bold" for="checkNazwa">Zastosuj nazwę</label>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end @(nazwaZmieniona ? "border-warning" : "border-secondary")">
+                            <span class="text-muted small">Aktualna nazwa:</span>
+                            <p class="mt-2 @(nazwaZmieniona ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">@Model.AktualneImieINazwisko</p>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="small @(nazwaZmieniona ? "text-success fw-bold" : "text-muted")">Proponowana nazwa:</span>
+                            <p class="mt-2 @(nazwaZmieniona ? "text-success" : "text-light text-opacity-50")">
+                                @(string.IsNullOrWhiteSpace(Model.ProponowaneImieINazwisko) ? "Brak zmian" : Model.ProponowaneImieINazwisko)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEKCJA OPISU -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark @(opisZmieniony ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(opisZmieniony ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">2. Porównanie Opisów</h5>
+                        @if (opisZmieniony)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOpis" id="checkOpis" style="cursor: pointer;">
+                        <label class="form-check-label ms-2 fw-bold" for="checkOpis">Zastosuj ten opis</label>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end @(opisZmieniony ? "border-warning" : "border-secondary")">
+                            <span class="text-muted small">Aktualny opis w bazie:</span>
+                            <p class="mt-2 @(opisZmieniony ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">
+                                @(string.IsNullOrWhiteSpace(Model.AktualnyOpis) ? "Brak opisu." : Model.AktualnyOpis)
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="small @(opisZmieniony ? "text-success fw-bold" : "text-muted")">Proponowany nowy opis:</span>
+                            <p class="mt-2 @(opisZmieniony ? "text-success" : "text-light text-opacity-50")">
+                                @(string.IsNullOrWhiteSpace(Model.ProponowanyOpis) ? "Brak zmian" : Model.ProponowanyOpis)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEKCJA AVATARU (ZDJĘCIA) -->
+        <div class="col-12 mb-4">
+            <div class="card bg-dark @(zdjecieZmienione ? "border-warning" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center @(zdjecieZmienione ? "border-warning text-warning" : "border-secondary text-light")">
+                    <div>
+                        <h5 class="mb-0 d-inline-block fw-bold">3. Porównanie Avatara (Zdjęcia)</h5>
+                        @if (zdjecieZmienione)
+                        {
+                            <span class="badge bg-danger ms-2">ZMIENIONO</span>
+                        }
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujZdjecie" id="checkZdjecie" style="cursor: pointer;">
+                        <label class="form-check-label ms-2 fw-bold" for="checkZdjecie">Zastosuj nowe zdjęcie</label>
+                    </div>
+                </div>
+                <div class="card-body p-3 text-center">
+                    <div class="row m-0">
+                        <div class="col-md-6 border-end @(zdjecieZmienione ? "border-warning" : "border-secondary")">
+                            <p class="text-muted mb-2 small">Aktualne zdjęcie:</p>
+                            @if (!string.IsNullOrEmpty(Model.AktualnaSciezkaZdjecia))
+                            {
+                                <img src="@Model.AktualnaSciezkaZdjecia" style="max-height: 200px; max-width: 100%; object-fit: contain;" class="@(zdjecieZmienione ? "opacity-50" : "")" />
+                            }
+                            else
+                            {
+                                <p class="text-muted">Brak zdjęcia</p>
+                            }
+                        </div>
+                        <div class="col-md-6">
+                            <p class="small mb-2 @(zdjecieZmienione ? "text-success fw-bold" : "text-muted")">Proponowane nowe zdjęcie:</p>
+                            @if (zdjecieZmienione)
+                            {
+                                <img src="@Model.ProponowanaSciezkaZdjecia" style="max-height: 200px; max-width: 100%; object-fit: contain; border: 2px solid #198754; padding: 2px;" />
+                            }
+                            else
+                            {
+                                <p class="text-muted fst-italic mt-5">Brak zmian</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRZYCISKI AKCJI -->
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success fw-bold">Zapisz wybrane zmiany do bazy</button>
+        <button type="submit" asp-action="OdrzucEdycje" asp-route-id="@Model.EdycjaId" class="btn btn-danger mx-2" formnovalidate onclick="return confirm('Odrzucić trwale propozycję tych zmian?');">
+            Odrzuć propozycję
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Anuluj i wróć</a>
+    </div>
+</form>

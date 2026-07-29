@@ -145,6 +145,44 @@ namespace Inzynierka.Migrations
                     b.ToTable("CechyZasobow");
                 });
 
+            modelBuilder.Entity("Inzynierka.Models.EdycjaPostaci", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DataZgloszenia")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PostacId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ProponowanaSciezkaZdjecia")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProponowaneImieINazwisko")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProponowanyOpis")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UzytkownikId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostacId");
+
+                    b.HasIndex("UzytkownikId");
+
+                    b.ToTable("EdycjePostaci");
+                });
+
             modelBuilder.Entity("Inzynierka.Models.EdycjaZasobu", b =>
                 {
                     b.Property<int>("Id")
@@ -672,6 +710,23 @@ namespace Inzynierka.Migrations
                     b.Navigation("CechaKategorii");
 
                     b.Navigation("ZasobCyfrowy");
+                });
+
+            modelBuilder.Entity("Inzynierka.Models.EdycjaPostaci", b =>
+                {
+                    b.HasOne("Inzynierka.Models.Postac", "Postac")
+                        .WithMany()
+                        .HasForeignKey("PostacId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Inzynierka.Models.ApplicationUser", "Uzytkownik")
+                        .WithMany()
+                        .HasForeignKey("UzytkownikId");
+
+                    b.Navigation("Postac");
+
+                    b.Navigation("Uzytkownik");
                 });
 
             modelBuilder.Entity("Inzynierka.Models.EdycjaZasobu", b =>
