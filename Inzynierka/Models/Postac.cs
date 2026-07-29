@@ -18,7 +18,10 @@ namespace Inzynierka.Models
 
         public StatusZasobu Status { get; set; } = StatusZasobu.Oczekujacy;
 
-        // Relacja do tabeli łączącej
+        // Relacja do tabeli łączącej z zasobami
         public virtual ICollection<PostacZasobu> PostaciZasobow { get; set; } = new List<PostacZasobu>();
+
+        // DODAJ TĘ LINIJKĘ: Relacja do polubień użytkowników
+        public virtual ICollection<UlubionaPostac> UlubionePostacie { get; set; } = new List<UlubionaPostac>();
     }
 }

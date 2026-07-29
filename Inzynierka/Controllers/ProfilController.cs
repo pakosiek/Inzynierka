@@ -65,6 +65,7 @@ namespace Inzynierka.Controllers
             return View(user);
         }
 
+
         [HttpPost]
         public async Task<IActionResult> ZmienAwatar(IFormFile awatar)
         {

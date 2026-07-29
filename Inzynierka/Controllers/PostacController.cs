@@ -662,6 +662,19 @@ public class PostacController : Controller
         // Zwracamy wynik w formacie JSON dla naszego skryptu AJAX na stronie
         return Json(new { success = true, isFavorite = czyDodano });
     }
+    // GET: /Postac/Ranking
+    public async Task<IActionResult> Ranking()
+    {
+        var postacie = await _context.Postacie
+            .Include(p => p.UlubionePostacie)
+            .Include(p => p.PostaciZasobow) // <-- Zwróć uwagę na "i" w nazwie
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+                    .ThenInclude(z => z.Kategoria)
+            .OrderByDescending(p => p.UlubionePostacie.Count)
+            .ToListAsync();
+
+        return View(postacie);
+    }
     private bool PostacExists(int? id)
     {
         return _context.Postacie.Any(e => e.Id == id);

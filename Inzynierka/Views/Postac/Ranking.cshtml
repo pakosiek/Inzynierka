@@ -1,0 +1,143 @@
+﻿@model IEnumerable<Inzynierka.Models.Postac>
+
+@{
+    ViewData["Title"] = "Top Postacie";
+}
+
+<div class="container mt-4">
+    <!-- NAGŁÓWEK -->
+    <div class="mb-4">
+        <h2 class="text-light fw-bold mb-1">Top POSTACIE</h2>
+        <p class="text-muted">Najczęściej dodawane do ulubionych pozycje przez społeczność. Zaktualizowano w czasie rzeczywistym.</p>
+    </div>
+
+    <!-- PASEK NARZĘDZI (Filtry i Wyszukiwarka) -->
+    <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex flex-wrap gap-3 align-items-center">
+        <div class="flex-grow-1" style="min-width: 250px;">
+            <input type="text" id="searchPostac" class="form-control bg-dark text-light border-secondary shadow-none" placeholder="🔍 Wyszukaj postać po imieniu...">
+        </div>
+        <div style="min-width: 200px;">
+            <select id="sortPostac" class="form-select bg-dark text-light border-secondary shadow-none">
+                <option value="popularity_desc">Najwięcej ulubionych</option>
+                <option value="popularity_asc">Najmniej ulubionych</option>
+                <option value="az">Alfabetycznie (A-Z)</option>
+                <option value="za">Alfabetycznie (Z-A)</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- TABELA RANKINGOWA -->
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle border-secondary" style="border-top: 2px solid #6c757d;">
+            <thead>
+                <tr class="text-muted small">
+                    <th class="text-center" style="width: 50px;">Miejsce</th>
+                    <th colspan="2">Tytuł / Imię</th>
+                    <th class="text-center" style="width: 150px;">Liczba ulubionych</th>
+                </tr>
+            </thead>
+            <tbody id="ranking-body">
+                @{ int miejsce = 1; }
+                @foreach (var postac in Model)
+                {
+                    // Ustalamy pierwszą kategorię do wyświetlenia jako "podtytuł" (np. GRA, ANIME)
+                    var kategoria = postac.PostaciZasobow?.FirstOrDefault()?.ZasobCyfrowy?.Kategoria?.Nazwa ?? "INNE";
+                    var liczbaUlubionych = postac.UlubionePostacie?.Count ?? 0;
+
+                    <tr class="ranking-row" data-nazwa="@postac.ImieINazwisko.ToLower()" data-ulubione="@liczbaUlubionych">
+                        <td class="text-center fs-3 fw-bold text-light rank-number">@miejsce</td>
+                        
+                        <!-- Okładka -->
+                        <td style="width: 70px;">
+                            @if (!string.IsNullOrEmpty(postac.SciezkaZdjecia))
+                            {
+                                <img src="@postac.SciezkaZdjecia" alt="@postac.ImieINazwisko" class="rounded" style="width: 60px; height: 85px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="bg-secondary rounded d-flex align-items-center justify-content-center" style="width: 60px; height: 85px;">
+                                    <span class="small text-light opacity-50">Brak</span>
+                                </div>
+                            }
+                        </td>
+
+                        <!-- Informacje -->
+                        <td>
+                            <a asp-controller="Postac" asp-action="Details" asp-route-id="@postac.Id" class="text-primary text-decoration-none fw-bold fs-5 d-block mb-1">
+                                @postac.ImieINazwisko
+                            </a>
+                            <span class="text-muted small">@kategoria.ToUpper() • @liczbaUlubionych dodających</span>
+                        </td>
+
+                        <!-- Wynik (Liczba Ulubionych) -->
+                        <td class="text-center text-light fw-bold fs-5">
+                            <span class="text-danger">❤️</span> @liczbaUlubionych
+                        </td>
+                    </tr>
+                    miejsce++;
+                }
+            </tbody>
+        </table>
+        
+        <!-- Komunikat gdy nic nie znaleziono -->
+        <div id="no-results" class="text-center text-muted p-4 d-none">
+            Brak postaci spełniających kryteria wyszukiwania.
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchPostac');
+            const sortSelect = document.getElementById('sortPostac');
+            const tbody = document.getElementById('ranking-body');
+            const noResults = document.getElementById('no-results');
+            // Pobieramy wszystkie wiersze i robimy z nich tablicę
+            const rows = Array.from(document.querySelectorAll('.ranking-row'));
+
+            function filterAndSort() {
+                const searchTerm = searchInput.value.toLowerCase();
+                const sortBy = sortSelect.value;
+                let visibleRows = [];
+
+                // 1. Filtrowanie (Wyszukiwarka)
+                rows.forEach(row => {
+                    const nazwa = row.getAttribute('data-nazwa');
+                    if (nazwa.includes(searchTerm)) {
+                        row.style.display = '';
+                        visibleRows.push(row);
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                // Pokaz/ukryj komunikat o braku wyników
+                noResults.classList.toggle('d-none', visibleRows.length > 0);
+
+                // 2. Sortowanie przefiltrowanych wyników
+                visibleRows.sort((a, b) => {
+                    if (sortBy === 'popularity_desc') {
+                        return parseInt(b.getAttribute('data-ulubione')) - parseInt(a.getAttribute('data-ulubione'));
+                    } else if (sortBy === 'popularity_asc') {
+                        return parseInt(a.getAttribute('data-ulubione')) - parseInt(b.getAttribute('data-ulubione'));
+                    } else if (sortBy === 'az') {
+                        return a.getAttribute('data-nazwa').localeCompare(b.getAttribute('data-nazwa'));
+                    } else if (sortBy === 'za') {
+                        return b.getAttribute('data-nazwa').localeCompare(a.getAttribute('data-nazwa'));
+                    }
+                });
+
+                // 3. Aktualizacja DOM i ponowne numerowanie miejsc (1, 2, 3...)
+                visibleRows.forEach((row, index) => {
+                    tbody.appendChild(row); // Przenosi wiersz na odpowiednie miejsce
+                    row.querySelector('.rank-number').textContent = index + 1; // Aktualizuje numerek po lewej
+                });
+            }
+
+            // Nasłuchiwanie zmian na bieżąco
+            searchInput.addEventListener('input', filterAndSort);
+            sortSelect.addEventListener('change', filterAndSort);
+        });
+    </script>
+}
