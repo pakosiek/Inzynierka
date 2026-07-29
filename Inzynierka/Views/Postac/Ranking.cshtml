@@ -104,7 +104,7 @@
             const noResults = document.getElementById('no-results');
             const rows = Array.from(document.querySelectorAll('.ranking-row'));
 
-            // FUNKCJA POMOCNICZA: Dystans Levenshteina (oblicza liczbę literówek)
+            // Funkcja obliczająca ilość literówek (Dystans Levenshteina)
             function levenshteinDistance(a, b) {
                 if (a.length === 0) return b.length;
                 if (b.length === 0) return a.length;
@@ -118,9 +118,9 @@
                     for (let j = 1; j <= b.length; j++) {
                         const indicator = a[i - 1] === b[j - 1] ? 0 : 1;
                         matrix[i][j] = Math.min(
-                            matrix[i - 1][j] + 1, // usunięcie znaku
-                            matrix[i][j - 1] + 1, // wstawienie znaku
-                            matrix[i - 1][j - 1] + indicator // zamiana znaku
+                            matrix[i - 1][j] + 1,
+                            matrix[i][j - 1] + 1,
+                            matrix[i - 1][j - 1] + indicator
                         );
                     }
                 }
@@ -129,32 +129,31 @@
 
             function filterAndSort() {
                 const searchTerm = searchInput.value.toLowerCase().trim();
-                // Rozbijamy wpisaną frazę na pojedyncze słowa
                 const searchTerms = searchTerm.split(/\s+/).filter(t => t.length > 0);
                 const sortBy = sortSelect.value;
                 let visibleRows = [];
 
-                // 1. FILTROWANIE (Z tolerancją na literówki)
                 rows.forEach(row => {
                     const searchData = row.getAttribute('data-search');
-                    // Rozbijamy atrybut (np. "ann takamaki persona 5") na tablicę słów docelowych
                     const targetWords = searchData.split(/[\s,:-]+/);
 
                     let isMatch = true;
 
                     if (searchTerms.length > 0) {
-                        // Wymagamy, aby dla KAŻDEGO wpisanego słowa znalazło się dopasowanie w danych
+                        // Dla każdego wpisanego słowa szukamy dopasowania
                         isMatch = searchTerms.every(term => {
                             return targetWords.some(word => {
-                                // A. Zwykłe dopasowanie (jeśli ktoś wpisał idealnie lub fragment słowa)
+                                // 1. Zwykłe dopasowanie (np. wpisujesz "maki" i znajduje "takamaki")
                                 if (word.includes(term)) return true;
 
-                                // B. Dopasowanie z literówkami (Tylko dla dłuższych słów, żeby nie psuć krótkich, np. "gra")
-                                if (term.length > 3 && word.length > 3) {
-                                    const distance = levenshteinDistance(term, word);
+                                // 2. Dopasowanie z tolerancją na literówki (tylko dla słów min. 3-literowych)
+                                if (term.length >= 3 && word.length >= 3) {
+                                    // KLUCZOWA ZMIANA: Porównujemy np. "tana" tylko z początkiem "taka", a nie całym "takamaki"
+                                    const wordPrefix = word.substring(0, term.length);
+                                    const distance = levenshteinDistance(term, wordPrefix);
 
-                                    // Pozwalamy na błędy: słowo 4-literowe = 1 błąd dopuszczalny, 7-literowe = 2 błędy itd.
-                                    const allowedErrors = Math.floor(term.length / 3);
+                                    // Ustawiamy sztywne reguły błędów: 1 literówka dla krótkich słów, 2 dla dłuższych (od 6 liter)
+                                    const allowedErrors = term.length >= 6 ? 2 : 1;
 
                                     if (distance <= allowedErrors) return true;
                                 }
@@ -173,7 +172,7 @@
 
                 noResults.classList.toggle('d-none', visibleRows.length > 0);
 
-                // 2. SORTOWANIE
+                // Sortowanie
                 visibleRows.sort((a, b) => {
                     if (sortBy === 'popularity_desc') {
                         return parseInt(b.getAttribute('data-ulubione')) - parseInt(a.getAttribute('data-ulubione'));
@@ -186,7 +185,7 @@
                     }
                 });
 
-                // 3. AKTUALIZACJA WIDOKU (Przepisywanie na nowo i nadawanie miejsc 1, 2, 3...)
+                // Aktualizacja na ekranie
                 visibleRows.forEach((row, index) => {
                     tbody.appendChild(row);
                     row.querySelector('.rank-number').textContent = index + 1;
