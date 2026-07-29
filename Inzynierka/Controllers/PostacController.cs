@@ -731,44 +731,53 @@ public class PostacController : Controller
 
         int punkty = 0;
 
+        // 1. Idealne trafienie całej frazy (najwyższy priorytet)
         if (tekst.Contains(pelnaFraza))
         {
             punkty += 100;
             if (tekst.StartsWith(pelnaFraza)) punkty += 50;
+
+            // Zwracamy od razu - nie ma sensu liczyć dalej, to jest idealny match
+            return punkty;
         }
 
         var slowaTekstu = tekst.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
+        // 2. Oceniamy każde wpisane przez użytkownika słowo z osobna
         foreach (var sf in slowaFrazy)
         {
-            bool znalezionoDokladne = false;
+            // Trzymamy tylko najwyższy wynik dla danego wpisanego słowa.
+            // Dzięki temu długie nazwy (z wieloma słowami) nie będą sztucznie nabijać punktów.
+            int najlepszyWynikSlowa = 0;
+
             foreach (var st in slowaTekstu)
             {
+                // A) Dokładne trafienie całego słowa
                 if (st == sf)
                 {
-                    punkty += 40;
-                    znalezionoDokladne = true;
-                    break;
+                    najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 50);
                 }
-                else if (st.Contains(sf) || sf.Contains(st))
+                // B) Sprawdzamy literówki i fragmenty tylko dla sensownych długości słów
+                else if (st.Length >= 3 && sf.Length >= 3)
                 {
-                    punkty += 20;
-                    znalezionoDokladne = true;
-                    break;
-                }
-            }
+                    int dystans = ObliczDystans(st, sf);
+                    int maxBledow = sf.Length >= 5 ? 2 : 1;
 
-            if (!znalezionoDokladne)
-            {
-                foreach (var st in slowaTekstu)
-                {
-                    int wspolne = st.Intersect(sf).Count();
-                    if (wspolne >= Math.Min(st.Length, sf.Length) - 2 && Math.Abs(st.Length - sf.Length) <= 2)
+                    // Literówka to teraz potężne trafienie (40 punktów) - niewiele słabsze od ideału
+                    if (dystans <= maxBledow)
                     {
-                        punkty += 10;
+                        najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 40);
+                    }
+                    // Fragment słowa jest słabszy (20 punktów)
+                    else if (st.Contains(sf) || sf.Contains(st))
+                    {
+                        najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 20);
                     }
                 }
             }
+
+            // Dodajemy tylko to jedno, najlepsze trafienie
+            punkty += najlepszyWynikSlowa;
         }
 
         return punkty;
