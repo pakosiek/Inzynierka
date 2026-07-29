@@ -663,13 +663,17 @@ public class PostacController : Controller
         return Json(new { success = true, isFavorite = czyDodano });
     }
     // GET: /Postac/Ranking
-    public async Task<IActionResult> Ranking()
+    public async Task<IActionResult> Ranking(string kategoria = "GRA")
     {
+        ViewBag.Kategoria = kategoria.ToUpper();
+
         var postacie = await _context.Postacie
             .Include(p => p.UlubionePostacie)
-            .Include(p => p.PostaciZasobow) // <-- Zwróć uwagę na "i" w nazwie
+            .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
+            // NOWOŚĆ: Wyciągamy tylko postacie, które mają zasób z podanej kategorii (np. GRA)
+            .Where(p => p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .OrderByDescending(p => p.UlubionePostacie.Count)
             .ToListAsync();
 

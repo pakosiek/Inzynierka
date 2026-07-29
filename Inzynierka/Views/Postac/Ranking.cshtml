@@ -1,20 +1,21 @@
 ﻿@model IEnumerable<Inzynierka.Models.Postac>
 
 @{
-    ViewData["Title"] = "Top Postacie";
+    ViewData["Title"] = $"Top Postacie - {ViewBag.Kategoria}";
 }
 
 <div class="container mt-4">
     <!-- NAGŁÓWEK -->
     <div class="mb-4">
-        <h2 class="text-light fw-bold mb-1">Top POSTACIE</h2>
+        <h2 class="text-light fw-bold mb-1">Top Postacie: @ViewBag.Kategoria</h2>
         <p class="text-muted">Najczęściej dodawane do ulubionych pozycje przez społeczność. Zaktualizowano w czasie rzeczywistym.</p>
     </div>
 
-    <!-- PASEK NARZĘDZI (Filtry i Wyszukiwarka) -->
+    <!-- PASEK NARZĘDZI -->
     <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex flex-wrap gap-3 align-items-center">
         <div class="flex-grow-1" style="min-width: 250px;">
-            <input type="text" id="searchPostac" class="form-control bg-dark text-light border-secondary shadow-none" placeholder="🔍 Wyszukaj postać po imieniu...">
+            <!-- Zmieniony placeholder -->
+            <input type="text" id="searchPostac" class="form-control bg-dark text-light border-secondary shadow-none" placeholder="🔍 Wyszukaj po imieniu postaci lub tytule gry...">
         </div>
         <div style="min-width: 200px;">
             <select id="sortPostac" class="form-select bg-dark text-light border-secondary shadow-none">
@@ -32,21 +33,30 @@
             <thead>
                 <tr class="text-muted small">
                     <th class="text-center" style="width: 50px;">Miejsce</th>
-                    <th colspan="2">Tytuł / Imię</th>
+                    <th colspan="2">Postać / Gra</th>
                     <th class="text-center" style="width: 150px;">Liczba ulubionych</th>
                 </tr>
             </thead>
             <tbody id="ranking-body">
-                @{ int miejsce = 1; }
+                @{
+                    int miejsce = 1;
+                }
                 @foreach (var postac in Model)
                 {
-                    // Ustalamy pierwszą kategorię do wyświetlenia jako "podtytuł" (np. GRA, ANIME)
-                    var kategoria = postac.PostaciZasobow?.FirstOrDefault()?.ZasobCyfrowy?.Kategoria?.Nazwa ?? "INNE";
+                    // Pobieramy wszystkie tytuły gier, w których występuje postać
+                    var tytulyGier = string.Join(", ", postac.PostaciZasobow
+                        .Where(pz => pz.ZasobCyfrowy?.Kategoria?.Nazwa?.ToUpper() == ViewBag.Kategoria)
+                        .Select(pz => pz.ZasobCyfrowy.Tytul));
+
                     var liczbaUlubionych = postac.UlubionePostacie?.Count ?? 0;
 
-                    <tr class="ranking-row" data-nazwa="@postac.ImieINazwisko.ToLower()" data-ulubione="@liczbaUlubionych">
+                    // Łączymy imię i tytuły gier do jednego atrybutu wyszukiwania (małymi literami)
+                    var searchString = $"{postac.ImieINazwisko} {tytulyGier}".ToLower();
+
+                    <!-- Dodano data-search do obsługi wyszukiwarki -->
+                    <tr class="ranking-row" data-search="@searchString" data-nazwa="@postac.ImieINazwisko.ToLower()" data-ulubione="@liczbaUlubionych">
                         <td class="text-center fs-3 fw-bold text-light rank-number">@miejsce</td>
-                        
+
                         <!-- Okładka -->
                         <td style="width: 70px;">
                             @if (!string.IsNullOrEmpty(postac.SciezkaZdjecia))
@@ -66,10 +76,11 @@
                             <a asp-controller="Postac" asp-action="Details" asp-route-id="@postac.Id" class="text-primary text-decoration-none fw-bold fs-5 d-block mb-1">
                                 @postac.ImieINazwisko
                             </a>
-                            <span class="text-muted small">@kategoria.ToUpper() • @liczbaUlubionych dodających</span>
+                            <!-- Wyświetlanie tytułu gry z bazy -->
+                            <span class="text-muted small">@tytulyGier • @liczbaUlubionych dodających</span>
                         </td>
 
-                        <!-- Wynik (Liczba Ulubionych) -->
+                        <!-- Wynik -->
                         <td class="text-center text-light fw-bold fs-5">
                             <span class="text-danger">❤️</span> @liczbaUlubionych
                         </td>
@@ -78,8 +89,7 @@
                 }
             </tbody>
         </table>
-        
-        <!-- Komunikat gdy nic nie znaleziono -->
+
         <div id="no-results" class="text-center text-muted p-4 d-none">
             Brak postaci spełniających kryteria wyszukiwania.
         </div>
@@ -93,7 +103,6 @@
             const sortSelect = document.getElementById('sortPostac');
             const tbody = document.getElementById('ranking-body');
             const noResults = document.getElementById('no-results');
-            // Pobieramy wszystkie wiersze i robimy z nich tablicę
             const rows = Array.from(document.querySelectorAll('.ranking-row'));
 
             function filterAndSort() {
@@ -101,10 +110,10 @@
                 const sortBy = sortSelect.value;
                 let visibleRows = [];
 
-                // 1. Filtrowanie (Wyszukiwarka)
+                // 1. Filtrowanie (teraz szuka po atrybucie data-search, który zawiera imię i grę)
                 rows.forEach(row => {
-                    const nazwa = row.getAttribute('data-nazwa');
-                    if (nazwa.includes(searchTerm)) {
+                    const searchData = row.getAttribute('data-search');
+                    if (searchData.includes(searchTerm)) {
                         row.style.display = '';
                         visibleRows.push(row);
                     } else {
@@ -112,10 +121,9 @@
                     }
                 });
 
-                // Pokaz/ukryj komunikat o braku wyników
                 noResults.classList.toggle('d-none', visibleRows.length > 0);
 
-                // 2. Sortowanie przefiltrowanych wyników
+                // 2. Sortowanie
                 visibleRows.sort((a, b) => {
                     if (sortBy === 'popularity_desc') {
                         return parseInt(b.getAttribute('data-ulubione')) - parseInt(a.getAttribute('data-ulubione'));
@@ -128,14 +136,13 @@
                     }
                 });
 
-                // 3. Aktualizacja DOM i ponowne numerowanie miejsc (1, 2, 3...)
+                // 3. Aktualizacja DOM
                 visibleRows.forEach((row, index) => {
-                    tbody.appendChild(row); // Przenosi wiersz na odpowiednie miejsce
-                    row.querySelector('.rank-number').textContent = index + 1; // Aktualizuje numerek po lewej
+                    tbody.appendChild(row);
+                    row.querySelector('.rank-number').textContent = index + 1;
                 });
             }
 
-            // Nasłuchiwanie zmian na bieżąco
             searchInput.addEventListener('input', filterAndSort);
             sortSelect.addEventListener('change', filterAndSort);
         });
