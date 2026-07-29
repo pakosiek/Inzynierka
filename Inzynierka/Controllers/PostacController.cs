@@ -782,6 +782,31 @@ public class PostacController : Controller
 
         return punkty;
     }
+    // Metoda pomocnicza obliczająca fizyczną liczbę zmian (literówek) między słowami (Algorytm Levenshteina)
+    private int ObliczDystans(string a, string b)
+    {
+        if (string.IsNullOrEmpty(a)) return string.IsNullOrEmpty(b) ? 0 : b.Length;
+        if (string.IsNullOrEmpty(b)) return a.Length;
+
+        int n = a.Length;
+        int m = b.Length;
+        int[,] d = new int[n + 1, m + 1];
+
+        for (int i = 0; i <= n; d[i, 0] = i++) { }
+        for (int j = 0; j <= m; d[0, j] = j++) { }
+
+        for (int i = 1; i <= n; i++)
+        {
+            for (int j = 1; j <= m; j++)
+            {
+                int cost = (b[j - 1] == a[i - 1]) ? 0 : 1;
+                d[i, j] = Math.Min(
+                    Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1),
+                    d[i - 1, j - 1] + cost);
+            }
+        }
+        return d[n, m];
+    }
     private bool PostacExists(int? id)
     {
         return _context.Postacie.Any(e => e.Id == id);
