@@ -83,20 +83,28 @@
             var btn = this;
             var postacId = btn.getAttribute('data-id');
 
-            // Zmieniamy kursor na czas ładowania
             btn.style.cursor = 'wait';
 
-            fetch('/Postac/ToggleUlubione?postacId=' + postacId, {
+            // Używamy silnika C# do wygenerowania bezbłędnego adresu URL
+            var url = '@Url.Action("ToggleUlubione", "Postac")' + '?postacId=' + postacId;
+
+            fetch(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
+                headers: {
+                    'Content-Type': 'application/json'
+                }
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Błąd HTTP: ' + response.status); // Złapie błędy 404, 400, 401 itp.
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
                     var icon = document.getElementById('heart-icon');
                     var text = document.getElementById('fav-text');
 
-                    // Podmieniamy klasy i tekst w zależności od wyniku
                     if (data.isFavorite) {
                         btn.classList.remove('btn-outline-danger');
                         btn.classList.add('btn-danger');
@@ -109,12 +117,15 @@
                         text.textContent = 'Dodaj do ulubionych';
                     }
                 } else {
-                    alert(data.message); // Komunikat, jeśli coś poszło nie tak
+                    alert('Serwer zwrócił błąd: ' + data.message);
                 }
             })
-            .catch(error => console.error('Błąd:', error))
+            .catch(error => {
+                console.error('Szczegóły błędu:', error);
+                alert('Wystąpił błąd komunikacji. Wciśnij F12, wejdź w zakładkę Console (Konsola) i sprawdź szczegóły.');
+            })
             .finally(() => {
-                btn.style.cursor = 'pointer'; // Przywracamy kursor
+                btn.style.cursor = 'pointer';
             });
         });
     </script>
