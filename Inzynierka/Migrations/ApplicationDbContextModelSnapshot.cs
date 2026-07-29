@@ -469,6 +469,33 @@ namespace Inzynierka.Migrations
                     b.ToTable("SlowaKluczowe");
                 });
 
+            modelBuilder.Entity("Inzynierka.Models.UlubionaPostac", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DataDodania")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PostacId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UzytkownikId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostacId");
+
+                    b.HasIndex("UzytkownikId");
+
+                    b.ToTable("UlubionePostacie");
+                });
+
             modelBuilder.Entity("Inzynierka.Models.ZasobCyfrowy", b =>
                 {
                     b.Property<int>("Id")
@@ -867,6 +894,25 @@ namespace Inzynierka.Migrations
                         .IsRequired();
 
                     b.Navigation("ZasobCyfrowy");
+                });
+
+            modelBuilder.Entity("Inzynierka.Models.UlubionaPostac", b =>
+                {
+                    b.HasOne("Inzynierka.Models.Postac", "Postac")
+                        .WithMany()
+                        .HasForeignKey("PostacId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Inzynierka.Models.ApplicationUser", "Uzytkownik")
+                        .WithMany()
+                        .HasForeignKey("UzytkownikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Postac");
+
+                    b.Navigation("Uzytkownik");
                 });
 
             modelBuilder.Entity("Inzynierka.Models.ZasobCyfrowy", b =>

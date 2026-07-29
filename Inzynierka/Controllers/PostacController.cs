@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
 
 public class PostacController : Controller
 {
@@ -62,6 +63,18 @@ public class PostacController : Controller
     [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
+        // Pobieramy ID aktualnego użytkownika
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        // Domyślnie zakładamy, że nie jest w ulubionych
+        ViewBag.IsFavorite = false;
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            // Jeśli user jest zalogowany, sprawdzamy bazę
+            ViewBag.IsFavorite = await _context.UlubionePostacie
+                .AnyAsync(u => u.PostacId == id && u.UzytkownikId == userId);
+        }
         if (id == null)
         {
             return NotFound();
@@ -605,6 +618,48 @@ public class PostacController : Controller
             TempData["SuccessMessage"] = "Odrzucono (usunięto) zgłoszoną edycję postaci.";
         }
         return RedirectToAction(nameof(Index));
+    }
+    [HttpPost]
+    [Authorize] // Tylko zalogowani mogą dodawać do ulubionych
+    public async Task<IActionResult> ToggleUlubione(int postacId)
+    {
+        // Pobieramy ID aktualnie zalogowanego użytkownika
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Json(new { success = false, message = "Musisz być zalogowany." });
+        }
+
+        // Sprawdzamy, czy ta postać jest już w ulubionych tego użytkownika
+        var istniejaceUlubione = await _context.UlubionePostacie
+            .FirstOrDefaultAsync(u => u.PostacId == postacId && u.UzytkownikId == userId);
+
+        bool czyDodano;
+
+        if (istniejaceUlubione != null)
+        {
+            // Jeśli już jest, to usuwamy (Okliknięcie serduszka)
+            _context.UlubionePostacie.Remove(istniejaceUlubione);
+            czyDodano = false;
+        }
+        else
+        {
+            // Jeśli nie ma, to dodajemy
+            var noweUlubione = new UlubionaPostac
+            {
+                PostacId = postacId,
+                UzytkownikId = userId,
+                DataDodania = DateTime.Now
+            };
+            _context.UlubionePostacie.Add(noweUlubione);
+            czyDodano = true;
+        }
+
+        await _context.SaveChangesAsync();
+
+        // Zwracamy wynik w formacie JSON dla naszego skryptu AJAX na stronie
+        return Json(new { success = true, isFavorite = czyDodano });
     }
     private bool PostacExists(int? id)
     {
