@@ -680,7 +680,6 @@ public class PostacController : Controller
         return View(postacie);
     }
 
-    // NOWOŚĆ: Metoda dla wyszukiwarki AJAX
     [HttpGet]
     public async Task<IActionResult> SearchCharacterSuggestions(string term, string kategoria = "GRA")
     {
@@ -690,27 +689,89 @@ public class PostacController : Controller
         }
 
         var termLower = term.Trim().ToLower();
+        var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-        var wyniki = await _context.Postacie
+        // Pobieramy postacie z danej kategorii do pamięci, aby móc użyć C# do liczenia literówek
+        var wszystkiePostacie = await _context.Postacie
             .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
-            .Where(p =>
-                p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()) &&
-                (p.ImieINazwisko.ToLower().Contains(termLower) ||
-                 p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Tytul.ToLower().Contains(termLower)))
-            )
-            .OrderByDescending(p => p.UlubionePostacie.Count)
-            .Take(5)
-            .Select(p => new {
-                id = p.Id,
-                tytul = p.ImieINazwisko,
-                gra = p.PostaciZasobow.FirstOrDefault(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()).ZasobCyfrowy.Tytul,
-                okladka = p.SciezkaZdjecia ?? "/images/default_cover.png"
-            })
+            .Where(p => p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .ToListAsync();
 
-        return Json(wyniki);
+        // Oceniamy wyniki Twoim algorytmem
+        var wynikiZPunktacja = wszystkiePostacie
+            .Select(p => new {
+                Postac = p,
+                // Liczymy punkty dla imienia...
+                PunktyImie = ObliczTrafienie(p.ImieINazwisko?.ToLower() ?? "", termLower, slowaFrazy),
+                // ...oraz dla tytułu gry
+                PunktyGra = p.PostaciZasobow.Max(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
+            })
+            .Select(x => new {
+                x.Postac,
+                Wynik = Math.Max(x.PunktyImie, x.PunktyGra) // Wybieramy lepsze trafienie
+            })
+            .Where(x => x.Wynik > 0) // Odrzucamy brak dopasowań
+            .OrderByDescending(x => x.Wynik) // Sortujemy od najlepszego
+            .Take(5) // Bierzemy top 5
+            .Select(x => new {
+                id = x.Postac.Id,
+                tytul = x.Postac.ImieINazwisko,
+                gra = x.Postac.PostaciZasobow.FirstOrDefault(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())?.ZasobCyfrowy.Tytul,
+                okladka = x.Postac.SciezkaZdjecia ?? "/images/default_cover.png"
+            })
+            .ToList();
+
+        return Json(wynikiZPunktacja);
+    }
+    private int ObliczTrafienie(string tekst, string pelnaFraza, string[] slowaFrazy)
+    {
+        if (string.IsNullOrWhiteSpace(tekst)) return 0;
+
+        int punkty = 0;
+
+        if (tekst.Contains(pelnaFraza))
+        {
+            punkty += 100;
+            if (tekst.StartsWith(pelnaFraza)) punkty += 50;
+        }
+
+        var slowaTekstu = tekst.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var sf in slowaFrazy)
+        {
+            bool znalezionoDokladne = false;
+            foreach (var st in slowaTekstu)
+            {
+                if (st == sf)
+                {
+                    punkty += 40;
+                    znalezionoDokladne = true;
+                    break;
+                }
+                else if (st.Contains(sf) || sf.Contains(st))
+                {
+                    punkty += 20;
+                    znalezionoDokladne = true;
+                    break;
+                }
+            }
+
+            if (!znalezionoDokladne)
+            {
+                foreach (var st in slowaTekstu)
+                {
+                    int wspolne = st.Intersect(sf).Count();
+                    if (wspolne >= Math.Min(st.Length, sf.Length) - 2 && Math.Abs(st.Length - sf.Length) <= 2)
+                    {
+                        punkty += 10;
+                    }
+                }
+            }
+        }
+
+        return punkty;
     }
     private bool PostacExists(int? id)
     {
