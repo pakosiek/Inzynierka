@@ -623,18 +623,19 @@ namespace Inzynierka.Controllers
             var termLower = term.Trim().ToLower();
             var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
+            // Dociągamy Oceny / Polubienia, żeby w razie remisu punktów sortować po popularności gier
             var wszystkieZasoby = await _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
+                .Include(z => z.Oceny)
                 .ToListAsync();
 
-            // System punktacji (im wyższy wynik, tym lepsze dopasowanie)
             var wynikiZPunktacja = wszystkieZasoby
                 .Select(z => new {
                     Zasob = z,
                     Wynik = ObliczTrafienie(z.Tytul?.ToLower() ?? "", termLower, slowaFrazy)
                 })
-                .Where(x => x.Wynik > 0) // Odrzucamy to, co w ogóle nie pasuje
-                .OrderByDescending(x => x.Wynik) // Najlepsze trafienia na górę
+                .OrderByDescending(x => x.Wynik) // Najpierw najlepsze trafienia i literówki
+                .ThenByDescending(x => x.Zasob.Oceny.Count(o => o.Wartosc > 0)) // W razie remisu - najpopularniejsze gry na górę!
                 .Take(5)
                 .Select(x => new {
                     id = x.Zasob.Id,
@@ -646,55 +647,101 @@ namespace Inzynierka.Controllers
 
             return Json(wynikiZPunktacja);
         }
-        private int ObliczTrafienie(string tytul, string pelnaFraza, string[] slowaFrazy)
+
+        private int ObliczTrafienie(string tekst, string pelnaFraza, string[] slowaFrazy)
         {
+            if (string.IsNullOrWhiteSpace(tekst)) return 0;
+
             int punkty = 0;
 
-            // 1. Idealne trafienie całego ciągu (np. wpisano "red dead")
-            if (tytul.Contains(pelnaFraza))
+            // 1. Idealne trafienie całej frazy
+            if (tekst.Contains(pelnaFraza))
             {
                 punkty += 100;
-                // Dodatkowe punkty jeśli fraza jest na samym początku tytułu
-                if (tytul.StartsWith(pelnaFraza)) punkty += 50;
+                if (tekst.StartsWith(pelnaFraza)) punkty += 50;
+                return punkty;
             }
 
-            // 2. Sprawdzanie poszczególnych słów
-            var slowaTytulu = tytul.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var slowaTekstu = tekst.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
+            // 2. Oceniamy każde wpisane słowo z osobna
             foreach (var sf in slowaFrazy)
             {
-                bool znalezionoDokladne = false;
-                foreach (var st in slowaTytulu)
+                int najlepszyWynikSlowa = 0;
+
+                foreach (var st in slowaTekstu)
                 {
                     if (st == sf)
                     {
-                        punkty += 40; // Słowo pasuje idealnie
-                        znalezionoDokladne = true;
-                        break;
+                        najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 50);
                     }
-                    else if (st.Contains(sf) || sf.Contains(st))
+                    else
                     {
-                        punkty += 20; // Fragment słowa pasuje
-                        znalezionoDokladne = true;
-                        break;
-                    }
-                }
+                        bool znalezionoMocne = false;
 
-                // 3. Obsługa literówek / podobieństwa znaków (jeśli słowo nie pasowało bezpośrednio)
-                if (!znalezionoDokladne)
-                {
-                    foreach (var st in slowaTytulu)
-                    {
-                        int wspolne = st.Intersect(sf).Count();
-                        if (wspolne >= Math.Min(st.Length, sf.Length) - 2 && Math.Abs(st.Length - sf.Length) <= 2)
+                        // Prawdziwa literówka (Levenshtein)
+                        if (st.Length >= 3 && sf.Length >= 3)
                         {
-                            punkty += 10; // Trafienie z uwzględnieniem literówki
+                            int dystans = ObliczDystans(st, sf);
+                            int maxBledow = sf.Length >= 5 ? 2 : 1;
+
+                            if (dystans <= maxBledow)
+                            {
+                                najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 40);
+                                znalezionoMocne = true;
+                            }
+                        }
+
+                        if (!znalezionoMocne)
+                        {
+                            // Fragment słowa
+                            if (st.Contains(sf) || sf.Contains(st))
+                            {
+                                najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, 20);
+                            }
+                            else
+                            {
+                                // Punkty pocieszenia za wspólne znaki (żeby lista nigdy nie była pusta)
+                                int wspolne = st.Intersect(sf).Count();
+                                if (wspolne > 0)
+                                {
+                                    najlepszyWynikSlowa = Math.Max(najlepszyWynikSlowa, wspolne);
+                                }
+                            }
                         }
                     }
                 }
+
+                punkty += najlepszyWynikSlowa;
             }
 
             return punkty;
+        }
+
+        // Metoda pomocnicza obliczająca fizyczny dystans literówek (Algorytm Levenshteina)
+        private int ObliczDystans(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a)) return string.IsNullOrEmpty(b) ? 0 : b.Length;
+            if (string.IsNullOrEmpty(b)) return a.Length;
+
+            int n = a.Length;
+            int m = b.Length;
+            int[,] d = new int[n + 1, m + 1];
+
+            for (int i = 0; i <= n; d[i, 0] = i++) { }
+            for (int j = 0; j <= m; d[0, j] = j++) { }
+
+            for (int i = 1; i <= n; i++)
+            {
+                for (int j = 1; j <= m; j++)
+                {
+                    int cost = (b[j - 1] == a[i - 1]) ? 0 : 1;
+                    d[i, j] = Math.Min(
+                        Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1),
+                        d[i - 1, j - 1] + cost);
+                }
+            }
+            return d[n, m];
         }
 
 
