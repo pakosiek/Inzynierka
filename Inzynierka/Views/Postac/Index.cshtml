@@ -120,16 +120,32 @@
 
                 <!-- AKCJE -->
                 <td>
-                    @if (item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy && User.IsInRole("Admin"))
+                    @{
+                        // Szukamy, czy dla tej konkretnej postaci istnieje jakaś propozycja zmian
+                        var oczekujaceEdycje = ViewBag.OczekujaceEdycje as IEnumerable<Inzynierka.Models.EdycjaPostaci>;
+                        var edycjaDlaPostaci = oczekujaceEdycje?.FirstOrDefault(e => e.PostacId == item.Id);
+                    }
+
+                    @if (User.IsInRole("Admin"))
                     {
-                        <!-- Zmieniono na link do dedykowanego widoku weryfikacji -->
-                        <a asp-action="Weryfikuj" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;">Zweryfikuj</a>
-                        <span class="text-muted">|</span>
+                        <!-- Jeśli ktoś edytował zatwierdzoną postać (Mamy diffa -> MODERUJ) -->
+                        @if (edycjaDlaPostaci != null)
+                        {
+                            <a asp-action="Moderuj" asp-route-id="@edycjaDlaPostaci.Id" class="btn btn-sm btn-info fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;" title="Przejrzyj zgłoszone zmiany (Przed/Po)">Moderuj edycję</a>
+                            <span class="text-muted">|</span>
+                        }
+
+                        <!-- Jeśli to jest całkowicie nowa postać w bazie (Nie ma diffa -> WERYFIKUJ) -->
+                        @if (item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                        {
+                            <a asp-action="Weryfikuj" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;" title="Zweryfikuj całkowicie nową postać">Zweryfikuj nową</a>
+                            <span class="text-muted">|</span>
+                        }
                     }
                     <a asp-action="Edit" asp-route-id="@item.Id" class="text-decoration-none ms-1">Edit</a> |
                     <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none">Details</a> |
                     <a asp-action="Delete" asp-route-id="@item.Id" class="text-decoration-none text-danger">Delete</a>
-                </td>
+                </td>   
             </tr>
         }
     </tbody>

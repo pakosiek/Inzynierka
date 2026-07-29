@@ -27,21 +27,30 @@ public class PostacController : Controller
 
         // Pobieramy wszystkie postacie i ich przypisania do gier
         var postacie = _context.Postacie
-            .Include(p => p.PostaciZasobow) // UWAGA: upewnij się, że tu jest poprawna nazwa tabeli (PostaciZasobu)
+            .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .AsQueryable();
 
-        // Jeśli kliknięto sortowanie, wyciągamy na samą górę te postacie, 
-        // które same czekają na akceptację LUB mają jakiekolwiek niezaakceptowane przypisanie do gry.
+        // NOWOŚĆ: Pobieramy wszystkie oczekujące edycje postaci (żeby wiedzieć, na których wyświetlić przycisk Moderuj)
+        ViewBag.OczekujaceEdycje = await _context.EdycjePostaci
+            .Where(e => e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+            .ToListAsync();
+
         if (sortOrder == "wymaga_akcji")
         {
-            postacie = postacie.OrderByDescending(p =>
+            // Wyciągamy ID postaci, które mają jakieś oczekujące edycje
+            var edytowanePostacieIds = ((List<Inzynierka.Models.EdycjaPostaci>)ViewBag.OczekujaceEdycje)
+                .Select(e => e.PostacId)
+                .ToList();
+
+            // Sortujemy: nowa postać, nowe przypisanie LUB nowa propozycja edycji
+            postacie = postacie.Where(p =>
                 p.Status == Inzynierka.Models.StatusZasobu.Oczekujacy ||
-                p.PostaciZasobow.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy));
+                p.PostaciZasobow.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy) ||
+                edytowanePostacieIds.Contains(p.Id));
         }
         else
         {
-            // Domyślnie alfabetycznie
             postacie = postacie.OrderBy(p => p.ImieINazwisko);
         }
 
