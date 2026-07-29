@@ -96,4 +96,97 @@
             </div>
         </div>
     </div>
-</div>
+    <!-- ... Reszta Twojego dotychczasowego kodu profilu ... -->
+    <!-- NOWOŚĆ: Sekcja Netflixa dla ulubionych postaci -->
+    @if (ViewBag.UlubionePostacie != null && ((Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie).Count > 0)
+    {
+        <div class="row mt-5">
+            <div class="col-12">
+                <h3 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">Moje Ulubione Postacie</h3>
+
+                @foreach (var grupa in (Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie)
+                {
+                    <h5 class="text-light mb-3 mt-4 ps-1 border-start border-danger border-3" style="padding-left: 10px;">@grupa.Key</h5>
+
+                    <div class="netflix-row mb-2">
+                        @foreach (var postac in grupa.Value)
+                        {
+                            <!-- Podmień 'SciezkaZdjecia' i 'Imie' jeśli w modelu użyłeś innych nazw -->
+                            <a asp-controller="Postac" asp-action="Details" asp-route-id="@postac.Id" class="netflix-card bg-dark border border-secondary shadow">
+                                @if (!string.IsNullOrEmpty(postac.SciezkaZdjecia))
+                                {
+                                    <img src="@postac.SciezkaZdjecia" alt="@postac.ImieINazwisko" />
+                                }
+                                else
+                                {
+                                    <div class="bg-secondary w-100 h-100 d-flex justify-content-center align-items-center text-muted">
+                                        Brak foto
+                                    </div>
+                                }
+                                <div class="netflix-card-title">@postac.ImieINazwisko</div>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+</div> <!-- Zamknięcie głownego containera (jeśli go brakuje, zostaw jak masz u góry) -->
+
+<style>
+    /* NETFLIX-STYLE SCROLLING */
+    .netflix-row {
+        display: flex;
+        overflow-x: auto;
+        gap: 15px;
+        padding-bottom: 15px; /* Miejsce na cień przy hoverze */
+        padding-top: 10px;
+        scrollbar-width: none; /* Ukrywa pasek w Firefoxie */
+        scroll-behavior: smooth;
+    }
+
+        .netflix-row::-webkit-scrollbar {
+            display: none; /* Ukrywa pasek w Chrome/Safari/Edge */
+        }
+
+    .netflix-card {
+        flex: 0 0 auto;
+        width: 140px; /* Szerokość pojedynczej karty */
+        height: 200px;
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        text-decoration: none;
+    }
+
+        .netflix-card:hover {
+            transform: scale(1.08);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.5) !important;
+            z-index: 2;
+        }
+
+        .netflix-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .netflix-card-title {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        /* Cieniowanie tła od dołu, żeby biały tekst był zawsze widoczny na obrazku */
+        background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.6) 50%, transparent 100%);
+        color: white;
+        text-align: center;
+        padding: 30px 5px 10px 5px;
+        font-weight: 600;
+        font-size: 0.9em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+</style>

@@ -26,6 +26,7 @@ namespace Inzynierka.Controllers
             var user = await _userManager.GetUserAsync(User);
             ViewBag.IsAdmin = await _userManager.IsInRoleAsync(user, "Admin");
 
+            // Pobieranie ocen (zostaje bez zmian)
             var mojeOceny = await _context.Oceny
                 .Include(o => o.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
@@ -35,59 +36,33 @@ namespace Inzynierka.Controllers
 
             ViewBag.MojeOceny = mojeOceny;
 
+            // NOWOŚĆ: Pobieranie ulubionych postaci i wyciąganie kategorii przez tabelę łączącą PostacZasobu
+            var ulubioneDane = await _context.UlubionePostacie
+                .Where(u => u.UzytkownikId == user.Id)
+                .OrderByDescending(u => u.DataDodania)
+                .Select(u => new
+                {
+                    Postac = u.Postac,
+                    // Pobieramy nazwę kategorii z PIERWSZEGO zasobu, do jakiego przypisana jest postać.
+                    // Jeśli postać nie jest jeszcze nigdzie przypisana, trafi do kategorii "Inne".
+                    KategoriaNazwa = _context.Set<PostacZasobu>()
+                        .Where(pz => pz.PostacId == u.PostacId)
+                        .Select(pz => pz.ZasobCyfrowy.Kategoria.Nazwa)
+                        .FirstOrDefault() ?? "Inne"
+                })
+                .ToListAsync();
+
+            // Grupujemy uzyskane wyniki po nazwie kategorii do słownika
+            var postaciePoKategoriach = ulubioneDane
+                .GroupBy(x => x.KategoriaNazwa)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => x.Postac).ToList()
+                );
+
+            ViewBag.UlubionePostacie = postaciePoKategoriach;
+
             return View(user);
-        }
-
-        // ZAKTUALIZOWANA METODA: Dodano parametr int? status
-        public async Task<IActionResult> Lista(string kategoria, string sortOrder, int? status)
-        {
-            if (string.IsNullOrEmpty(kategoria)) return RedirectToAction(nameof(Index));
-
-            var user = await _userManager.GetUserAsync(User);
-            if (user == null) return NotFound();
-
-            string ostatnioTekst = kategoria.ToUpper() switch
-            {
-                "GRA" => "Ostatnio grane",
-                "ANIME" or "FILM" or "SERIAL" => "Ostatnio oglądane",
-                "MANGA" => "Ostatnio czytane",
-                _ => "Ostatnio aktualizowane"
-            };
-
-            ViewBag.OstatnioTekst = ostatnioTekst;
-            ViewBag.Kategoria = kategoria.ToUpper();
-            ViewBag.CurrentSort = sortOrder;
-
-            // Przekazanie aktywnego statusu do widoku (aby podświetlić przycisk)
-            ViewBag.ActiveStatus = status;
-
-            var ocenyQuery = _context.Oceny
-                .Include(o => o.ZasobCyfrowy)
-                    .ThenInclude(z => z.Kategoria)
-                .Where(o => o.UzytkownikId == user.Id && o.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper());
-
-            // NOWOŚĆ: Filtrowanie po statusie, jeśli został przekazany w URL
-            if (status.HasValue)
-            {
-                ocenyQuery = ocenyQuery.Where(o => o.Status == status.Value);
-            }
-
-            ocenyQuery = sortOrder switch
-            {
-                "score_desc" => ocenyQuery.OrderByDescending(o => o.Wartosc),
-                "score_asc" => ocenyQuery.OrderBy(o => o.Wartosc),
-                "title_asc" => ocenyQuery.OrderBy(o => o.ZasobCyfrowy.Tytul),
-                "title_desc" => ocenyQuery.OrderByDescending(o => o.ZasobCyfrowy.Tytul),
-                "global_rating" => ocenyQuery.OrderByDescending(o => _context.Oceny
-                                        .Where(all => all.ZasobCyfrowyId == o.ZasobCyfrowyId && all.Wartosc > 0)
-                                        .Average(all => (double?)all.Wartosc) ?? 0),
-                "popularity" => ocenyQuery.OrderByDescending(o => _context.Oceny
-                                        .Count(all => all.ZasobCyfrowyId == o.ZasobCyfrowyId)),
-                "date_asc" => ocenyQuery.OrderBy(o => o.DataWystawienia),
-                _ => ocenyQuery.OrderByDescending(o => o.DataWystawienia)
-            };
-
-            return View(await ocenyQuery.ToListAsync());
         }
 
         [HttpPost]
