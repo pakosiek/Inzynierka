@@ -95,7 +95,6 @@
         </div>
     </div>
 </div>
-
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -105,15 +104,66 @@
             const noResults = document.getElementById('no-results');
             const rows = Array.from(document.querySelectorAll('.ranking-row'));
 
+            // FUNKCJA POMOCNICZA: Dystans Levenshteina (oblicza liczbę literówek)
+            function levenshteinDistance(a, b) {
+                if (a.length === 0) return b.length;
+                if (b.length === 0) return a.length;
+
+                const matrix = Array(a.length + 1).fill(null).map(() => Array(b.length + 1).fill(null));
+
+                for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
+                for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
+
+                for (let i = 1; i <= a.length; i++) {
+                    for (let j = 1; j <= b.length; j++) {
+                        const indicator = a[i - 1] === b[j - 1] ? 0 : 1;
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j] + 1, // usunięcie znaku
+                            matrix[i][j - 1] + 1, // wstawienie znaku
+                            matrix[i - 1][j - 1] + indicator // zamiana znaku
+                        );
+                    }
+                }
+                return matrix[a.length][b.length];
+            }
+
             function filterAndSort() {
-                const searchTerm = searchInput.value.toLowerCase();
+                const searchTerm = searchInput.value.toLowerCase().trim();
+                // Rozbijamy wpisaną frazę na pojedyncze słowa
+                const searchTerms = searchTerm.split(/\s+/).filter(t => t.length > 0);
                 const sortBy = sortSelect.value;
                 let visibleRows = [];
 
-                // 1. Filtrowanie (teraz szuka po atrybucie data-search, który zawiera imię i grę)
+                // 1. FILTROWANIE (Z tolerancją na literówki)
                 rows.forEach(row => {
                     const searchData = row.getAttribute('data-search');
-                    if (searchData.includes(searchTerm)) {
+                    // Rozbijamy atrybut (np. "ann takamaki persona 5") na tablicę słów docelowych
+                    const targetWords = searchData.split(/[\s,:-]+/);
+
+                    let isMatch = true;
+
+                    if (searchTerms.length > 0) {
+                        // Wymagamy, aby dla KAŻDEGO wpisanego słowa znalazło się dopasowanie w danych
+                        isMatch = searchTerms.every(term => {
+                            return targetWords.some(word => {
+                                // A. Zwykłe dopasowanie (jeśli ktoś wpisał idealnie lub fragment słowa)
+                                if (word.includes(term)) return true;
+
+                                // B. Dopasowanie z literówkami (Tylko dla dłuższych słów, żeby nie psuć krótkich, np. "gra")
+                                if (term.length > 3 && word.length > 3) {
+                                    const distance = levenshteinDistance(term, word);
+
+                                    // Pozwalamy na błędy: słowo 4-literowe = 1 błąd dopuszczalny, 7-literowe = 2 błędy itd.
+                                    const allowedErrors = Math.floor(term.length / 3);
+
+                                    if (distance <= allowedErrors) return true;
+                                }
+                                return false;
+                            });
+                        });
+                    }
+
+                    if (isMatch) {
                         row.style.display = '';
                         visibleRows.push(row);
                     } else {
@@ -123,7 +173,7 @@
 
                 noResults.classList.toggle('d-none', visibleRows.length > 0);
 
-                // 2. Sortowanie
+                // 2. SORTOWANIE
                 visibleRows.sort((a, b) => {
                     if (sortBy === 'popularity_desc') {
                         return parseInt(b.getAttribute('data-ulubione')) - parseInt(a.getAttribute('data-ulubione'));
@@ -136,7 +186,7 @@
                     }
                 });
 
-                // 3. Aktualizacja DOM
+                // 3. AKTUALIZACJA WIDOKU (Przepisywanie na nowo i nadawanie miejsc 1, 2, 3...)
                 visibleRows.forEach((row, index) => {
                     tbody.appendChild(row);
                     row.querySelector('.rank-number').textContent = index + 1;
