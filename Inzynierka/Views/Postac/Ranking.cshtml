@@ -4,29 +4,26 @@
     ViewData["Title"] = $"Top Postacie - {ViewBag.Kategoria}";
 }
 
-<div class="container mt-4">
-    <!-- NAGŁÓWEK -->
-    <div class="mb-4">
-        <h2 class="text-light fw-bold mb-1">Top Postacie: @ViewBag.Kategoria</h2>
-        <p class="text-muted">Najczęściej dodawane do ulubionych pozycje przez społeczność. Zaktualizowano w czasie rzeczywistym.</p>
-    </div>
+<!-- PASEK NARZĘDZI -->
+<div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex flex-wrap gap-3 align-items-center">
+    <!-- ZMIANA: Dodano position-relative oraz kontener searchResults -->
+    <div class="flex-grow-1 position-relative" style="min-width: 250px;">
+        <input type="text" id="searchPostac" class="form-control bg-dark text-light border-secondary shadow-none" placeholder="🔍 Wyszukaj po imieniu postaci lub tytule gry..." autocomplete="off">
 
-    <!-- PASEK NARZĘDZI -->
-    <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex flex-wrap gap-3 align-items-center">
-        <div class="flex-grow-1" style="min-width: 250px;">
-            <!-- Zmieniony placeholder -->
-            <input type="text" id="searchPostac" class="form-control bg-dark text-light border-secondary shadow-none" placeholder="🔍 Wyszukaj po imieniu postaci lub tytule gry...">
-        </div>
-        <div style="min-width: 200px;">
-            <select id="sortPostac" class="form-select bg-dark text-light border-secondary shadow-none">
-                <option value="popularity_desc">Najwięcej ulubionych</option>
-                <option value="popularity_asc">Najmniej ulubionych</option>
-                <option value="az">Alfabetycznie (A-Z)</option>
-                <option value="za">Alfabetycznie (Z-A)</option>
-            </select>
+        <!-- Rozwijana lista podpowiedzi -->
+        <div id="searchResults" class="dropdown-menu w-100 bg-dark border border-secondary shadow-lg mt-1" style="display: none; position: absolute; z-index: 1050; max-height: 400px; overflow-y: auto;">
+            <!-- Tutaj wpadną wyniki z JavaScriptu -->
         </div>
     </div>
-
+    <div style="min-width: 200px;">
+        <select id="sortPostac" class="form-select bg-dark text-light border-secondary shadow-none">
+            <option value="popularity_desc">Najwięcej ulubionych</option>
+            <option value="popularity_asc">Najmniej ulubionych</option>
+            <option value="az">Alfabetycznie (A-Z)</option>
+            <option value="za">Alfabetycznie (Z-A)</option>
+        </select>
+    </div>
+</div>
     <!-- TABELA RANKINGOWA -->
     <div class="table-responsive">
         <table class="table table-dark table-hover align-middle border-secondary" style="border-top: 2px solid #6c757d;">

@@ -672,12 +672,45 @@ public class PostacController : Controller
             .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
-            // NOWOŚĆ: Wyciągamy tylko postacie, które mają zasób z podanej kategorii (np. GRA)
             .Where(p => p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .OrderByDescending(p => p.UlubionePostacie.Count)
+            .Take(100) // <--- ZMIANA: Pobieramy tylko Top 100
             .ToListAsync();
 
         return View(postacie);
+    }
+
+    // NOWOŚĆ: Metoda dla wyszukiwarki AJAX
+    [HttpGet]
+    public async Task<IActionResult> SearchCharacterSuggestions(string term, string kategoria = "GRA")
+    {
+        if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
+        {
+            return Json(new List<object>());
+        }
+
+        var termLower = term.Trim().ToLower();
+
+        var wyniki = await _context.Postacie
+            .Include(p => p.PostaciZasobow)
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+                    .ThenInclude(z => z.Kategoria)
+            .Where(p =>
+                p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()) &&
+                (p.ImieINazwisko.ToLower().Contains(termLower) ||
+                 p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Tytul.ToLower().Contains(termLower)))
+            )
+            .OrderByDescending(p => p.UlubionePostacie.Count)
+            .Take(5)
+            .Select(p => new {
+                id = p.Id,
+                tytul = p.ImieINazwisko,
+                gra = p.PostaciZasobow.FirstOrDefault(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()).ZasobCyfrowy.Tytul,
+                okladka = p.SciezkaZdjecia ?? "/images/default_cover.png"
+            })
+            .ToListAsync();
+
+        return Json(wyniki);
     }
     private bool PostacExists(int? id)
     {
