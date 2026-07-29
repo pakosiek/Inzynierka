@@ -92,85 +92,88 @@
         </div>
     </div>
 </div>
+
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // ELEMENTY DO WYSZUKIWARKI AJAX
             const searchInput = document.getElementById('searchPostac');
+            const searchResults = document.getElementById('searchResults');
+            const currentCategory = '@ViewBag.Kategoria';
+            let timeout = null;
+
+            // ELEMENTY DO SORTOWANIA TABELI TOP 100
             const sortSelect = document.getElementById('sortPostac');
             const tbody = document.getElementById('ranking-body');
-            const noResults = document.getElementById('no-results');
             const rows = Array.from(document.querySelectorAll('.ranking-row'));
 
-            // Funkcja obliczająca ilość literówek (Dystans Levenshteina)
-            function levenshteinDistance(a, b) {
-                if (a.length === 0) return b.length;
-                if (b.length === 0) return a.length;
+            // 1. WYSZUKIWARKA (AJAX)
+            searchInput.addEventListener('input', function() {
+                clearTimeout(timeout); // Kasujemy poprzedni timer
+                const term = this.value.trim();
 
-                const matrix = Array(a.length + 1).fill(null).map(() => Array(b.length + 1).fill(null));
-
-                for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
-                for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
-
-                for (let i = 1; i <= a.length; i++) {
-                    for (let j = 1; j <= b.length; j++) {
-                        const indicator = a[i - 1] === b[j - 1] ? 0 : 1;
-                        matrix[i][j] = Math.min(
-                            matrix[i - 1][j] + 1,
-                            matrix[i][j - 1] + 1,
-                            matrix[i - 1][j - 1] + indicator
-                        );
-                    }
+                if (term.length < 2) {
+                    searchResults.style.display = 'none';
+                    return;
                 }
-                return matrix[a.length][b.length];
-            }
 
-            function filterAndSort() {
-                const searchTerm = searchInput.value.toLowerCase().trim();
-                const searchTerms = searchTerm.split(/\s+/).filter(t => t.length > 0);
+                // Czekamy ułamek sekundy (300ms) po ostatnim wciśnięciu klawisza przed strzałem do bazy
+                timeout = setTimeout(() => {
+                    fetch(`/Postac/SearchCharacterSuggestions?term=${encodeURIComponent(term)}&kategoria=${encodeURIComponent(currentCategory)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            searchResults.innerHTML = '';
+
+                            if (data.length === 0) {
+                                searchResults.innerHTML = '<div class="p-3 text-muted text-center small">Brak wyników...</div>';
+                            } else {
+                                data.forEach(item => {
+                                    const a = document.createElement('a');
+                                    a.href = `/Postac/Details/${item.id}`; // Link do profilu postaci
+                                    a.className = 'dropdown-item d-flex align-items-center gap-3 p-2 text-light border-bottom border-secondary';
+                                    a.style.cursor = 'pointer';
+                                    a.style.transition = 'background-color 0.2s';
+
+                                    a.innerHTML = `
+                                        <img src="${item.okladka}" alt="${item.tytul}" style="width: 40px; height: 55px; object-fit: cover; border-radius: 4px;">
+                                        <div>
+                                            <div class="fw-bold fs-6">${item.tytul}</div>
+                                            <div class="small text-muted">${item.gra}</div>
+                                        </div>
+                                    `;
+
+                                    // Hover effect (klasa z Bootstrapa)
+                                    a.addEventListener('mouseover', () => a.classList.add('bg-secondary', 'bg-opacity-25'));
+                                    a.addEventListener('mouseout', () => a.classList.remove('bg-secondary', 'bg-opacity-25'));
+
+                                    searchResults.appendChild(a);
+                                });
+                            }
+                            searchResults.style.display = 'block';
+                        })
+                        .catch(error => console.error('Błąd podczas wyszukiwania:', error));
+                }, 300);
+            });
+
+            // Chowanie listy przy kliknięciu poza nią
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                    searchResults.style.display = 'none';
+                }
+            });
+
+            // Pokazywanie ponowne, jeśli klikniemy w input, a było coś wpisane
+            searchInput.addEventListener('focus', function() {
+                if (this.value.trim().length >= 2 && searchResults.innerHTML !== '') {
+                    searchResults.style.display = 'block';
+                }
+            });
+
+            // 2. SORTOWANIE (Lokalne dla Top 100)
+            sortSelect.addEventListener('change', function() {
                 const sortBy = sortSelect.value;
-                let visibleRows = [];
 
-                rows.forEach(row => {
-                    const searchData = row.getAttribute('data-search');
-                    const targetWords = searchData.split(/[\s,:-]+/);
-
-                    let isMatch = true;
-
-                    if (searchTerms.length > 0) {
-                        // Dla każdego wpisanego słowa szukamy dopasowania
-                        isMatch = searchTerms.every(term => {
-                            return targetWords.some(word => {
-                                // 1. Zwykłe dopasowanie (np. wpisujesz "maki" i znajduje "takamaki")
-                                if (word.includes(term)) return true;
-
-                                // 2. Dopasowanie z tolerancją na literówki (tylko dla słów min. 3-literowych)
-                                if (term.length >= 3 && word.length >= 3) {
-                                    // KLUCZOWA ZMIANA: Porównujemy np. "tana" tylko z początkiem "taka", a nie całym "takamaki"
-                                    const wordPrefix = word.substring(0, term.length);
-                                    const distance = levenshteinDistance(term, wordPrefix);
-
-                                    // Ustawiamy sztywne reguły błędów: 1 literówka dla krótkich słów, 2 dla dłuższych (od 6 liter)
-                                    const allowedErrors = term.length >= 6 ? 2 : 1;
-
-                                    if (distance <= allowedErrors) return true;
-                                }
-                                return false;
-                            });
-                        });
-                    }
-
-                    if (isMatch) {
-                        row.style.display = '';
-                        visibleRows.push(row);
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-
-                noResults.classList.toggle('d-none', visibleRows.length > 0);
-
-                // Sortowanie
-                visibleRows.sort((a, b) => {
+                rows.sort((a, b) => {
                     if (sortBy === 'popularity_desc') {
                         return parseInt(b.getAttribute('data-ulubione')) - parseInt(a.getAttribute('data-ulubione'));
                     } else if (sortBy === 'popularity_asc') {
@@ -182,15 +185,12 @@
                     }
                 });
 
-                // Aktualizacja na ekranie
-                visibleRows.forEach((row, index) => {
+                // Aktualizacja miejsc i przepięcie elementów
+                rows.forEach((row, index) => {
                     tbody.appendChild(row);
                     row.querySelector('.rank-number').textContent = index + 1;
                 });
-            }
-
-            searchInput.addEventListener('input', filterAndSort);
-            sortSelect.addEventListener('change', filterAndSort);
+            });
         });
     </script>
 }
