@@ -11,10 +11,10 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark border-bottom border-secondary box-shadow mb-3 py-2">
             <div class="container-fluid">
                 <!-- LOGO / NAZWA STRONY -->
-                <a class="navbar-brand fw-bold text-primary" asp-area="" asp-controller="Home" asp-action="Index">
+                <a class="navbar-brand fw-bold text-primary fs-4" asp-area="" asp-controller="Home" asp-action="Index">
                     MojaBiblioteka
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
@@ -23,19 +23,18 @@
                 </button>
 
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <!-- ZAKŁADKI KATEGORII NA GÓRZE (wzorowane na MAL) -->
-                    <ul class="navbar-nav flex-grow-1 gap-2">
-
+                    <!-- LEWA STRONA: ZAKŁADKI KATEGORII -->
+                    <ul class="navbar-nav me-auto gap-1">
                         <!-- Kategoria: GRY -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="gryDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Gry
                             </a>
-                            <ul class="dropdown-menu bg-dark border border-secondary shadow" aria-labelledby="gryDropdown">
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="GRA">Wyszukiwarka Gier</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="GRA">Top Gry</a></li>
-                                <li><a class="dropdown-item" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="GRA" asp-route-rok="2026">Sezonowe Premiery</a></li>
-                                <li><a class="dropdown-item" asp-controller="Postac" asp-action="Ranking">Top Postacie</a></li>
+                            <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow" aria-labelledby="gryDropdown">
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="GRA">Wyszukiwarka Gier</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="GRA">Top Gry</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="GRA" asp-route-rok="2026">Sezonowe Premiery</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Ranking">Top Postacie</a></li>
                             </ul>
                         </li>
 
@@ -44,10 +43,10 @@
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="animeDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Anime
                             </a>
-                            <ul class="dropdown-menu bg-dark border border-secondary shadow" aria-labelledby="animeDropdown">
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="ANIME">Wyszukiwarka Anime</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="ANIME">Top Anime</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="ANIME">Sezonowe Anime</a></li>
+                            <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow" aria-labelledby="animeDropdown">
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="ANIME">Wyszukiwarka Anime</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="ANIME">Top Anime</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="ANIME">Sezonowe Anime</a></li>
                             </ul>
                         </li>
 
@@ -56,10 +55,10 @@
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="filmyDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Filmy
                             </a>
-                            <ul class="dropdown-menu bg-dark border border-secondary shadow" aria-labelledby="filmyDropdown">
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="FILM">Wyszukiwarka Filmów</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="FILM">Top Filmy</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="FILM">Premiery Kinowe</a></li>
+                            <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow" aria-labelledby="filmyDropdown">
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="FILM">Wyszukiwarka Filmów</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="FILM">Top Filmy</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="FILM">Premiery Kinowe</a></li>
                             </ul>
                         </li>
 
@@ -68,10 +67,10 @@
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="serialeDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Seriale
                             </a>
-                            <ul class="dropdown-menu bg-dark border border-secondary shadow" aria-labelledby="serialeDropdown">
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="SERIAL">Wyszukiwarka Seriali</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="SERIAL">Top Seriale</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="SERIAL">Nowe Sezony</a></li>
+                            <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow" aria-labelledby="serialeDropdown">
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="SERIAL">Wyszukiwarka Seriali</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="SERIAL">Top Seriale</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="SERIAL">Nowe Sezony</a></li>
                             </ul>
                         </li>
 
@@ -80,47 +79,41 @@
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="mangaDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Manga
                             </a>
-                            <ul class="dropdown-menu bg-dark border border-secondary shadow" aria-labelledby="mangaDropdown">
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="MANGA">Wyszukiwarka Mangi</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="MANGA">Top Manga</a></li>
-                                <li><a class="dropdown-item text-light hover-bg-secondary" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="MANGA">Nowości Wydawnicze</a></li>
+                            <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow" aria-labelledby="mangaDropdown">
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="MANGA">Wyszukiwarka Mangi</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="MANGA">Top Manga</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="MANGA">Nowości Wydawnicze</a></li>
                             </ul>
                         </li>
                     </ul>
 
-                    <!-- LINKI ADMINA / DODAWANIA -->
-                    <ul class="navbar-nav">
+                    <!-- PRAWA STRONA: ADMIN + KONTO (zgrupowane obok siebie) -->
+                    <ul class="navbar-nav ms-auto align-items-center gap-2">
+
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-warning" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    Admin Panel
+                                <!-- Zmieniony na wygląd przycisku, żeby lepiej pasował do "Dodaj" -->
+                                <a class="btn btn-sm btn-outline-warning dropdown-toggle fw-bold" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    🛡️ Admin
                                 </a>
-                                <ul class="dropdown-menu bg-dark border border-secondary" aria-labelledby="adminDropdown">
-                                    <li><a class="dropdown-item text-light" asp-controller="Kategoria" asp-action="Index">Kategorie</a></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="Gatunek" asp-action="Index">Gatunki</a></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="CechaKategorii" asp-action="Index">Cechy</a></li>
+                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark border-warning shadow" aria-labelledby="adminDropdown">
+                                    <li><h6 class="dropdown-header text-warning fw-bold">Słowniki Bazy</h6></li>
+                                    <li><a class="dropdown-item text-light" asp-controller="Kategoria" asp-action="Index">Zarządzaj Kategoriami</a></li>
+                                    <li><a class="dropdown-item text-light" asp-controller="Gatunek" asp-action="Index">Zarządzaj Gatunkami</a></li>
+                                    <li><a class="dropdown-item text-light" asp-controller="CechaKategorii" asp-action="Index">Zarządzaj Cechami</a></li>
                                     <li><hr class="dropdown-divider border-secondary"></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="ZasobCyfrowy" asp-action="Index">Wszystkie Zasoby</a></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Index">Wszystkie Postacie</a></li>
+                                    <li><h6 class="dropdown-header text-warning fw-bold">Centrum Moderacji</h6></li>
+                                    <li><a class="dropdown-item text-light" asp-controller="ZasobCyfrowy" asp-action="Index">Panel Zasobów (Gry/Anime)</a></li>
+                                    <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Index">Panel Postaci</a></li>
                                 </ul>
                             </li>
                         }
-                    </ul>
-                    <ul class="navbar-nav ms-auto">
+
+                        <!-- Wstrzykiwany partial z kontem i przyciskiem Dodaj -->
                         <partial name="_LoginPartial" />
                     </ul>
-                    <ul class="navbar-nav">
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-warning" asp-controller="Postac" asp-action="Index">Panel Postaci</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-warning" asp-controller="ZasobCyfrowy" asp-action="Index">Panel Zasobów</a>
-                            </li>
-                        }
-                    </ul>
+
                 </div>
             </div>
         </nav>
