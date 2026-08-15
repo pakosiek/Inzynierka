@@ -3,6 +3,7 @@ using Inzynierka.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -15,19 +16,22 @@ namespace Inzynierka.DataSeed
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-            // Upewniamy się, że baza danych istnieje
             await context.Database.EnsureCreatedAsync();
 
-            // --- FIX DLA POSTGRESQL: NAPRAWA ZEPSUTEGO LICZNIKA (SEKWENCJI) ---
+            // --- FIX DLA POSTGRESQL: NAPRAWA LICZNIKÓW (SEKWENCJI) ---
             var maxGatunekId = await context.Gatunki.MaxAsync(g => (int?)g.Id) ?? 0;
             if (maxGatunekId > 0)
             {
-                // Synchronizujemy licznik PostgreSQL z najwyższym ID, aby uniknąć błędu 23505 (duplicate key)
                 await context.Database.ExecuteSqlRawAsync($"SELECT setval('\"Gatunki_Id_seq\"', {maxGatunekId});");
             }
-            // ------------------------------------------------------------------
 
-            // Szukamy kategorii "GRA"
+            var maxCechaId = await context.CechyKategorii.MaxAsync(c => (int?)c.Id) ?? 0;
+            if (maxCechaId > 0)
+            {
+                await context.Database.ExecuteSqlRawAsync($"SELECT setval('\"CechyKategorii_Id_seq\"', {maxCechaId});");
+            }
+            // ---------------------------------------------------------
+
             var kategoriaGra = await context.Kategorie
                 .FirstOrDefaultAsync(k => k.Nazwa.ToUpper() == "GRA");
 
@@ -37,7 +41,6 @@ namespace Inzynierka.DataSeed
                 context.Kategorie.Add(kategoriaGra);
                 await context.SaveChangesAsync();
 
-                // Jeśli dodaliśmy kategorię, też dla pewności synchronizujemy jej licznik
                 var maxKategoriaId = await context.Kategorie.MaxAsync(k => (int?)k.KategoriaId) ?? 0;
                 if (maxKategoriaId > 0)
                 {
@@ -45,40 +48,28 @@ namespace Inzynierka.DataSeed
                 }
             }
 
-            // Lista rozbudowanych gatunków do automatycznego wstrzyknięcia
-            var gatunkiDoDodania = new[]
-            {
-                "MMORPG",
-                "Survival",
-                "Symulacja menedżerska",
-                "Symulacja sportowa",
-                "Karciana / Deckbuilder",
-                "Visual Novel",
-                "Monster Catcher",
-                "Strzelanka (Shooter)",
-                "Platformówka",
-                "Przygodowa (Action-Adventure)",
-                "Roguelike",
-                "Soulslike",
-                "Hack and slash",
-                "Bijatyka",
-                "MOBA",
-                "Tower Defense",
-                "Metroidvania"
-            };
-
             bool czyDodanoCos = false;
 
-            foreach (var nazwa in gatunkiDoDodania)
+
+            // 2. SEEDOWANIE CECH (Z uwzględnieniem opcji wyboru)
+            var cechyDoDodania = new List<CechaKategorii>
             {
-                // Sprawdzamy, czy gatunek w tej kategorii już istnieje
-                if (!await context.Gatunki.AnyAsync(g => g.Nazwa == nazwa && g.KategoriaId == kategoriaGra.KategoriaId))
+                new CechaKategorii { Nazwa = "Platforma", DozwoloneWartosci = "PC,PS4,PS5,XBOX ONE,XBOX Series X/S,Nintendo Switch,Mobile", KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Deweloper", DozwoloneWartosci = null, KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Wydawca", DozwoloneWartosci = null, KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Data premiery", DozwoloneWartosci = null, KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Tryb gry", DozwoloneWartosci = "SinglePlayer,MultiPlayer,Co-Op,MMO", KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Klasyfikacja wiekowa", DozwoloneWartosci = "PEGI 3,PEGI 7,PEGI 12,PEGI 16,PEGI 18", KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Polska wersja językowa", DozwoloneWartosci = "Brak,Tylko Napisy,Pełny Dubbing", KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Model biznesowy", DozwoloneWartosci = "Kup by zagrać (B2P),Free to Play (F2P),Abonament", KategoriaId = kategoriaGra.KategoriaId },
+                new CechaKategorii { Nazwa = "Silnik gry", DozwoloneWartosci = null, KategoriaId = kategoriaGra.KategoriaId }
+            };
+
+            foreach (var cecha in cechyDoDodania)
+            {
+                if (!await context.CechyKategorii.AnyAsync(c => c.Nazwa == cecha.Nazwa && c.KategoriaId == kategoriaGra.KategoriaId))
                 {
-                    context.Gatunki.Add(new Gatunek
-                    {
-                        Nazwa = nazwa,
-                        KategoriaId = kategoriaGra.KategoriaId
-                    });
+                    context.CechyKategorii.Add(cecha);
                     czyDodanoCos = true;
                 }
             }
