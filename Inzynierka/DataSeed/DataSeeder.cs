@@ -18,6 +18,15 @@ namespace Inzynierka.DataSeed
             // Upewniamy się, że baza danych istnieje
             await context.Database.EnsureCreatedAsync();
 
+            // --- FIX DLA POSTGRESQL: NAPRAWA ZEPSUTEGO LICZNIKA (SEKWENCJI) ---
+            var maxGatunekId = await context.Gatunki.MaxAsync(g => (int?)g.Id) ?? 0;
+            if (maxGatunekId > 0)
+            {
+                // Synchronizujemy licznik PostgreSQL z najwyższym ID, aby uniknąć błędu 23505 (duplicate key)
+                await context.Database.ExecuteSqlRawAsync($"SELECT setval('\"Gatunki_Id_seq\"', {maxGatunekId});");
+            }
+            // ------------------------------------------------------------------
+
             // Szukamy kategorii "GRA"
             var kategoriaGra = await context.Kategorie
                 .FirstOrDefaultAsync(k => k.Nazwa.ToUpper() == "GRA");
@@ -27,6 +36,13 @@ namespace Inzynierka.DataSeed
                 kategoriaGra = new Kategoria { Nazwa = "GRA" };
                 context.Kategorie.Add(kategoriaGra);
                 await context.SaveChangesAsync();
+
+                // Jeśli dodaliśmy kategorię, też dla pewności synchronizujemy jej licznik
+                var maxKategoriaId = await context.Kategorie.MaxAsync(k => (int?)k.KategoriaId) ?? 0;
+                if (maxKategoriaId > 0)
+                {
+                    await context.Database.ExecuteSqlRawAsync($"SELECT setval('\"Kategorie_KategoriaId_seq\"', {maxKategoriaId});");
+                }
             }
 
             // Lista rozbudowanych gatunków do automatycznego wstrzyknięcia
