@@ -93,19 +93,19 @@
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
-                                <!-- Zmieniony na wygląd przycisku, żeby lepiej pasował do "Dodaj" -->
-                                <a class="btn btn-sm btn-outline-warning dropdown-toggle fw-bold" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    🛡️ Admin
+                                <!-- Zwykły, minimalistyczny link zamiast obramowanego przycisku -->
+                                <a class="nav-link dropdown-toggle text-light" style="font-size: 14px; font-weight: bold;" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Admin
                                 </a>
-                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark border-warning shadow" aria-labelledby="adminDropdown">
-                                    <li><h6 class="dropdown-header text-warning fw-bold">Słowniki Bazy</h6></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="Kategoria" asp-action="Index">Zarządzaj Kategoriami</a></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="Gatunek" asp-action="Index">Zarządzaj Gatunkami</a></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="CechaKategorii" asp-action="Index">Zarządzaj Cechami</a></li>
-                                    <li><hr class="dropdown-divider border-secondary"></li>
-                                    <li><h6 class="dropdown-header text-warning fw-bold">Centrum Moderacji</h6></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="ZasobCyfrowy" asp-action="Index">Panel Zasobów (Gry/Anime)</a></li>
-                                    <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Index">Panel Postaci</a></li>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="background-color: #2A2A2A; border: none; border-radius: 0; padding: 8px 0;" aria-labelledby="adminDropdown">
+                                    <li><h6 class="dropdown-header text-light fw-bold" style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Słowniki Bazy</h6></li>
+                                    <li><a class="dropdown-item text-light" style="font-size: 13px; padding: 6px 20px;" onmouseover="this.style.backgroundColor='#3b3b3b'" onmouseout="this.style.backgroundColor='transparent'" asp-controller="Kategoria" asp-action="Index">Kategorie</a></li>
+                                    <li><a class="dropdown-item text-light" style="font-size: 13px; padding: 6px 20px;" onmouseover="this.style.backgroundColor='#3b3b3b'" onmouseout="this.style.backgroundColor='transparent'" asp-controller="Gatunek" asp-action="Index">Gatunki</a></li>
+                                    <li><a class="dropdown-item text-light" style="font-size: 13px; padding: 6px 20px;" onmouseover="this.style.backgroundColor='#3b3b3b'" onmouseout="this.style.backgroundColor='transparent'" asp-controller="CechaKategorii" asp-action="Index">Cechy</a></li>
+                                    <li><hr class="dropdown-divider" style="border-color: #444444;"></li>
+                                    <li><h6 class="dropdown-header text-light fw-bold" style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Centrum Moderacji</h6></li>
+                                    <li><a class="dropdown-item text-light" style="font-size: 13px; padding: 6px 20px;" onmouseover="this.style.backgroundColor='#3b3b3b'" onmouseout="this.style.backgroundColor='transparent'" asp-controller="ZasobCyfrowy" asp-action="Index">Panel Zasobów</a></li>
+                                    <li><a class="dropdown-item text-light" style="font-size: 13px; padding: 6px 20px;" onmouseover="this.style.backgroundColor='#3b3b3b'" onmouseout="this.style.backgroundColor='transparent'" asp-controller="Postac" asp-action="Index">Panel Postaci</a></li>
                                 </ul>
                             </li>
                         }
