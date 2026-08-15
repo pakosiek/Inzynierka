@@ -3,45 +3,52 @@
 @inject UserManager<ApplicationUser> UserManager
 
 <style>
-    /* Surowy styl na wzór MyAnimeList */
+    /* Zaktualizowany, dużo czystszy styl */
     .mal-nav-link {
-        color: #b6b6b6 !important;
-        font-size: 14px;
-        font-weight: bold;
+        color: #e5e5e5 !important; /* Znacznie jaśniejszy, "czystszy" jasnoszary */
+        font-size: 15px; /* Odrobinę większa czcionka */
+        font-weight: 600; /* Lżejsze pogrubienie (Semi-Bold), żeby nie rozmazywało tekstu */
+        letter-spacing: 0.3px; /* Delikatne rozsunięcie liter dla czytelności */
         transition: color 0.2s;
     }
-    .mal-nav-link:hover {
-        color: #ffffff !important;
-    }
+
+        .mal-nav-link:hover {
+            color: #ffffff !important;
+        }
+
     .mal-dropdown {
-        background-color: #2A2A2A;
-        border: none;
-        border-radius: 0; /* Ostre krawędzie jak w MAL */
+        background-color: #2b2b2b;
+        border: 1px solid #3d3d3d; /* Subtelna ramka odcinająca menu od tła */
+        border-radius: 4px; /* Bardzo delikatne zaokrąglenie wygląda nowocześniej */
         padding: 8px 0;
-        min-width: 180px;
+        min-width: 200px;
     }
-    .mal-dropdown .dropdown-item {
-        color: #cccccc;
-        font-size: 13px;
-        padding: 6px 20px;
-        transition: background-color 0.1s, color 0.1s;
-    }
-    .mal-dropdown .dropdown-item:hover,
-    .mal-dropdown .dropdown-item:focus {
-        background-color: #3b3b3b;
-        color: #ffffff;
-    }
-    .mal-dropdown .dropdown-divider {
-        border-top: 1px solid #444444;
-        margin: 6px 0;
-    }
+
+        .mal-dropdown .dropdown-item {
+            color: #d1d1d1;
+            font-size: 14px; /* Czytelniejsza czcionka wewnątrz menu */
+            padding: 8px 20px;
+        }
+
+            .mal-dropdown .dropdown-item:hover,
+            .mal-dropdown .dropdown-item:focus {
+                background-color: #404040;
+                color: #ffffff;
+            }
+
+        .mal-dropdown .dropdown-divider {
+            border-top: 1px solid #3d3d3d;
+            margin: 6px 0;
+        }
+
     .mal-avatar {
-        width: 32px;
-        height: 32px;
+        width: 38px; /* Zdecydowanie większy awatar */
+        height: 38px;
         object-fit: cover;
-        border-radius: 2px;
+        border-radius: 4px; /* Lekkie zaokrąglenie krawędzi zdjęcia */
+        border: 1px solid #555; /* Ramka, żeby oddzielić ciemne zdjęcia od ciemnego navbaru */
     }
-    /* Minimalistyczny przycisk "wyloguj" wewnatrz formularza */
+
     .mal-logout-btn {
         background: none;
         border: none;
