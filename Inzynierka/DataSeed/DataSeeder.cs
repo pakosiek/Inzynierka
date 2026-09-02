@@ -16,7 +16,6 @@ namespace Inzynierka.DataSeed
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-            await context.Database.EnsureCreatedAsync();
 
             // --- FIX DLA POSTGRESQL: NAPRAWA LICZNIKÓW (SEKWENCJI) ---
             var maxGatunekId = await context.Gatunki.MaxAsync(g => (int?)g.Id) ?? 0;
