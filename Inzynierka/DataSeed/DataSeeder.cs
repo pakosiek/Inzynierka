@@ -72,17 +72,14 @@ namespace Inzynierka.DataSeed
             if (string.IsNullOrEmpty(adminId)) return;
 
             // --- SUPER GENERATOR GIER Z CECHAMI I OKŁADKAMI ---
-            ZasobCyfrowy ZbudujGre(string tytul, string opis, string[] gatunki, string platformy, string tryby, string pegi, string jezyk, string modelBiz, string deweloper, string wydawca, string dataPrem, string silnik)
+            // --- SUPER GENERATOR GIER Z PRAWDZIWYMI OKŁADKAMI ---
+            ZasobCyfrowy ZbudujGre(string tytul, string opis, string okladka, string[] gatunki, string platformy, string tryby, string pegi, string jezyk, string modelBiz, string deweloper, string wydawca, string dataPrem, string silnik)
             {
-                // Dynamiczne generowanie okładki na bazie tytułu
-                string tytulDoLinku = Uri.EscapeDataString(tytul);
-                string okladkaUrl = $"https://placehold.co/400x600/1c1c1c/3d85c6?font=montserrat&text={tytulDoLinku}";
-
                 var gra = new ZasobCyfrowy
                 {
                     Tytul = tytul,
                     Opis = opis,
-                    SciezkaOkladki = okladkaUrl, // Automatyczna okładka przypisana tutaj
+                    SciezkaOkladki = okladka, // Prawdziwy link z serwerów Steam/IGDB
                     Status = StatusZasobu.Zatwierdzony,
                     KategoriaId = kategoriaGraId,
                     UzytkownikId = adminId,
@@ -115,53 +112,60 @@ namespace Inzynierka.DataSeed
                 return gra;
             }
 
-            // 4. POTĘŻNA BAZA GIER (Z pełnymi informacjami i wygenerowanymi okładkami)
+            // 4. POTĘŻNA BAZA GIER (Z oficjalnymi okładkami)
             if (!await context.ZasobyCyfrowe.AnyAsync())
             {
                 var gry = new List<ZasobCyfrowy>
                 {
-                    ZbudujGre("Wiedźmin 3: Dziki Gon", "Geralt z Rivii szuka Dziecka Niespodzianki.", new[]{"Action RPG", "RPG"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S,Nintendo Switch", "SinglePlayer", "PEGI 18", "Pełny Dubbing", "Kup by zagrać (B2P)", "CD Projekt RED", "CD Projekt", "2015", "REDengine 3"),
-                    ZbudujGre("Football Manager 2026", "Zarządzaj taktyką i transferami. Prowadź FC Barcelonę do Ligi Mistrzów.", new[]{"Symulacja menedżerska", "Sportowa"}, "PC,PS5,XBOX Series X/S", "SinglePlayer", "PEGI 3", "Tylko Napisy", "Kup by zagrać (B2P)", "Sports Interactive", "SEGA", "2025", "Unity"),
-                    ZbudujGre("World of Warcraft", "Legendarny MMORPG, idealny do gry w specjalizacji Mistweaver.", new[]{"MMORPG", "RPG"}, "PC", "MMO,MultiPlayer", "PEGI 12", "Brak", "Abonament", "Blizzard Entertainment", "Blizzard Entertainment", "2004", "WoW Engine"),
-                    ZbudujGre("Palworld", "Survival (wersja 1.0) ze skalowaniem zdrowia bossów zależnie od liczby graczy. Optymalizuj stworki pod prędkość ruchu.", new[]{"Survival", "Action-Adventure"}, "PC,XBOX Series X/S", "SinglePlayer,MultiPlayer,Co-Op", "PEGI 12", "Tylko Napisy", "Kup by zagrać (B2P)", "Pocketpair", "Pocketpair", "2024", "Unreal Engine 5"),
-                    ZbudujGre("Soukoku no Arterial", "Strategiczna gra karciana RPG z elementami japońskiej visual novel.", new[]{"Karciana / Deckbuilder", "Visual Novel", "RPG"}, "PC", "SinglePlayer", "PEGI 18", "Brak", "Kup by zagrać (B2P)", "Eushully", "Eushully", "2012", "AGE Engine"),
+                    ZbudujGre("Wiedźmin 3: Dziki Gon", "Geralt z Rivii szuka Dziecka Niespodzianki.", "https://steamcdn-a.akamaihd.net/steam/apps/292030/library_600x900.jpg", new[]{"Action RPG", "RPG"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S,Nintendo Switch", "SinglePlayer", "PEGI 18", "Pełny Dubbing", "Kup by zagrać (B2P)", "CD Projekt RED", "CD Projekt", "2015", "REDengine 3"),
+                    ZbudujGre("Football Manager 2026", "Zarządzaj taktyką i transferami. Prowadź FC Barcelonę do Ligi Mistrzów.", "https://steamcdn-a.akamaihd.net/steam/apps/2252570/library_600x900.jpg", new[]{"Symulacja menedżerska", "Sportowa"}, "PC,PS5,XBOX Series X/S", "SinglePlayer", "PEGI 3", "Tylko Napisy", "Kup by zagrać (B2P)", "Sports Interactive", "SEGA", "2025", "Unity"),
+                    ZbudujGre("World of Warcraft", "Legendarny MMORPG, idealny do gry w specjalizacji Mistweaver.", "https://images.igdb.com/igdb/image/upload/t_cover_big/co1x77.png", new[]{"MMORPG", "RPG"}, "PC", "MMO,MultiPlayer", "PEGI 12", "Brak", "Abonament", "Blizzard Entertainment", "Blizzard", "2004", "WoW Engine"),
+                    ZbudujGre("Palworld", "Survival (wersja 1.0) ze skalowaniem zdrowia bossów zależnie od liczby graczy. Optymalizuj stworki pod prędkość ruchu.", "https://steamcdn-a.akamaihd.net/steam/apps/1623730/library_600x900.jpg", new[]{"Survival", "Action-Adventure"}, "PC,XBOX Series X/S", "SinglePlayer,MultiPlayer,Co-Op", "PEGI 12", "Tylko Napisy", "Kup by zagrać (B2P)", "Pocketpair", "Pocketpair", "2024", "Unreal Engine 5"),
+                    ZbudujGre("Soukoku no Arterial", "Strategiczna gra karciana RPG z elementami japońskiej visual novel.", "https://placehold.co/400x600/1c1c1c/3d85c6?font=montserrat&text=Soukoku+no+Arterial", new[]{"Karciana / Deckbuilder", "Visual Novel", "RPG"}, "PC", "SinglePlayer", "PEGI 18", "Brak", "Kup by zagrać (B2P)", "Eushully", "Eushully", "2012", "AGE Engine"),
 
-                    ZbudujGre("Cyberpunk 2077", "V walczy o przetrwanie w futurystycznym Night City.", new[]{"Action RPG", "Strzelanka (FPS)"}, "PC,PS5,XBOX Series X/S", "SinglePlayer", "PEGI 18", "Pełny Dubbing", "Kup by zagrać (B2P)", "CD Projekt RED", "CD Projekt", "2020", "REDengine 4"),
-                    ZbudujGre("Elden Ring", "Zostań Eldeńskim Władcą w Ziemiach Pomiędzy.", new[]{"Action RPG", "Soulslike"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S", "SinglePlayer,Co-Op", "PEGI 16", "Tylko Napisy", "Kup by zagrać (B2P)", "FromSoftware", "Bandai Namco", "2022", "Souls Engine"),
-                    ZbudujGre("Counter-Strike 2", "Kultowa strzelanka taktyczna w nowej odsłonie.", new[]{"Strzelanka (FPS)"}, "PC", "MultiPlayer", "PEGI 18", "Tylko Napisy", "Free to Play (F2P)", "Valve", "Valve", "2023", "Source 2"),
-                    ZbudujGre("League of Legends", "Największa gra MOBA na świecie z setkami bohaterów.", new[]{"MOBA", "Strategia czasu rzeczywistego (RTS)"}, "PC", "MultiPlayer", "PEGI 12", "Pełny Dubbing", "Free to Play (F2P)", "Riot Games", "Riot Games", "2009", "LoL Engine"),
-                    ZbudujGre("Minecraft", "Nieskończony świat z klocków.", new[]{"Survival", "Sandbox"}, "PC,PS4,PS5,XBOX ONE,Nintendo Switch,Mobile", "SinglePlayer,MultiPlayer,Co-Op", "PEGI 7", "Tylko Napisy", "Kup by zagrać (B2P)", "Mojang Studios", "Xbox Game Studios", "2011", "Bedrock / Java"),
-                    ZbudujGre("Stardew Valley", "Zarządzanie odziedziczoną farmą i relacje w Pelican Town.", new[]{"Symulacja", "Indie", "RPG"}, "PC,PS4,XBOX ONE,Nintendo Switch,Mobile", "SinglePlayer,Co-Op", "PEGI 7", "Brak", "Kup by zagrać (B2P)", "ConcernedApe", "ConcernedApe", "2016", "XNA"),
-                    ZbudujGre("Hollow Knight", "Arcydzieło gatunku Metroidvania w owadzim królestwie.", new[]{"Metroidvania", "Platformówka 2D", "Indie"}, "PC,PS4,XBOX ONE,Nintendo Switch", "SinglePlayer", "PEGI 7", "Tylko Napisy", "Kup by zagrać (B2P)", "Team Cherry", "Team Cherry", "2017", "Unity"),
-                    ZbudujGre("Hades", "Ucieczka z mitycznych podziemi w dynamicznym roguelite.", new[]{"Roguelite", "Hack and slash", "Indie"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S,Nintendo Switch", "SinglePlayer", "PEGI 12", "Tylko Napisy", "Kup by zagrać (B2P)", "Supergiant Games", "Supergiant Games", "2020", "PhyreEngine"),
-                    ZbudujGre("Grand Theft Auto V", "Trzech kryminalistów robi skoki w Los Santos.", new[]{"Action-Adventure", "Strzelanka (TPS)"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S", "SinglePlayer,MultiPlayer", "PEGI 18", "Tylko Napisy", "Kup by zagrać (B2P)", "Rockstar North", "Rockstar Games", "2013", "RAGE"),
-                    ZbudujGre("Red Dead Redemption 2", "Epoka Dzikiego Zachodu zmierza ku końcowi.", new[]{"Action-Adventure", "Strzelanka (TPS)"}, "PC,PS4,XBOX ONE", "SinglePlayer,MultiPlayer", "PEGI 18", "Tylko Napisy", "Kup by zagrać (B2P)", "Rockstar Studios", "Rockstar Games", "2018", "RAGE"),
-                    ZbudujGre("Baldur's Gate 3", "Epicka przygoda oparta na systemie D&D.", new[]{"RPG", "Strategia turowa (TBS)"}, "PC,PS5,XBOX Series X/S", "SinglePlayer,Co-Op", "PEGI 18", "Tylko Napisy", "Kup by zagrać (B2P)", "Larian Studios", "Larian Studios", "2023", "Divinity Engine 4.0"),
-                    ZbudujGre("The Legend of Zelda: Breath of the Wild", "Rewolucja w otwartych światach.", new[]{"Action-Adventure", "RPG"}, "Nintendo Switch", "SinglePlayer", "PEGI 12", "Brak", "Kup by zagrać (B2P)", "Nintendo", "Nintendo", "2017", "LunchPack"),
-                    ZbudujGre("Valorant", "Taktyczny hero shooter od Riot Games.", new[]{"Strzelanka (FPS)"}, "PC", "MultiPlayer", "PEGI 16", "Pełny Dubbing", "Free to Play (F2P)", "Riot Games", "Riot Games", "2020", "Unreal Engine 4"),
-                    ZbudujGre("Celeste", "Trudna platformówka o walce z depresją.", new[]{"Platformówka 2D", "Indie"}, "PC,PS4,XBOX ONE,Nintendo Switch", "SinglePlayer", "PEGI 7", "Brak", "Kup by zagrać (B2P)", "Extremely OK Games", "Extremely OK Games", "2018", "XNA"),
-                    ZbudujGre("Terraria", "Kopanie i walka z bossami w 2D.", new[]{"Survival", "Sandbox", "Indie"}, "PC,PS4,PS5,XBOX ONE,Nintendo Switch,Mobile", "SinglePlayer,Co-Op", "PEGI 12", "Tylko Napisy", "Kup by zagrać (B2P)", "Re-Logic", "Re-Logic", "2011", "XNA")
+                    ZbudujGre("Cyberpunk 2077", "V walczy o przetrwanie w futurystycznym Night City.", "https://steamcdn-a.akamaihd.net/steam/apps/1091500/library_600x900.jpg", new[]{"Action RPG", "Strzelanka (FPS)"}, "PC,PS5,XBOX Series X/S", "SinglePlayer", "PEGI 18", "Pełny Dubbing", "Kup by zagrać (B2P)", "CD Projekt RED", "CD Projekt", "2020", "REDengine 4"),
+                    ZbudujGre("Elden Ring", "Zostań Eldeńskim Władcą w Ziemiach Pomiędzy.", "https://steamcdn-a.akamaihd.net/steam/apps/1245620/library_600x900.jpg", new[]{"Action RPG", "Soulslike"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S", "SinglePlayer,Co-Op", "PEGI 16", "Tylko Napisy", "Kup by zagrać (B2P)", "FromSoftware", "Bandai Namco", "2022", "Souls Engine"),
+                    ZbudujGre("Counter-Strike 2", "Kultowa strzelanka taktyczna w nowej odsłonie.", "https://steamcdn-a.akamaihd.net/steam/apps/730/library_600x900.jpg", new[]{"Strzelanka (FPS)"}, "PC", "MultiPlayer", "PEGI 18", "Tylko Napisy", "Free to Play (F2P)", "Valve", "Valve", "2023", "Source 2"),
+                    ZbudujGre("League of Legends", "Największa gra MOBA na świecie z setkami bohaterów.", "https://images.igdb.com/igdb/image/upload/t_cover_big/co49wj.png", new[]{"MOBA", "Strategia czasu rzeczywistego (RTS)"}, "PC", "MultiPlayer", "PEGI 12", "Pełny Dubbing", "Free to Play (F2P)", "Riot Games", "Riot Games", "2009", "LoL Engine"),
+                    ZbudujGre("Minecraft", "Nieskończony świat z klocków.", "https://images.igdb.com/igdb/image/upload/t_cover_big/co49x5.png", new[]{"Survival", "Sandbox"}, "PC,PS4,PS5,XBOX ONE,Nintendo Switch,Mobile", "SinglePlayer,MultiPlayer,Co-Op", "PEGI 7", "Tylko Napisy", "Kup by zagrać (B2P)", "Mojang", "Xbox", "2011", "Bedrock / Java"),
+                    ZbudujGre("Stardew Valley", "Zarządzanie odziedziczoną farmą i relacje w Pelican Town.", "https://steamcdn-a.akamaihd.net/steam/apps/413150/library_600x900.jpg", new[]{"Symulacja", "Indie", "RPG"}, "PC,PS4,XBOX ONE,Nintendo Switch,Mobile", "SinglePlayer,Co-Op", "PEGI 7", "Brak", "Kup by zagrać (B2P)", "ConcernedApe", "ConcernedApe", "2016", "XNA"),
+                    ZbudujGre("Hollow Knight", "Arcydzieło gatunku Metroidvania w owadzim królestwie.", "https://steamcdn-a.akamaihd.net/steam/apps/367520/library_600x900.jpg", new[]{"Metroidvania", "Platformówka 2D", "Indie"}, "PC,PS4,XBOX ONE,Nintendo Switch", "SinglePlayer", "PEGI 7", "Tylko Napisy", "Kup by zagrać (B2P)", "Team Cherry", "Team Cherry", "2017", "Unity"),
+                    ZbudujGre("Hades", "Ucieczka z mitycznych podziemi w dynamicznym roguelite.", "https://steamcdn-a.akamaihd.net/steam/apps/1145360/library_600x900.jpg", new[]{"Roguelite", "Hack and slash", "Indie"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S,Nintendo Switch", "SinglePlayer", "PEGI 12", "Tylko Napisy", "Kup by zagrać (B2P)", "Supergiant Games", "Supergiant", "2020", "PhyreEngine"),
+                    ZbudujGre("Grand Theft Auto V", "Trzech kryminalistów robi skoki w Los Santos.", "https://steamcdn-a.akamaihd.net/steam/apps/271590/library_600x900.jpg", new[]{"Action-Adventure", "Strzelanka (TPS)"}, "PC,PS4,PS5,XBOX ONE,XBOX Series X/S", "SinglePlayer,MultiPlayer", "PEGI 18", "Tylko Napisy", "Kup by zagrać (B2P)", "Rockstar North", "Rockstar Games", "2013", "RAGE"),
+                    ZbudujGre("Red Dead Redemption 2", "Epoka Dzikiego Zachodu zmierza ku końcowi.", "https://steamcdn-a.akamaihd.net/steam/apps/1174180/library_600x900.jpg", new[]{"Action-Adventure", "Strzelanka (TPS)"}, "PC,PS4,XBOX ONE", "SinglePlayer,MultiPlayer", "PEGI 18", "Tylko Napisy", "Kup by zagrać (B2P)", "Rockstar Studios", "Rockstar Games", "2018", "RAGE"),
+                    ZbudujGre("Baldur's Gate 3", "Epicka przygoda oparta na systemie D&D.", "https://steamcdn-a.akamaihd.net/steam/apps/1086940/library_600x900.jpg", new[]{"RPG", "Strategia turowa (TBS)"}, "PC,PS5,XBOX Series X/S", "SinglePlayer,Co-Op", "PEGI 18", "Tylko Napisy", "Kup by zagrać (B2P)", "Larian Studios", "Larian Studios", "2023", "Divinity 4.0"),
+                    ZbudujGre("The Legend of Zelda: Breath of the Wild", "Rewolucja w otwartych światach.", "https://images.igdb.com/igdb/image/upload/t_cover_big/co3p2d.png", new[]{"Action-Adventure", "RPG"}, "Nintendo Switch", "SinglePlayer", "PEGI 12", "Brak", "Kup by zagrać (B2P)", "Nintendo", "Nintendo", "2017", "LunchPack"),
+                    ZbudujGre("Valorant", "Taktyczny hero shooter od Riot Games.", "https://images.igdb.com/igdb/image/upload/t_cover_big/co2mvt.png", new[]{"Strzelanka (FPS)"}, "PC", "MultiPlayer", "PEGI 16", "Pełny Dubbing", "Free to Play (F2P)", "Riot Games", "Riot Games", "2020", "Unreal Engine 4"),
+                    ZbudujGre("Celeste", "Trudna platformówka o walce z depresją.", "https://steamcdn-a.akamaihd.net/steam/apps/504230/library_600x900.jpg", new[]{"Platformówka 2D", "Indie"}, "PC,PS4,XBOX ONE,Nintendo Switch", "SinglePlayer", "PEGI 7", "Brak", "Kup by zagrać (B2P)", "Extremely OK", "Extremely OK", "2018", "XNA"),
+                    ZbudujGre("Terraria", "Kopanie i walka z bossami w 2D.", "https://steamcdn-a.akamaihd.net/steam/apps/105600/library_600x900.jpg", new[]{"Survival", "Sandbox", "Indie"}, "PC,PS4,PS5,XBOX ONE,Nintendo Switch,Mobile", "SinglePlayer,Co-Op", "PEGI 12", "Tylko Napisy", "Kup by zagrać (B2P)", "Re-Logic", "Re-Logic", "2011", "XNA")
                 };
 
                 context.ZasobyCyfrowe.AddRange(gry);
                 await context.SaveChangesAsync();
 
-                // 5. DODATKI I DLC (Podłączone do bazy)
+                // 5. DODATKI I DLC (Z prawdziwymi okładkami)
                 var zapisaneGry = await context.ZasobyCyfrowe.ToDictionaryAsync(z => z.Tytul, z => z.Id);
                 var dlcList = new List<ZasobCyfrowy>();
 
                 if (zapisaneGry.ContainsKey("Wiedźmin 3: Dziki Gon"))
                 {
-                    var dlcW3 = ZbudujGre("Wiedźmin 3: Krew i Wino", "Kraina Toussaint wolna od wojny.", new[] { "Action RPG" }, "PC,PS4,PS5,XBOX ONE", "SinglePlayer", "PEGI 18", "Pełny Dubbing", "Kup by zagrać (B2P)", "CD Projekt RED", "CD Projekt", "2016", "REDengine 3");
+                    var dlcW3 = ZbudujGre("Wiedźmin 3: Krew i Wino", "Kraina Toussaint wolna od wojny.", "https://steamcdn-a.akamaihd.net/steam/apps/378648/library_600x900.jpg", new[] { "Action RPG" }, "PC,PS4,PS5,XBOX ONE", "SinglePlayer", "PEGI 18", "Pełny Dubbing", "Kup by zagrać (B2P)", "CD Projekt RED", "CD Projekt", "2016", "REDengine 3");
                     dlcW3.ZasobNadrzednyId = zapisaneGry["Wiedźmin 3: Dziki Gon"];
                     dlcList.Add(dlcW3);
                 }
 
                 if (zapisaneGry.ContainsKey("World of Warcraft"))
                 {
-                    var dlcWow = ZbudujGre("World of Warcraft: The War Within", "Początek The Worldsoul Saga.", new[] { "MMORPG" }, "PC", "MMO", "PEGI 12", "Brak", "Abonament", "Blizzard", "Blizzard", "2024", "WoW Engine");
+                    var dlcWow = ZbudujGre("World of Warcraft: The War Within", "Początek The Worldsoul Saga.", "https://images.igdb.com/igdb/image/upload/t_cover_big/co88h1.png", new[] { "MMORPG" }, "PC", "MMO", "PEGI 12", "Brak", "Abonament", "Blizzard", "Blizzard", "2024", "WoW Engine");
                     dlcWow.ZasobNadrzednyId = zapisaneGry["World of Warcraft"];
                     dlcList.Add(dlcWow);
+                }
+
+                if (zapisaneGry.ContainsKey("Cyberpunk 2077"))
+                {
+                    var dlcCp = ZbudujGre("Cyberpunk 2077: Phantom Liberty", "Szpiegowski thriller w Dogtown.", "https://steamcdn-a.akamaihd.net/steam/apps/2138330/library_600x900.jpg", new[] { "Action RPG", "Strzelanka (FPS)" }, "PC,PS5,XBOX Series X/S", "SinglePlayer", "PEGI 18", "Pełny Dubbing", "Kup by zagrać (B2P)", "CD Projekt RED", "CD Projekt", "2023", "REDengine 4");
+                    dlcCp.ZasobNadrzednyId = zapisaneGry["Cyberpunk 2077"];
+                    dlcList.Add(dlcCp);
                 }
 
                 context.ZasobyCyfrowe.AddRange(dlcList);
