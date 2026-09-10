@@ -4,155 +4,66 @@
     ViewData["Title"] = "Mój Profil";
     var displayName = !string.IsNullOrWhiteSpace(Model.Pseudonim) ? Model.Pseudonim : Model.Email;
 
-    // Odbieramy listę ocen z kontrolera
-    var mojeOceny = ViewBag.MojeOceny as IEnumerable<Inzynierka.Models.Ocena>;
+    var mojeOceny = ViewBag.MojeOceny as IEnumerable<Inzynierka.Models.Ocena> ?? new List<Inzynierka.Models.Ocena>();
+
+    var tabliceKategorii = new[] { "GRA", "ANIME", "FILM", "SERIAL", "MANGA" };
+    var wyswietlaneKategorie = new[] { "Gry", "Anime", "Filmy", "Seriale", "Manga" };
 }
 
-<div class="container mt-5">
-    <div class="row">
-        <!-- Lewa kolumna: Awatar i podstawowe dane -->
-        <div class="col-md-4 col-lg-3 mb-4">
-            <div class="card bg-dark border-secondary text-center p-4 shadow">
-
-                <!-- ZDJĘCIE AWATARA -->
-                <div class="mx-auto mb-3 border border-secondary" style="width: 150px; height: 150px; overflow: hidden; border-radius: 50%;">
-                    @if (!string.IsNullOrEmpty(Model.SciezkaAwatara))
-                    {
-                        <img src="@Model.SciezkaAwatara" alt="Twój Awatar" style="width: 100%; height: 100%; object-fit: cover;" />
-                    }
-                    else
-                    {
-                        <div class="bg-secondary d-flex align-items-center justify-content-center w-100 h-100">
-                            <span class="fs-1 text-light">👤</span>
-                        </div>
-                    }
-                </div>
-
-                <!-- Przycisk wgrywania -->
-                <form asp-action="ZmienAwatar" method="post" enctype="multipart/form-data" class="mb-4">
-                    <label for="awatarInput" class="btn btn-outline-info btn-sm w-100 mb-1" style="cursor: pointer;">
-                        Zmień zdjęcie
-                    </label>
-                    <input type="file" name="awatar" id="awatarInput" class="d-none" onchange="this.form.submit()" accept="image/*" />
-                </form>
-
-                <!-- Imię / Pseudonim (E-mail został usunięty) -->
-                <h4 class="text-light fw-bold text-break mb-1">@displayName</h4>
-
-                <!-- Plakietka tylko dla Admina -->
-                @if (ViewBag.IsAdmin != null && ViewBag.IsAdmin)
-                {
-                    <span class="badge bg-danger mt-2">Administrator</span>
-                }
-            </div>
-        </div>
-
-        <!-- Prawa kolumna: Nawigacja po listach -->
-        <div class="col-md-8 col-lg-9">
-            <h3 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">Moje Listy</h3>
-
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
-
-                <div class="col">
-                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="GRA" class="text-decoration-none">
-                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
-                            <h4 class="text-light mb-0 fw-bold">🎮 Gry</h4>
-                        </div>
-                    </a>
-                </div>
-
-                <div class="col">
-                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="ANIME" class="text-decoration-none">
-                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
-                            <h4 class="text-light mb-0 fw-bold">⛩️ Anime</h4>
-                        </div>
-                    </a>
-                </div>
-
-                <div class="col">
-                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="FILM" class="text-decoration-none">
-                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
-                            <h4 class="text-light mb-0 fw-bold">🎬 Filmy</h4>
-                        </div>
-                    </a>
-                </div>
-
-                <div class="col">
-                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="SERIAL" class="text-decoration-none">
-                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
-                            <h4 class="text-light mb-0 fw-bold">📺 Seriale</h4>
-                        </div>
-                    </a>
-                </div>
-
-                <div class="col">
-                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="MANGA" class="text-decoration-none">
-                        <div class="card bg-dark border-secondary text-center p-4 shadow-sm h-100" style="transition: 0.3s;" onmouseover="this.classList.add('bg-secondary', 'bg-opacity-25')" onmouseout="this.classList.remove('bg-secondary', 'bg-opacity-25')">
-                            <h4 class="text-light mb-0 fw-bold">📖 Manga</h4>
-                        </div>
-                    </a>
-                </div>
-
-            </div>
-        </div>
-    </div>
-    <!-- ... Reszta Twojego dotychczasowego kodu profilu ... -->
-    <!-- NOWOŚĆ: Sekcja Netflixa dla ulubionych postaci -->
-    @if (ViewBag.UlubionePostacie != null && ((Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie).Count > 0)
-    {
-        <div class="row mt-5">
-            <div class="col-12">
-                <h3 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">Moje Ulubione Postacie</h3>
-
-                @foreach (var grupa in (Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie)
-                {
-                    <h5 class="text-light mb-3 mt-4 ps-1 border-start border-danger border-3" style="padding-left: 10px;">@grupa.Key</h5>
-
-                    <div class="netflix-row mb-2">
-                        @foreach (var postac in grupa.Value)
-                        {
-                            <!-- Podmień 'SciezkaZdjecia' i 'Imie' jeśli w modelu użyłeś innych nazw -->
-                            <a asp-controller="Postac" asp-action="Details" asp-route-id="@postac.Id" class="netflix-card bg-dark border border-secondary shadow">
-                                @if (!string.IsNullOrEmpty(postac.SciezkaZdjecia))
-                                {
-                                    <img src="@postac.SciezkaZdjecia" alt="@postac.ImieINazwisko" />
-                                }
-                                else
-                                {
-                                    <div class="bg-secondary w-100 h-100 d-flex justify-content-center align-items-center text-muted">
-                                        Brak foto
-                                    </div>
-                                }
-                                <div class="netflix-card-title">@postac.ImieINazwisko</div>
-                            </a>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
+<style>
+    /* MAL-STYLE TABS */
+    .mal-tabs .nav-link {
+        color: #9b9b9b;
+        border: none;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        font-weight: 600;
+        padding: 0.5rem 1.2rem;
+        background: transparent;
     }
 
-</div> <!-- Zamknięcie głownego containera (jeśli go brakuje, zostaw jak masz u góry) -->
+        .mal-tabs .nav-link:hover {
+            color: #ffffff;
+        }
 
-<style>
+        .mal-tabs .nav-link.active {
+            color: #ffffff;
+            border-bottom: 2px solid #4a74c9;
+        }
+
+    /* MAL-STYLE STATS */
+    .stat-circle {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        font-size: 0.95rem;
+    }
+
     /* NETFLIX-STYLE SCROLLING */
     .netflix-row {
         display: flex;
         overflow-x: auto;
         gap: 15px;
-        padding-bottom: 15px; /* Miejsce na cień przy hoverze */
+        padding-bottom: 15px;
         padding-top: 10px;
-        scrollbar-width: none; /* Ukrywa pasek w Firefoxie */
-        scroll-behavior: smooth;
+        scrollbar-width: none;
     }
 
         .netflix-row::-webkit-scrollbar {
-            display: none; /* Ukrywa pasek w Chrome/Safari/Edge */
+            display: none;
         }
 
     .netflix-card {
         flex: 0 0 auto;
-        width: 140px; /* Szerokość pojedynczej karty */
+        width: 140px;
         height: 200px;
         position: relative;
         border-radius: 8px;
@@ -178,7 +89,6 @@
         bottom: 0;
         left: 0;
         width: 100%;
-        /* Cieniowanie tła od dołu, żeby biały tekst był zawsze widoczny na obrazku */
         background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.6) 50%, transparent 100%);
         color: white;
         text-align: center;
@@ -190,3 +100,180 @@
         text-overflow: ellipsis;
     }
 </style>
+
+<div class="container mt-5">
+    <div class="row">
+        <!-- LEWA KOLUMNA: AWATAR -->
+        <div class="col-md-4 col-lg-3 mb-4">
+            <div class="card bg-dark border-secondary text-center p-4 shadow">
+                <div class="mx-auto mb-3 border border-secondary" style="width: 150px; height: 150px; overflow: hidden; border-radius: 50%;">
+                    @if (!string.IsNullOrEmpty(Model.SciezkaAwatara))
+                    {
+                        <img src="@Model.SciezkaAwatara" alt="Twój Awatar" style="width: 100%; height: 100%; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="bg-secondary d-flex align-items-center justify-content-center w-100 h-100">
+                            <span class="fs-1 text-light">👤</span>
+                        </div>
+                    }
+                </div>
+
+                <form asp-action="ZmienAwatar" method="post" enctype="multipart/form-data" class="mb-4">
+                    <label for="awatarInput" class="btn btn-outline-info btn-sm w-100 mb-1" style="cursor: pointer;">
+                        Zmień zdjęcie
+                    </label>
+                    <input type="file" name="awatar" id="awatarInput" class="d-none" onchange="this.form.submit()" accept="image/*" />
+                </form>
+
+                <h4 class="text-light fw-bold text-break mb-1">@displayName</h4>
+
+                @if (ViewBag.IsAdmin != null && ViewBag.IsAdmin)
+                {
+                    <span class="badge bg-danger mt-2">Administrator</span>
+                }
+            </div>
+        </div>
+
+        <!-- PRAWA KOLUMNA: ZAKŁADKI I STATYSTYKI (MAL STYLE) -->
+        <div class="col-md-8 col-lg-9">
+
+            <h4 class="text-light fw-bold border-bottom border-secondary pb-2 mb-3">Statystyki</h4>
+
+            <!-- Zakładki kategorialne -->
+            <ul class="nav nav-tabs mal-tabs mb-4" id="statsTabs" role="tablist">
+                @for (int i = 0; i < tabliceKategorii.Length; i++)
+                {
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link @(i == 0 ? "active" : "")"
+                                id="tab-@tabliceKategorii[i]-btn"
+                                data-bs-toggle="tab"
+                                data-bs-target="#tab-@tabliceKategorii[i]"
+                                type="button" role="tab">
+                            @wyswietlaneKategorie[i]
+                        </button>
+                    </li>
+                }
+            </ul>
+
+            <!-- Zawartość statystyk dla poszczególnych zakładek -->
+            <div class="tab-content" id="statsTabsContent">
+                @for (int i = 0; i < tabliceKategorii.Length; i++)
+                {
+                    var katNazwa = tabliceKategorii[i];
+                    var ocenyDlaKategorii = mojeOceny.Where(o => o.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == katNazwa).ToList();
+
+                    int countWatching = ocenyDlaKategorii.Count(o => o.Status == 1);
+                    int countCompleted = ocenyDlaKategorii.Count(o => o.Status == 2);
+                    int countOnHold = ocenyDlaKategorii.Count(o => o.Status == 3);
+                    int countDropped = ocenyDlaKategorii.Count(o => o.Status == 4);
+                    int countPlan = ocenyDlaKategorii.Count(o => o.Status == 5);
+                    int total = ocenyDlaKategorii.Count;
+
+                    double meanScore = ocenyDlaKategorii.Where(o => o.Wartosc > 0).Select(o => o.Wartosc).DefaultIfEmpty(0).Average();
+
+                    double pWatching = total > 0 ? (countWatching * 100.0 / total) : 0;
+                    double pCompleted = total > 0 ? (countCompleted * 100.0 / total) : 0;
+                    double pOnHold = total > 0 ? (countOnHold * 100.0 / total) : 0;
+                    double pDropped = total > 0 ? (countDropped * 100.0 / total) : 0;
+                    double pPlan = total > 0 ? (countPlan * 100.0 / total) : 0;
+
+                    <div class="tab-pane fade @(i == 0 ? "show active" : "")" id="tab-@katNazwa" role="tabpanel">
+
+                        <div class="d-flex justify-content-between align-items-end mb-2">
+                            <div>
+                                <span class="text-muted d-block" style="font-size: 0.85rem;">Średnia Ocen</span>
+                                <span class="text-light fw-bold fs-4">@(meanScore > 0 ? meanScore.ToString("0.00") : "0.00")</span>
+                            </div>
+                            <!-- Przycisk przejścia do listy gier/anime dla wybranej kategorii -->
+                            <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="@katNazwa" class="btn btn-outline-light btn-sm">
+                                Twoja Lista @wyswietlaneKategorie[i] →
+                            </a>
+                        </div>
+
+                        <!-- Pasek proporcji -->
+                        <div class="progress mb-4" style="height: 14px; background-color: #2a2a2a; border-radius: 4px;">
+                            <div class="progress-bar" style="width: @pWatching.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #2db039;"></div>
+                            <div class="progress-bar" style="width: @pCompleted.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #26448f;"></div>
+                            <div class="progress-bar" style="width: @pOnHold.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #f9d457;"></div>
+                            <div class="progress-bar" style="width: @pDropped.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #a12f31;"></div>
+                            <div class="progress-bar" style="width: @pPlan.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #c3c3c3;"></div>
+                        </div>
+
+                        <!-- Tabela analityczna -->
+                        <div class="row text-light">
+                            <div class="col-sm-6">
+                                <div class="stat-row">
+                                    <span><span class="stat-circle" style="background-color: #2db039;"></span> W trakcie</span>
+                                    <span class="fw-bold">@countWatching</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span><span class="stat-circle" style="background-color: #26448f;"></span> Ukończone</span>
+                                    <span class="fw-bold">@countCompleted</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span><span class="stat-circle" style="background-color: #f9d457;"></span> Wstrzymane</span>
+                                    <span class="fw-bold">@countOnHold</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span><span class="stat-circle" style="background-color: #a12f31;"></span> Porzucone</span>
+                                    <span class="fw-bold">@countDropped</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span><span class="stat-circle" style="background-color: #c3c3c3;"></span> Planowane</span>
+                                    <span class="fw-bold">@countPlan</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 ps-sm-4 mt-3 mt-sm-0" style="border-left: 1px solid #444;">
+                                <div class="stat-row">
+                                    <span class="text-muted">Całkowita liczba pozycji</span>
+                                    <span class="fw-bold">@total</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="text-muted">Pozycje ocenione</span>
+                                    <span class="fw-bold">@ocenyDlaKategorii.Count(o => o.Wartosc > 0)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                }
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SEKCJA POSTACI: NETFLIX STYLE -->
+    @if (ViewBag.UlubionePostacie != null && ((Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie).Count > 0)
+    {
+        <div class="row mt-5">
+            <div class="col-12">
+                <h4 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">Ulubione Postacie</h4>
+
+                @foreach (var grupa in (Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie)
+                {
+                    <h5 class="text-light mb-3 mt-4 ps-2 border-start border-danger border-3">@grupa.Key</h5>
+
+                    <div class="netflix-row mb-2">
+                        @foreach (var postac in grupa.Value)
+                        {
+                            <a asp-controller="Postac" asp-action="Details" asp-route-id="@postac.Id" class="netflix-card bg-dark border border-secondary shadow">
+                                @if (!string.IsNullOrEmpty(postac.SciezkaZdjecia))
+                                {
+                                    <img src="@postac.SciezkaZdjecia" alt="@postac.ImieINazwisko" />
+                                }
+                                else
+                                {
+                                    <div class="bg-secondary w-100 h-100 d-flex justify-content-center align-items-center text-muted">
+                                        Brak foto
+                                    </div>
+                                }
+                                <div class="netflix-card-title">@postac.ImieINazwisko</div>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
