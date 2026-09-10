@@ -231,6 +231,60 @@ namespace Inzynierka.DataSeed
                     await context.Database.ExecuteSqlRawAsync($"SELECT setval('\"Oceny_Id_seq\"', {maxOcenaId});");
                 }
             }
+            // 7. AKTUALIZACJA SAMYCH OKŁADEK (Bez usuwania bazy)
+            var gryWBazie = await context.ZasobyCyfrowe.ToListAsync();
+
+            if (gryWBazie.Any())
+            {
+                var noweOkladki = new Dictionary<string, string>
+                {
+                    { "Wiedźmin 3: Dziki Gon", "https://steamcdn-a.akamaihd.net/steam/apps/292030/library_600x900.jpg" },
+                    { "Football Manager 2026", "https://steamcdn-a.akamaihd.net/steam/apps/2252570/library_600x900.jpg" },
+                    { "World of Warcraft", "https://images.igdb.com/igdb/image/upload/t_cover_big/co1x77.png" },
+                    { "Palworld", "https://steamcdn-a.akamaihd.net/steam/apps/1623730/library_600x900.jpg" },
+                    { "Soukoku no Arterial", "https://placehold.co/400x600/1c1c1c/3d85c6?font=montserrat&text=Soukoku+no+Arterial" },
+                    { "Cyberpunk 2077", "https://steamcdn-a.akamaihd.net/steam/apps/1091500/library_600x900.jpg" },
+                    { "Elden Ring", "https://steamcdn-a.akamaihd.net/steam/apps/1245620/library_600x900.jpg" },
+                    { "Counter-Strike 2", "https://steamcdn-a.akamaihd.net/steam/apps/730/library_600x900.jpg" },
+                    { "League of Legends", "https://images.igdb.com/igdb/image/upload/t_cover_big/co49wj.png" },
+                    { "Minecraft", "https://images.igdb.com/igdb/image/upload/t_cover_big/co49x5.png" },
+                    { "Stardew Valley", "https://steamcdn-a.akamaihd.net/steam/apps/413150/library_600x900.jpg" },
+                    { "Hollow Knight", "https://steamcdn-a.akamaihd.net/steam/apps/367520/library_600x900.jpg" },
+                    { "Hades", "https://steamcdn-a.akamaihd.net/steam/apps/1145360/library_600x900.jpg" },
+                    { "Grand Theft Auto V", "https://steamcdn-a.akamaihd.net/steam/apps/271590/library_600x900.jpg" },
+                    { "Red Dead Redemption 2", "https://steamcdn-a.akamaihd.net/steam/apps/1174180/library_600x900.jpg" },
+                    { "Baldur's Gate 3", "https://steamcdn-a.akamaihd.net/steam/apps/1086940/library_600x900.jpg" },
+                    { "The Legend of Zelda: Breath of the Wild", "https://images.igdb.com/igdb/image/upload/t_cover_big/co3p2d.png" },
+                    { "Valorant", "https://images.igdb.com/igdb/image/upload/t_cover_big/co2mvt.png" },
+                    { "Celeste", "https://steamcdn-a.akamaihd.net/steam/apps/504230/library_600x900.jpg" },
+                    { "Terraria", "https://steamcdn-a.akamaihd.net/steam/apps/105600/library_600x900.jpg" },
+                    { "Wiedźmin 3: Krew i Wino", "https://steamcdn-a.akamaihd.net/steam/apps/378648/library_600x900.jpg" },
+                    { "World of Warcraft: The War Within", "https://images.igdb.com/igdb/image/upload/t_cover_big/co88h1.png" },
+                    { "Cyberpunk 2077: Phantom Liberty", "https://steamcdn-a.akamaihd.net/steam/apps/2138330/library_600x900.jpg" }
+                };
+
+                bool zaktualizowano = false;
+
+                foreach (var gra in gryWBazie)
+                {
+                    // Jeśli tytuł z bazy znajduje się w naszym słowniku nowych okładek
+                    if (noweOkladki.TryGetValue(gra.Tytul, out string nowyLink))
+                    {
+                        // Zmieniamy okładkę tylko, jeśli jest pusta lub inna niż ta ze słownika
+                        if (gra.SciezkaOkladki != nowyLink)
+                        {
+                            gra.SciezkaOkladki = nowyLink;
+                            zaktualizowano = true;
+                        }
+                    }
+                }
+
+                // Zapisujemy wszystkie zmiany na raz
+                if (zaktualizowano)
+                {
+                    await context.SaveChangesAsync();
+                }
+            }
         }
     }
 }
