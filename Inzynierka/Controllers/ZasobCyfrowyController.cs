@@ -52,7 +52,7 @@ namespace Inzynierka.Controllers
 
             var zasobCyfrowy = await _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
-                .Include(z => z.ZasobNadrzedny)
+                .Include(z => z.ZasobNadrzedny) // To pobiera Prequel / Bazę
                 .Include(z => z.GatunkiZasobu).ThenInclude(gz => gz.Gatunek)
                 .Include(z => z.CechyZasobu).ThenInclude(cz => cz.CechaKategorii)
                 .Include(z => z.PostaciZasobu.Where(pz => pz.Postac.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
@@ -60,6 +60,11 @@ namespace Inzynierka.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (zasobCyfrowy == null) return NotFound();
+
+            // NOWOŚĆ: Pobieramy wszystkie zasoby podrzędne (Sequele, Dodatki, Adaptacje)
+            ViewBag.ZasobyPodrzedne = await _context.ZasobyCyfrowe
+                .Where(z => z.ZasobNadrzednyId == id && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
+                .ToListAsync();
 
             var srednia = await _context.Oceny
                 .Where(o => o.ZasobCyfrowyId == id && o.Wartosc > 0)

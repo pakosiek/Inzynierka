@@ -213,21 +213,70 @@
                 <p class="text-muted small mb-5">Brak przypisanych zatwierdzonych postaci.</p>
             }
 
-            <!-- Powiązane wpisy -->
-            @if (Model.ZasobNadrzedny != null)
+            <!-- Powiązane zasoby (Relacje dwukierunkowe w stylu MAL) -->
+            @if (Model.ZasobNadrzedny != null || (ViewBag.ZasobyPodrzedne != null && ((IEnumerable<Inzynierka.Models.ZasobCyfrowy>)ViewBag.ZasobyPodrzedne).Any()))
             {
-                <h5 class="border-bottom border-secondary pb-1 text-light mt-5">Powiązane zasoby</h5>
-                <div class="card bg-dark border-secondary mt-3 col-md-6">
-                    <div class="card-body p-2 d-flex align-items-center">
-                        <div class="bg-secondary me-3" style="width: 40px; height: 60px;"></div>
-                        <div>
-                            <div class="small text-muted">Zasób nadrzędny (Prequel/Baza)</div>
-                            <a asp-action="Details" asp-route-id="@Model.ZasobNadrzedny.Id" class="text-primary text-decoration-none fw-bold">
-                                @Model.ZasobNadrzedny.Tytul
-                            </a>
+                <h5 class="border-bottom border-secondary pb-1 text-light mt-5 mb-3">Powiązane zasoby</h5>
+                <div class="row row-cols-1 row-cols-md-2 g-3 mb-5">
+
+                    <!-- 1. ZASÓB NADRZĘDNY (Prequel / Baza) -->
+                    @if (Model.ZasobNadrzedny != null)
+                    {
+                        <div class="col">
+                            <div class="d-flex bg-dark border border-secondary p-2 rounded h-100 transition-hover">
+                                <a asp-action="Details" asp-route-id="@Model.ZasobNadrzedny.Id" class="flex-shrink-0">
+                                    <img src="@(string.IsNullOrEmpty(Model.ZasobNadrzedny.SciezkaOkladki) ? "/images/default_cover.png" : Model.ZasobNadrzedny.SciezkaOkladki)"
+                                         alt="@Model.ZasobNadrzedny.Tytul"
+                                         style="width: 55px; height: 80px; object-fit: cover; border-radius: 4px;" class="me-3 border border-secondary" />
+                                </a>
+                                <div class="d-flex flex-column justify-content-center">
+                                    <small class="text-muted d-block mb-1" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                        Prequel / Baza
+                                    </small>
+                                    <a asp-action="Details" asp-route-id="@Model.ZasobNadrzedny.Id" class="text-decoration-none fw-bold text-primary" style="font-size: 0.95rem; line-height: 1.2;">
+                                        @Model.ZasobNadrzedny.Tytul
+                                    </a>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    }
+
+                    <!-- 2. ZASOBY PODRZĘDNE (Sequele / Dodatki / Adaptacje) -->
+                    @if (ViewBag.ZasobyPodrzedne != null)
+                    {
+                        foreach (var pod in (IEnumerable<Inzynierka.Models.ZasobCyfrowy>)ViewBag.ZasobyPodrzedne)
+                        {
+                            <div class="col">
+                                <div class="d-flex bg-dark border border-secondary p-2 rounded h-100 transition-hover">
+                                    <a asp-action="Details" asp-route-id="@pod.Id" class="flex-shrink-0">
+                                        <img src="@(string.IsNullOrEmpty(pod.SciezkaOkladki) ? "/images/default_cover.png" : pod.SciezkaOkladki)"
+                                             alt="@pod.Tytul"
+                                             style="width: 55px; height: 80px; object-fit: cover; border-radius: 4px;" class="me-3 border border-secondary" />
+                                    </a>
+                                    <div class="d-flex flex-column justify-content-center">
+                                        <small class="text-muted d-block mb-1" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                            Sequel / Dodatek
+                                        </small>
+                                        <a asp-action="Details" asp-route-id="@pod.Id" class="text-decoration-none fw-bold text-primary" style="font-size: 0.95rem; line-height: 1.2;">
+                                            @pod.Tytul
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
                 </div>
+
+                <!-- Styl dla płynnego podświetlania relacji po najechaniu myszką -->
+                <style>
+                                .transition-hover {
+                                    transition: background-color 0.2s ease-in-out;
+                                }
+
+                                    .transition-hover:hover {
+                                        background-color: #2a2a2a !important;
+                                    }
+                </style>
             }
 
         </div>
