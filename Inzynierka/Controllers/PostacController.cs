@@ -672,12 +672,59 @@ public class PostacController : Controller
             .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
-            .Where(p => p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
+            // POPRAWKA: Dodano warunek sprawdzający czy postać jest zatwierdzona
+            .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                        p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .OrderByDescending(p => p.UlubionePostacie.Count)
-            .Take(100) // <--- ZMIANA: Pobieramy tylko Top 100
+            .Take(100)
             .ToListAsync();
 
         return View(postacie);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> SearchCharacterSuggestions(string term, string kategoria = "GRA")
+    {
+        if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
+        {
+            return Json(new List<object>());
+        }
+
+        var termLower = term.Trim().ToLower();
+        var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        var wszystkiePostacie = await _context.Postacie
+            .Include(p => p.UlubionePostacie)
+            .Include(p => p.PostaciZasobow)
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+                    .ThenInclude(z => z.Kategoria)
+            // POPRAWKA: To samo zabezpieczenie dla wyszukiwarki Ajax
+            .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                        p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
+            .ToListAsync();
+
+        var wynikiZPunktacja = wszystkiePostacie
+            .Select(p => new {
+                Postac = p,
+                PunktyImie = ObliczTrafienie(p.ImieINazwisko?.ToLower() ?? "", termLower, slowaFrazy),
+                PunktyGra = p.PostaciZasobow.Max(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
+            })
+            .Select(x => new {
+                x.Postac,
+                Wynik = Math.Max(x.PunktyImie, x.PunktyGra)
+            })
+            .OrderByDescending(x => x.Wynik)
+            .ThenByDescending(x => x.Postac.UlubionePostacie.Count)
+            .Take(5)
+            .Select(x => new {
+                id = x.Postac.Id,
+                tytul = x.Postac.ImieINazwisko,
+                gra = x.Postac.PostaciZasobow.FirstOrDefault(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())?.ZasobCyfrowy.Tytul,
+                okladka = x.Postac.SciezkaZdjecia ?? "/images/default_cover.png"
+            })
+            .ToList();
+
+        return Json(wynikiZPunktacja);
     }
 
     [HttpGet]
