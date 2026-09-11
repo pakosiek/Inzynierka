@@ -8,10 +8,14 @@
 
     var tabliceKategorii = new[] { "GRA", "ANIME", "FILM", "SERIAL", "MANGA" };
     var wyswietlaneKategorie = new[] { "Gry", "Anime", "Filmy", "Seriale", "Manga" };
+    var odmienioneKategorie = new[] { "Gier", "Anime", "Filmów", "Seriali", "Mang" };
+
+    var statusyNazwy = new Dictionary<int, string> { { 1, "W trakcie" }, { 2, "Ukończone" }, { 3, "Wstrzymane" }, { 4, "Porzucone" }, { 5, "Planowane" } };
+    var statusyKolory = new Dictionary<int, string> { { 1, "#2db039" }, { 2, "#26448f" }, { 3, "#f9d457" }, { 4, "#a12f31" }, { 5, "#c3c3c3" } };
 }
 
 <style>
-    /* MAL-STYLE TABS */
+    /* Nawigacja zakładek */
     .mal-tabs .nav-link {
         color: #9b9b9b;
         border: none;
@@ -31,7 +35,7 @@
             border-bottom: 2px solid #4a74c9;
         }
 
-    /* MAL-STYLE STATS */
+    /* Statystyki */
     .stat-circle {
         display: inline-block;
         width: 12px;
@@ -47,7 +51,15 @@
         font-size: 0.95rem;
     }
 
-    /* NETFLIX-STYLE SCROLLING */
+    .transition-hover {
+        transition: opacity 0.2s;
+    }
+
+        .transition-hover:hover {
+            opacity: 0.8;
+        }
+
+    /* Karuzela postaci */
     .netflix-row {
         display: flex;
         overflow-x: auto;
@@ -103,13 +115,14 @@
 
 <div class="container mt-5">
     <div class="row">
-        <!-- LEWA KOLUMNA: AWATAR -->
+
+        <!-- Awatar i dane użytkownika -->
         <div class="col-md-4 col-lg-3 mb-4">
             <div class="card bg-dark border-secondary text-center p-4 shadow">
                 <div class="mx-auto mb-3 border border-secondary" style="width: 150px; height: 150px; overflow: hidden; border-radius: 50%;">
                     @if (!string.IsNullOrEmpty(Model.SciezkaAwatara))
                     {
-                        <img src="@Model.SciezkaAwatara" alt="Twój Awatar" style="width: 100%; height: 100%; object-fit: cover;" />
+                        <img src="@Model.SciezkaAwatara" alt="Awatar użytkownika" style="width: 100%; height: 100%; object-fit: cover;" />
                     }
                     else
                     {
@@ -135,12 +148,10 @@
             </div>
         </div>
 
-        <!-- PRAWA KOLUMNA: ZAKŁADKI I STATYSTYKI (MAL STYLE) -->
+        <!-- Główny panel statystyk i aktywności -->
         <div class="col-md-8 col-lg-9">
+            <h4 class="text-light fw-bold border-bottom border-secondary pb-2 mb-3">Statystyki i Aktywność</h4>
 
-            <h4 class="text-light fw-bold border-bottom border-secondary pb-2 mb-3">Statystyki</h4>
-
-            <!-- Zakładki kategorialne -->
             <ul class="nav nav-tabs mal-tabs mb-4" id="statsTabs" role="tablist">
                 @for (int i = 0; i < tabliceKategorii.Length; i++)
                 {
@@ -156,7 +167,6 @@
                 }
             </ul>
 
-            <!-- Zawartość statystyk dla poszczególnych zakładek -->
             <div class="tab-content" id="statsTabsContent">
                 @for (int i = 0; i < tabliceKategorii.Length; i++)
                 {
@@ -179,63 +189,112 @@
                     double pPlan = total > 0 ? (countPlan * 100.0 / total) : 0;
 
                     <div class="tab-pane fade @(i == 0 ? "show active" : "")" id="tab-@katNazwa" role="tabpanel">
+                        <div class="row">
 
-                        <div class="d-flex justify-content-between align-items-end mb-2">
-                            <div>
-                                <span class="text-muted d-block" style="font-size: 0.85rem;">Średnia Ocen</span>
-                                <span class="text-light fw-bold fs-4">@(meanScore > 0 ? meanScore.ToString("0.00") : "0.00")</span>
+                            <!-- Lewa kolumna: Wykresy i Liczby -->
+                            <div class="col-lg-7 pe-lg-4">
+                                <div class="d-flex justify-content-between align-items-end mb-2">
+                                    <div>
+                                        <span class="text-muted d-block" style="font-size: 0.85rem;">Średnia Ocen</span>
+                                        <span class="text-light fw-bold fs-4">@(meanScore > 0 ? meanScore.ToString("0.00") : "0.00")</span>
+                                    </div>
+                                    <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="@katNazwa" class="btn btn-outline-light btn-sm">
+                                        Twoja Lista @odmienioneKategorie[i] →
+                                    </a>
+                                </div>
+
+                                <div class="progress mb-4" style="height: 14px; background-color: #2a2a2a; border-radius: 4px;">
+                                    <div class="progress-bar" style="width: @pWatching.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #2db039;"></div>
+                                    <div class="progress-bar" style="width: @pCompleted.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #26448f;"></div>
+                                    <div class="progress-bar" style="width: @pOnHold.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #f9d457;"></div>
+                                    <div class="progress-bar" style="width: @pDropped.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #a12f31;"></div>
+                                    <div class="progress-bar" style="width: @pPlan.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #c3c3c3;"></div>
+                                </div>
+
+                                <div class="row text-light mb-4 mb-lg-0">
+                                    <div class="col-sm-6">
+                                        <div class="stat-row">
+                                            <span><span class="stat-circle" style="background-color: #2db039;"></span> W trakcie</span>
+                                            <span class="fw-bold">@countWatching</span>
+                                        </div>
+                                        <div class="stat-row">
+                                            <span><span class="stat-circle" style="background-color: #26448f;"></span> Ukończone</span>
+                                            <span class="fw-bold">@countCompleted</span>
+                                        </div>
+                                        <div class="stat-row">
+                                            <span><span class="stat-circle" style="background-color: #f9d457;"></span> Wstrzymane</span>
+                                            <span class="fw-bold">@countOnHold</span>
+                                        </div>
+                                        <div class="stat-row">
+                                            <span><span class="stat-circle" style="background-color: #a12f31;"></span> Porzucone</span>
+                                            <span class="fw-bold">@countDropped</span>
+                                        </div>
+                                        <div class="stat-row">
+                                            <span><span class="stat-circle" style="background-color: #c3c3c3;"></span> Planowane</span>
+                                            <span class="fw-bold">@countPlan</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6 ps-sm-4 mt-3 mt-sm-0" style="border-left: 1px solid #444;">
+                                        <div class="stat-row">
+                                            <span class="text-muted">Całkowita liczba pozycji</span>
+                                            <span class="fw-bold">@total</span>
+                                        </div>
+                                        <div class="stat-row">
+                                            <span class="text-muted">Pozycje ocenione</span>
+                                            <span class="fw-bold">@ocenyDlaKategorii.Count(o => o.Wartosc > 0)</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <!-- Przycisk przejścia do listy gier/anime dla wybranej kategorii -->
-                            <a asp-controller="Profil" asp-action="Lista" asp-route-kategoria="@katNazwa" class="btn btn-outline-light btn-sm">
-                                Twoja Lista @wyswietlaneKategorie[i] →
-                            </a>
-                        </div>
 
-                        <!-- Pasek proporcji -->
-                        <div class="progress mb-4" style="height: 14px; background-color: #2a2a2a; border-radius: 4px;">
-                            <div class="progress-bar" style="width: @pWatching.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #2db039;"></div>
-                            <div class="progress-bar" style="width: @pCompleted.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #26448f;"></div>
-                            <div class="progress-bar" style="width: @pOnHold.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #f9d457;"></div>
-                            <div class="progress-bar" style="width: @pDropped.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #a12f31;"></div>
-                            <div class="progress-bar" style="width: @pPlan.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; background-color: #c3c3c3;"></div>
-                        </div>
+                            <!-- Prawa kolumna: Ostatnie aktualizacje (Styl MyAnimeList) -->
+                            <div class="col-lg-5 mt-3 mt-lg-0 border-start border-secondary ps-lg-4">
+                                <div class="d-flex justify-content-between align-items-end border-bottom border-secondary pb-1 mb-3">
+                                    <span class="text-light fw-bold" style="font-size: 0.9rem;">Ostatnie modyfikacje</span>
+                                </div>
 
-                        <!-- Tabela analityczna -->
-                        <div class="row text-light">
-                            <div class="col-sm-6">
-                                <div class="stat-row">
-                                    <span><span class="stat-circle" style="background-color: #2db039;"></span> W trakcie</span>
-                                    <span class="fw-bold">@countWatching</span>
-                                </div>
-                                <div class="stat-row">
-                                    <span><span class="stat-circle" style="background-color: #26448f;"></span> Ukończone</span>
-                                    <span class="fw-bold">@countCompleted</span>
-                                </div>
-                                <div class="stat-row">
-                                    <span><span class="stat-circle" style="background-color: #f9d457;"></span> Wstrzymane</span>
-                                    <span class="fw-bold">@countOnHold</span>
-                                </div>
-                                <div class="stat-row">
-                                    <span><span class="stat-circle" style="background-color: #a12f31;"></span> Porzucone</span>
-                                    <span class="fw-bold">@countDropped</span>
-                                </div>
-                                <div class="stat-row">
-                                    <span><span class="stat-circle" style="background-color: #c3c3c3;"></span> Planowane</span>
-                                    <span class="fw-bold">@countPlan</span>
-                                </div>
+                                @{
+                                    var ostatnieAktualizacje = ocenyDlaKategorii.OrderByDescending(o => o.DataWystawienia).Take(3).ToList();
+                                }
+
+                                @if (ostatnieAktualizacje.Any())
+                                {
+                                    foreach (var ocena in ostatnieAktualizacje)
+                                    {
+                                        string kolorStatusu = statusyKolory.ContainsKey(ocena.Status) ? statusyKolory[ocena.Status] : "#777";
+                                        string nazwaStatusu = statusyNazwy.ContainsKey(ocena.Status) ? statusyNazwy[ocena.Status] : "Brak";
+
+                                        <div class="d-flex mb-3 align-items-start">
+                                            <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@ocena.ZasobCyfrowyId" class="flex-shrink-0">
+                                                <img src="@(string.IsNullOrEmpty(ocena.ZasobCyfrowy.SciezkaOkladki) ? "/images/default_cover.png" : ocena.ZasobCyfrowy.SciezkaOkladki)"
+                                                     alt="Okładka" style="width: 45px; height: 65px; object-fit: cover;" class="rounded border border-secondary me-3 transition-hover" />
+                                            </a>
+                                            <div class="flex-grow-1 overflow-hidden" style="font-size: 0.85rem;">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@ocena.ZasobCyfrowyId"
+                                                       class="text-light text-decoration-none text-truncate fw-bold d-block" style="max-width: 65%;" title="@ocena.ZasobCyfrowy.Tytul">
+                                                        @ocena.ZasobCyfrowy.Tytul
+                                                    </a>
+                                                    <span class="text-muted text-nowrap" style="font-size: 0.70rem;">@ocena.DataWystawienia.ToString("d MMM, HH:mm")</span>
+                                                </div>
+                                                <div class="progress mb-1" style="height: 4px; background-color: #2a2a2a;">
+                                                    <div class="progress-bar" style="width: 100%; background-color: @kolorStatusu;"></div>
+                                                </div>
+                                                <div class="text-muted d-flex justify-content-between" style="font-size: 0.75rem;">
+                                                    <span>@nazwaStatusu</span>
+                                                    <span>Ocena: <strong class="text-light">@(ocena.Wartosc > 0 ? ocena.Wartosc.ToString() : "-")</strong></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Brak ostatniej aktywności.</span>
+                                }
                             </div>
-                            <div class="col-sm-6 ps-sm-4 mt-3 mt-sm-0" style="border-left: 1px solid #444;">
-                                <div class="stat-row">
-                                    <span class="text-muted">Całkowita liczba pozycji</span>
-                                    <span class="fw-bold">@total</span>
-                                </div>
-                                <div class="stat-row">
-                                    <span class="text-muted">Pozycje ocenione</span>
-                                    <span class="fw-bold">@ocenyDlaKategorii.Count(o => o.Wartosc > 0)</span>
-                                </div>
-                            </div>
-                        </div>
 
+                        </div>
                     </div>
                 }
             </div>
@@ -243,7 +302,7 @@
         </div>
     </div>
 
-    <!-- SEKCJA POSTACI: NETFLIX STYLE -->
+    <!-- Ulubione postacie użytkownika -->
     @if (ViewBag.UlubionePostacie != null && ((Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie).Count > 0)
     {
         <div class="row mt-5">
