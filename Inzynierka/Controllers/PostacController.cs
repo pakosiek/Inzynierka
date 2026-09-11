@@ -727,50 +727,7 @@ public class PostacController : Controller
         return Json(wynikiZPunktacja);
     }
 
-    [HttpGet]
-    public async Task<IActionResult> SearchCharacterSuggestions(string term, string kategoria = "GRA")
-    {
-        if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
-        {
-            return Json(new List<object>());
-        }
 
-        var termLower = term.Trim().ToLower();
-        var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-        // DODANO: Include(p => p.UlubionePostacie) żeby móc sortować po popularności w razie remisu punktów
-        var wszystkiePostacie = await _context.Postacie
-            .Include(p => p.UlubionePostacie)
-            .Include(p => p.PostaciZasobow)
-                .ThenInclude(pz => pz.ZasobCyfrowy)
-                    .ThenInclude(z => z.Kategoria)
-            .Where(p => p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
-            .ToListAsync();
-
-        var wynikiZPunktacja = wszystkiePostacie
-            .Select(p => new {
-                Postac = p,
-                PunktyImie = ObliczTrafienie(p.ImieINazwisko?.ToLower() ?? "", termLower, slowaFrazy),
-                PunktyGra = p.PostaciZasobow.Max(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
-            })
-            .Select(x => new {
-                x.Postac,
-                Wynik = Math.Max(x.PunktyImie, x.PunktyGra)
-            })
-            // ZMIANA: Usunięto .Where(x => x.Wynik > 0), żeby ZAWSZE coś wyświetlić
-            .OrderByDescending(x => x.Wynik) // Najpierw sortujemy po wyniku dopasowania...
-            .ThenByDescending(x => x.Postac.UlubionePostacie.Count) // ...a jeśli nikt nie pasuje idealnie, pokazujemy najpopularniejszych!
-            .Take(5)
-            .Select(x => new {
-                id = x.Postac.Id,
-                tytul = x.Postac.ImieINazwisko,
-                gra = x.Postac.PostaciZasobow.FirstOrDefault(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())?.ZasobCyfrowy.Tytul,
-                okladka = x.Postac.SciezkaZdjecia ?? "/images/default_cover.png"
-            })
-            .ToList();
-
-        return Json(wynikiZPunktacja);
-    }
     private int ObliczTrafienie(string tekst, string pelnaFraza, string[] slowaFrazy)
     {
         if (string.IsNullOrWhiteSpace(tekst)) return 0;
