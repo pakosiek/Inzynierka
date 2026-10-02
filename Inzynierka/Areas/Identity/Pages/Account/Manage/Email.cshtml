@@ -1,0 +1,38 @@
+﻿@page
+@model EmailModel
+@{
+    ViewData["Title"] = "Zarządzaj adresem e-mail";
+    ViewData["ActivePage"] = "Email";
+}
+
+<h3 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">@ViewData["Title"]</h3>
+<partial name="_StatusMessage" for="StatusMessage" />
+<div class="row">
+    <div class="col-md-8">
+        <form id="email-form" method="post">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            @if (Model.IsEmailConfirmed)
+            {
+                <div class="form-floating mb-3 input-group">
+                    <input asp-for="Email" class="form-control bg-dark text-muted border-secondary" disabled />
+                    <div class="input-group-text text-success bg-dark border-secondary fw-bold">✓</div>
+                    <label asp-for="Email" class="text-muted" style="z-index: 4;">Obecny e-mail</label>
+                </div>
+            }
+            else
+            {
+                <div class="form-floating mb-3">
+                    <input asp-for="Email" class="form-control bg-dark text-muted border-secondary" disabled />
+                    <label asp-for="Email" class="text-muted">Obecny e-mail</label>
+                    <button id="email-verification" type="submit" asp-page-handler="SendVerificationEmail" class="btn btn-link text-info p-0 mt-2">Wyślij e-mail weryfikacyjny</button>
+                </div>
+            }
+            <div class="form-floating mb-4">
+                <input asp-for="Input.NewEmail" class="form-control bg-dark text-light border-secondary" autocomplete="email" />
+                <label asp-for="Input.NewEmail" class="text-muted">Nowy e-mail</label>
+                <span asp-validation-for="Input.NewEmail" class="text-danger"></span>
+            </div>
+            <button id="change-email-button" type="submit" asp-page-handler="ChangeEmail" class="btn btn-primary w-100 fw-bold">Zmień adres e-mail</button>
+        </form>
+    </div>
+</div>
