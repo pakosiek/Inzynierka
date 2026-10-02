@@ -97,7 +97,6 @@
 
                         <!-- Dropdown Statusu -->
                         <select id="status-dropdown" class="form-select form-select-sm bg-primary text-white border-primary fw-bold shadow-none" style="width: 150px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
-                            <option value="0" selected="@(ViewBag.StatusUzytkownika == 0 ? "selected" : null)">+ Dodaj do listy</option>
                             <option value="1" selected="@(ViewBag.StatusUzytkownika == 1 ? "selected" : null)">W trakcie</option>
                             <option value="2" selected="@(ViewBag.StatusUzytkownika == 2 ? "selected" : null)">Ukończone</option>
                             <option value="3" selected="@(ViewBag.StatusUzytkownika == 3 ? "selected" : null)">Wstrzymane</option>

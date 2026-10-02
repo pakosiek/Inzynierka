@@ -2,7 +2,10 @@
 
 namespace Inzynierka.Models
 {
-    public class ApplicationUser : IdentityUser // Klasa po to żeby wyświetlać swój login a nie email
+    // Reprezentuje użytkownika aplikacji.
+    // Rozszerza domyślną klasę IdentityUser (przechowującą m.in. adres e-mail i hash hasła) 
+    // o niestandardowe dane profilowe: pseudonim oraz opcjonalną ścieżkę do awatara.
+    public class ApplicationUser : IdentityUser
     {
         public string Pseudonim { get; set; }
         public string? SciezkaAwatara { get; set; }

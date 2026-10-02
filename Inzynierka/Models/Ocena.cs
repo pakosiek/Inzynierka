@@ -6,19 +6,22 @@ namespace Inzynierka.Models
     {
         public int Id { get; set; }
 
-        [Range(1, 10)] // Oceny od 1 do 10 
+        // Wymuszenie skali ocen
+        [Range(1, 10)]
         public int Wartosc { get; set; }
         public DateTime DataWystawienia { get; set; }
+        // Identyfikator statusu postępu użytkownika (1 = W trakcie, 2 = Ukończone, 3 = Wstrzymane, 4 = Porzucone 5 = Wstrzymane).
         public int Status { get; set; }
 
-        // Klucze obce
+        // Relacja z ocenianym zasobem cyfrowym
         public int ZasobCyfrowyId { get; set; }
         public ZasobCyfrowy ZasobCyfrowy { get; set; }
 
+        // Relacja z autorem oceny
         public string UzytkownikId { get; set; }
         public ApplicationUser Uzytkownik { get; set; }
 
-        // powiązanie z komentarzem
+        // Opcjonalne powiązanie oceny z recenzją tekstową
         public int? KomentarzId { get; set; }
         public Komentarz Komentarz { get; set; }
     }
