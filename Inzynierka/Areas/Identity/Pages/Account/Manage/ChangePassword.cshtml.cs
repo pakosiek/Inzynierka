@@ -25,28 +25,28 @@ namespace Inzynierka.Areas.Identity.Pages.Account.Manage
         }
 
         [BindProperty]
-        public InputModel Input { get; set; }
+        public InputModel Input { get; set; } = null!;
 
         [TempData]
-        public string StatusMessage { get; set; }
+        public string StatusMessage { get; set; } = null!;
 
         public class InputModel
         {
             [Required(ErrorMessage = "Podanie starego hasła jest wymagane.")]
             [DataType(DataType.Password)]
             [Display(Name = "Stare hasło")]
-            public string OldPassword { get; set; }
+            public string OldPassword { get; set; } = null!;
 
             [Required(ErrorMessage = "Podanie nowego hasła jest wymagane.")]
             [StringLength(100, ErrorMessage = "{0} musi mieć od {2} do {1} znaków długości.", MinimumLength = 6)]
             [DataType(DataType.Password)]
             [Display(Name = "Nowe hasło")]
-            public string NewPassword { get; set; }
+            public string NewPassword { get; set; } = null!;
 
             [DataType(DataType.Password)]
             [Display(Name = "Potwierdź nowe hasło")]
             [Compare("NewPassword", ErrorMessage = "Nowe hasło i jego potwierdzenie nie są ze sobą zgodne.")]
-            public string ConfirmPassword { get; set; }
+            public string ConfirmPassword { get; set; } = null!;
         }
 
         public async Task<IActionResult> OnGetAsync()

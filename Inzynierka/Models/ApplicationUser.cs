@@ -7,7 +7,7 @@ namespace Inzynierka.Models
     // o niestandardowe dane profilowe: pseudonim oraz opcjonalną ścieżkę do awatara.
     public class ApplicationUser : IdentityUser
     {
-        public string Pseudonim { get; set; }
+        public string Pseudonim { get; set; } = null!;
         public string? SciezkaAwatara { get; set; }
     }
 }

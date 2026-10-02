@@ -1,5 +1,4 @@
-﻿using System;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace Inzynierka.Models
 {
@@ -7,29 +6,29 @@ namespace Inzynierka.Models
     {
         public int Id { get; set; }
 
-        // Relacja do oryginalnego zasobu (tego, który aktualizujemy)
+        // Referencja do oryginalnego zasobu poddawanego edycji
         public int ZasobCyfrowyId { get; set; }
         public ZasobCyfrowy ZasobCyfrowy { get; set; }
 
-        // Relacja do użytkownika, który zaproponował zmianę
+        // Autor proponowanych zmian
         public string UzytkownikId { get; set; }
         public ApplicationUser Uzytkownik { get; set; }
 
-        // Pola z propozycjami (puste, jeśli użytkownik edytuje tylko inną sekcję)
+        // Bufor zmian - wartości null oznaczają, że dane pole nie było modyfikowane przez użytkownika
         [Display(Name = "Proponowany opis")]
         public string? ProponowanyOpis { get; set; }
 
-        // Przechowujemy zaznaczone przez użytkownika postaci jako tekst (np. "3,7,12")
+        // Zdenormalizowane listy identyfikatorów przechowywane jako tekst (np. "3,7,12")
         [Display(Name = "Proponowane postaci (ID)")]
         public string? ProponowanePostacieIds { get; set; }
+        // Zserializowana struktura nowych cech
         public string? ProponowaneCechyJson { get; set; }
-
         public string? ProponowanyTytul { get; set; }
         public string? ProponowaneTytulyAlternatywne { get; set; }
         public string? ProponowanaSciezkaOkladki { get; set; }
-        public string? ProponowaneGatunkiIds { get; set; } // Ułatwienie: zapisywane po przecinku, np. "1,3,5"
+        public string? ProponowaneGatunkiIds { get; set; }
 
-        // Status edycji (domyślnie leci do weryfikacji)
+        // // Status weryfikacji zgłoszenia
         public StatusZasobu Status { get; set; } = StatusZasobu.Oczekujacy;
 
         [Display(Name = "Powód odrzucenia")]

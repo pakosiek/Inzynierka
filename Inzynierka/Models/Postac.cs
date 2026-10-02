@@ -7,7 +7,7 @@ namespace Inzynierka.Models
         [Key]
         public int Id { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Imię i/lub nazwisko postaci jest wymagane.")]
         [Display(Name = "Imię i Nazwisko")]
         public string ImieINazwisko { get; set; }
 
@@ -16,12 +16,13 @@ namespace Inzynierka.Models
         [Display(Name = "Zdjęcie postaci")]
         public string? SciezkaZdjecia { get; set; }
 
+        // Status weryfikacji postaci w systemie
         public StatusZasobu Status { get; set; } = StatusZasobu.Oczekujacy;
 
-        // Relacja do tabeli łączącej z zasobami
+        // Relacja wiele-do-wielu: przypisania postaci do konkretnych zasobów
         public virtual ICollection<PostacZasobu> PostaciZasobow { get; set; } = new List<PostacZasobu>();
 
-        // DODAJ TĘ LINIJKĘ: Relacja do polubień użytkowników
+        // Relacja jeden-do-wielu: polubienia postaci przez użytkowników
         public virtual ICollection<UlubionaPostac> UlubionePostacie { get; set; } = new List<UlubionaPostac>();
     }
 }

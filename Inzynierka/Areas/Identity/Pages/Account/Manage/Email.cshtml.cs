@@ -22,28 +22,28 @@ namespace Inzynierka.Areas.Identity.Pages.Account.Manage
             _emailSender = emailSender;
         }
 
-        public string Email { get; set; }
+        public string Email { get; set; } = null!;
         public bool IsEmailConfirmed { get; set; }
 
         [TempData]
-        public string StatusMessage { get; set; }
+        public string StatusMessage { get; set; } = null!;
 
         [BindProperty]
-        public InputModel Input { get; set; }
+        public InputModel Input { get; set; } = null!;
 
         public class InputModel
         {
             [Required(ErrorMessage = "Pole nowy e-mail jest wymagane.")]
             [EmailAddress(ErrorMessage = "Nieprawidłowy adres e-mail.")]
             [Display(Name = "Nowy adres e-mail")]
-            public string NewEmail { get; set; }
+            public string NewEmail { get; set; } = null!;
         }
 
         private async Task LoadAsync(ApplicationUser user)
         {
             var email = await _userManager.GetEmailAsync(user);
-            Email = email;
-            Input = new InputModel { NewEmail = email };
+            Email = email!;
+            Input = new InputModel { NewEmail = email! };
             IsEmailConfirmed = await _userManager.IsEmailConfirmedAsync(user);
         }
 
@@ -80,7 +80,7 @@ namespace Inzynierka.Areas.Identity.Pages.Account.Manage
                     protocol: Request.Scheme);
 
                 await _emailSender.SendEmailAsync(Input.NewEmail, "Potwierdź swój e-mail",
-                    $"Proszę potwierdzić zmianę e-mail klikając <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>tutaj</a>.");
+                    $"Proszę potwierdzić zmianę e-mail klikając <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>tutaj</a>.");
 
                 StatusMessage = "Link weryfikacyjny wysłany. Sprawdź nową skrzynkę odbiorczą.";
                 return RedirectToPage();
@@ -111,8 +111,8 @@ namespace Inzynierka.Areas.Identity.Pages.Account.Manage
                 values: new { area = "Identity", userId = userId, code = code },
                 protocol: Request.Scheme);
 
-            await _emailSender.SendEmailAsync(email, "Potwierdź swój e-mail",
-                $"Proszę potwierdzić e-mail klikając <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>tutaj</a>.");
+            await _emailSender.SendEmailAsync(email!, "Potwierdź swój e-mail",
+                $"Proszę potwierdzić e-mail klikając <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>tutaj</a>.");
 
             StatusMessage = "Wysłano e-mail weryfikacyjny. Sprawdź skrzynkę.";
             return RedirectToPage();

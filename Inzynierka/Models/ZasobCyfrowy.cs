@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Identity;
 
 namespace Inzynierka.Models
 {
@@ -17,9 +16,9 @@ namespace Inzynierka.Models
         public int Id { get; set; }
 
         [Required(ErrorMessage = "Tytuł jest wymagany.")]
-        public string Tytul { get; set; }
+        public string Tytul { get; set; } = null!;
         public string? TytulyAlternatywne { get; set; }
-        public string Opis { get; set; }
+        public string? Opis { get; set; }
 
         [Display(Name = "Okładka")]
         public string? SciezkaOkladki { get; set; }
@@ -29,16 +28,16 @@ namespace Inzynierka.Models
 
         // Klucze obce
         public int KategoriaId { get; set; }
-        public Kategoria Kategoria { get; set; }
+        public Kategoria Kategoria { get; set; } = null!;
 
         // Identyfikator użytkownika, który pierwotnie utworzył ten zasób w systemie.
-        public string UzytkownikId { get; set; }
-        public ApplicationUser Uzytkownik { get; set; }
+        public string UzytkownikId { get; set; } = null!;
+        public ApplicationUser Uzytkownik { get; set; } = null!;
 
         // Opcjonalny identyfikator zasobu nadrzędnego.
         // Umożliwia budowanie hierarchii, np. przypisanie dodatku DLC bezpośrednio do gry bazowej.
         public int? ZasobNadrzednyId { get; set; }
-        public ZasobCyfrowy ZasobNadrzedny { get; set; }
+        public ZasobCyfrowy? ZasobNadrzedny { get; set; }
 
         // Kolekcje powiązanych danych.
         public ICollection<Ocena> Oceny { get; set; } = new List<Ocena>();

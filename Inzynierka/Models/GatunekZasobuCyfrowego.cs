@@ -1,5 +1,6 @@
 ﻿namespace Inzynierka.Models
 {
+    // Tabela asocjacyjna realizująca relację wiele-do-wielu między zasobem a gatunkiem
     public class GatunekZasobuCyfrowego
     {
         public int Id { get; set; }

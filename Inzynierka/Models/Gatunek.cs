@@ -1,14 +1,14 @@
 ﻿namespace Inzynierka.Models
 {
-        public class Gatunek
-        {
-            public int Id { get; set; }
-            public string Nazwa { get; set; }
+    // Słownik z podziałem tematycznym (np. RPG, Akcja) w obrębie danej kategorii
+    public class Gatunek
+    {
+        public int Id { get; set; }
+        public string Nazwa { get; set; }
 
-            // Klucze Obce
-            public int KategoriaId { get; set; }
-            public Kategoria Kategoria { get; set; }
+        public int KategoriaId { get; set; }
+        public Kategoria Kategoria { get; set; }
 
-            public ICollection<GatunekZasobuCyfrowego> GatunkiZasobow { get; set; } = new List<GatunekZasobuCyfrowego>();
-        }
+        public ICollection<GatunekZasobuCyfrowego> GatunkiZasobow { get; set; } = new List<GatunekZasobuCyfrowego>();
+    }
 }

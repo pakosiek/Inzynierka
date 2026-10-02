@@ -1,5 +1,6 @@
 ﻿namespace Inzynierka.Models
 {
+    // Słownik kategoryzujący cały katalog na główne gałęzie (np. Gry, Seriale)
     public class Kategoria
     {
         public int KategoriaId { get; set; }

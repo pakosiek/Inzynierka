@@ -8,8 +8,9 @@
         public int PostacId { get; set; }
         public virtual Postac Postac { get; set; }
 
-        // Przechowujemy informację o roli, np. "Main", "Supporting", "Guest"
+        // Rola postaci w danym zasobie (np. główna, poboczna, gościnna)
         public string Rola { get; set; }
-        public Inzynierka.Models.StatusZasobu StatusPrzypisania { get; set; } = Inzynierka.Models.StatusZasobu.Oczekujacy;
+        // Status przypisania. Domyślnie oczekujący na zaakceptowanie przez administratora systemu.
+        public StatusZasobu StatusPrzypisania { get; set; } = StatusZasobu.Oczekujacy;
     }
 }
