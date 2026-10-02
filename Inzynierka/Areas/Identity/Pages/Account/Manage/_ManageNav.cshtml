@@ -1,15 +1,14 @@
-﻿@inject SignInManager<ApplicationUser> SignInManager
-@{
-    var hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+﻿@{
+    var activePage = ViewContext.RouteData.Values["page"]?.ToString();
 }
-<ul class="nav nav-pills flex-column mal-tabs">
-    <li class="nav-item"><a class="nav-link @ManageNavPages.IndexNavClass(ViewContext)" id="profile" asp-page="./Index">Profil</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.EmailNavClass(ViewContext)" id="email" asp-page="./Email">E-mail</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.ChangePasswordNavClass(ViewContext)" id="change-password" asp-page="./ChangePassword">Hasło</a></li>
-    @if (hasExternalLogins)
-    {
-        <li class="nav-item"><a class="nav-link @ManageNavPages.ExternalLoginsNavClass(ViewContext)" id="external-login" asp-page="./ExternalLogins">Zewnętrzne logowanie</a></li>
-    }
-    <li class="nav-item"><a class="nav-link @ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext)" id="two-factor" asp-page="./TwoFactorAuthentication">Weryfikacja dwuetapowa</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.PersonalDataNavClass(ViewContext)" id="personal-data" asp-page="./PersonalData">Dane personalne</a></li>
+<ul class="nav nav-pills flex-column gap-1">
+    <li class="nav-item">
+        <a class="nav-link @(activePage == "/Account/Manage/Index" ? "active" : "")" asp-page="./Index">Profil</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(activePage == "/Account/Manage/Email" ? "active" : "")" asp-page="./Email">E-mail</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(activePage == "/Account/Manage/ChangePassword" ? "active" : "")" asp-page="./ChangePassword">Hasło</a>
+    </li>
 </ul>
