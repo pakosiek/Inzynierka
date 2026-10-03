@@ -46,7 +46,7 @@ namespace Inzynierka.Controllers
 
         // GET: ZasobCyfrowy/Details/5
         [AllowAnonymous]
-        public async Task<IActionResult> Details(int? id)
+        public async Task<IActionResult> Details(int? id, int strona = 1)
         {
             if (id == null) return NotFound();
 
@@ -57,11 +57,42 @@ namespace Inzynierka.Controllers
                 .Include(z => z.CechyZasobu).ThenInclude(cz => cz.CechaKategorii)
                 .Include(z => z.PostaciZasobu.Where(pz => pz.Postac.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
                     .ThenInclude(pz => pz.Postac)
-                .Include(z => z.Komentarze)                   // Zaciąga komentarze z bazy
-                    .ThenInclude(k => k.Uzytkownik)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (zasobCyfrowy == null) return NotFound();
+
+            // --- PAGINACJA KOMENTARZY ---
+            int limitKomentarzy = 5;
+
+            // Liczymy tylko główne wątki (bez rodzica)
+            var queryGlowne = _context.Komentarze
+                .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId == null);
+
+            int totalGlowne = await queryGlowne.CountAsync();
+            ViewBag.TotalPages = (int)Math.Ceiling(totalGlowne / (double)limitKomentarzy);
+            ViewBag.CurrentPage = strona;
+
+            // Pobieramy tylko 5 głównych komentarzy dla obecnej strony (Skip i Take optymalizują SQL)
+            var pobraneGlowne = await queryGlowne
+                .Include(k => k.Uzytkownik)
+                .OrderByDescending(k => k.DataDodania)
+                .Skip((strona - 1) * limitKomentarzy)
+                .Take(limitKomentarzy)
+                .ToListAsync();
+
+            // Pobieramy odpowiedzi (w dużych systemach robi się to przez AJAX, tu dla uproszczenia ładujemy je do pamięci)
+            var odpowiedzi = await _context.Komentarze
+                .Include(k => k.Uzytkownik)
+                .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId != null)
+                .ToListAsync();
+
+            // Sklejamy pociętą listę i podpinamy do modelu
+            var wyselekcjonowaneKomentarze = new List<Komentarz>();
+            wyselekcjonowaneKomentarze.AddRange(pobraneGlowne);
+            wyselekcjonowaneKomentarze.AddRange(odpowiedzi);
+
+            zasobCyfrowy.Komentarze = wyselekcjonowaneKomentarze;
+            // ----------------------------
 
             // NOWOŚĆ: Pobieramy wszystkie zasoby podrzędne (Sequele, Dodatki, Adaptacje)
             ViewBag.ZasobyPodrzedne = await _context.ZasobyCyfrowe

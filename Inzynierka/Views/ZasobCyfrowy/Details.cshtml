@@ -391,27 +391,56 @@
                                     </div>
                                 </div>
 
-                                @{
-                                    // Szukamy komentarzy, które są odpowiedziami na TEN konkretny komentarz
-                                    var odpowiedzi = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == kom.Id).OrderBy(k => k.DataDodania).ToList();
-
-                                    // Wywołanie rekurencyjne - renderuje dzieci, zwiększając poziom zagłębienia
-                                    foreach (var odp in odpowiedzi)
-                                    {
-                                        await RenderWatek(odp, poziom + 1);
-                                    }
-                                }
                             </div>
                         }
                         // --- KONIEC FUNKCJI REKURENCYJNEJ ---
 
-                        // 1. Zaczynamy od głównych wątków (tych, które nie mają rodzica)
+                        // 1. Zaczynamy od głównych wątków dla aktualnej strony
                         var glowneKomentarze = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == null).OrderByDescending(k => k.DataDodania);
 
                         // 2. Uruchamiamy funkcję dla każdego głównego wątku (Poziom 0)
                         foreach (var kom in glowneKomentarze)
                         {
                             await RenderWatek(kom, 0);
+
+                            // --- ZWIJANIE ODPOWIEDZI ---
+                            var odpowiedzi = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == kom.Id).OrderBy(k => k.DataDodania).ToList();
+                            if (odpowiedzi.Any())
+                            {
+                                <div class="ms-4 ps-3 mt-1 mb-4">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" onclick="toggleOdpowiedzi(@kom.Id)" id="btn-toggle-odp-@kom.Id" style="font-size: 0.75rem;">
+                                        <i class="bi bi-chat-text"></i> Pokaż odpowiedzi (@odpowiedzi.Count)
+                                    </button>
+
+                                    <!-- Ten div domyślnie ma d-none (jest ukryty) -->
+                                    <div id="odpowiedzi-kontener-@kom.Id" class="d-none mt-3">
+                                        @foreach (var odp in odpowiedzi)
+                                        {
+                                            await RenderWatek(odp, 1);
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="mb-4"></div> <!-- Odstęp jeśli nie ma odpowiedzi -->
+                            }
+                        }
+
+                        // --- PAGINACJA ---
+                        if (ViewBag.TotalPages > 1)
+                        {
+                            <nav class="mt-4">
+                                <ul class="pagination pagination-sm justify-content-center border-secondary shadow-none">
+                                    @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                                    {
+                                        <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                                            <a class="page-link bg-dark border-secondary @(i == ViewBag.CurrentPage ? "bg-primary text-white border-primary fw-bold" : "text-light")"
+                                               asp-action="Details" asp-route-id="@Model.Id" asp-route-strona="@i">@i</a>
+                                        </li>
+                                    }
+                                </ul>
+                            </nav>
                         }
                     }
                     else
@@ -523,6 +552,20 @@
 
         function ukryjFormularzOdpowiedzi(komId) {
             document.getElementById('reply-form-' + komId).classList.add('d-none');
+        }
+                function toggleOdpowiedzi(komId) {
+            var kontener = document.getElementById('odpowiedzi-kontener-' + komId);
+            var przycisk = document.getElementById('btn-toggle-odp-' + komId);
+
+            if (kontener.classList.contains('d-none')) {
+                kontener.classList.remove('d-none');
+                przycisk.innerHTML = '<i class="bi bi-chevron-up"></i> Ukryj odpowiedzi';
+            } else {
+                kontener.classList.add('d-none');
+                // Przywracamy oryginalny tekst z ilością elementów (liczymy divy wewnątrz)
+                var ilosc = kontener.querySelectorAll('.komentarz-watek, .border-start').length;
+                przycisk.innerHTML = '<i class="bi bi-chat-text"></i> Pokaż odpowiedzi (' + ilosc + ')';
+            }
         }
     </script>
 }
