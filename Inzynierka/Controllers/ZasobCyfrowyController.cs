@@ -784,33 +784,31 @@ namespace Inzynierka.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DodajKomentarz(int zasobCyfrowyId, string tresc)
+        public async Task<IActionResult> DodajKomentarz(int zasobCyfrowyId, string tresc, int? komentarzNadrzednyId)
         {
-            // Jeśli ktoś wysłał pusty komentarz, po prostu wracamy na stronę gry
             if (string.IsNullOrWhiteSpace(tresc))
             {
                 return RedirectToAction(nameof(Details), new { id = zasobCyfrowyId });
             }
 
-            // Pobranie ID zalogowanego użytkownika
             var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
             if (userId == null)
             {
-                return Challenge(); // Przekierowanie do logowania, jeśli ktoś nie jest zalogowany
+                return Challenge();
             }
 
             var komentarz = new Komentarz
             {
                 ZasobCyfrowyId = zasobCyfrowyId,
                 Tresc = tresc,
-                UzytkownikId = userId,
-                DataDodania = DateTime.UtcNow
+                UzytkownikId = userId!,
+                DataDodania = DateTime.UtcNow,
+                KomentarzNadrzednyId = komentarzNadrzednyId // Przypisanie ID rodzica
             };
 
             _context.Komentarze.Add(komentarz);
             await _context.SaveChangesAsync();
 
-            // Po zapisaniu wracamy na stronę szczegółów
             return RedirectToAction(nameof(Details), new { id = zasobCyfrowyId });
         }
 
