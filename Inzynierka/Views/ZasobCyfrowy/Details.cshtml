@@ -398,7 +398,7 @@
                                     // Wywołanie rekurencyjne - renderuje dzieci, zwiększając poziom zagłębienia
                                     foreach (var odp in odpowiedzi)
                                     {
-                                        RenderWatek(odp, poziom + 1);
+                                        await RenderWatek(odp, poziom + 1);
                                     }
                                 }
                             </div>
@@ -411,7 +411,7 @@
                         // 2. Uruchamiamy funkcję dla każdego głównego wątku (Poziom 0)
                         foreach (var kom in glowneKomentarze)
                         {
-                            RenderWatek(kom, 0);
+                            await RenderWatek(kom, 0);
                         }
                     }
                     else
