@@ -57,6 +57,8 @@ namespace Inzynierka.Controllers
                 .Include(z => z.CechyZasobu).ThenInclude(cz => cz.CechaKategorii)
                 .Include(z => z.PostaciZasobu.Where(pz => pz.Postac.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
                     .ThenInclude(pz => pz.Postac)
+                .Include(z => z.Komentarze)                   // Zaciąga komentarze z bazy
+                    .ThenInclude(k => k.Uzytkownik)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (zasobCyfrowy == null) return NotFound();
@@ -778,6 +780,38 @@ namespace Inzynierka.Controllers
             // Prosta tolerancja na literówki (np. wspólne znaki lub zbliżona długość)
             int wspolne = s1.Intersect(s2).Count();
             return wspolne >= Math.Min(s1.Length, s2.Length) - 2 && Math.Abs(s1.Length - s2.Length) <= 2;
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DodajKomentarz(int zasobCyfrowyId, string tresc)
+        {
+            // Jeśli ktoś wysłał pusty komentarz, po prostu wracamy na stronę gry
+            if (string.IsNullOrWhiteSpace(tresc))
+            {
+                return RedirectToAction(nameof(Details), new { id = zasobCyfrowyId });
+            }
+
+            // Pobranie ID zalogowanego użytkownika
+            var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Challenge(); // Przekierowanie do logowania, jeśli ktoś nie jest zalogowany
+            }
+
+            var komentarz = new Komentarz
+            {
+                ZasobCyfrowyId = zasobCyfrowyId,
+                Tresc = tresc,
+                UzytkownikId = userId,
+                DataDodania = DateTime.UtcNow
+            };
+
+            _context.Komentarze.Add(komentarz);
+            await _context.SaveChangesAsync();
+
+            // Po zapisaniu wracamy na stronę szczegółów
+            return RedirectToAction(nameof(Details), new { id = zasobCyfrowyId });
         }
 
         private bool ZasobCyfrowyExists(int id)

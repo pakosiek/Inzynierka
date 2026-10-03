@@ -265,6 +265,52 @@
                         }
                     }
                 </div>
+                <!-- Sekcja Komentarzy -->
+                <div class="mt-5">
+                    <h4 class="text-light border-bottom border-secondary pb-2 mb-4">Komentarze</h4>
+
+                    <!-- Formularz dodawania komentarza -->
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <form asp-action="DodajKomentarz" asp-controller="ZasobCyfrowy" method="post" class="mb-5">
+                            <input type="hidden" name="zasobCyfrowyId" value="@Model.Id" />
+                            <div class="form-group mb-3">
+                                <textarea name="tresc" class="form-control bg-dark text-light border-secondary" rows="3" placeholder="Napisz, co sądzisz o tym tytule..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary fw-bold px-4">Dodaj komentarz</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary bg-dark text-light border-secondary mb-5">
+                            <a asp-area="Identity" asp-page="/Account/Login" class="text-primary fw-bold text-decoration-none">Zaloguj się</a>, aby dodać komentarz.
+                        </div>
+                    }
+
+                    <!-- Wyświetlanie listy komentarzy -->
+                    <div class="d-flex flex-column gap-3">
+                        @if (Model.Komentarze != null && Model.Komentarze.Any())
+                        {
+                            foreach (var kom in Model.Komentarze.OrderByDescending(k => k.DataDodania))
+                            {
+                                <div class="card bg-dark border-secondary text-light">
+                                    <div class="card-header border-secondary d-flex justify-content-between align-items-center py-2">
+                                        <!-- Wyświetla Pseudonim z Twojego ApplicationUser (lub mail, jeśli brak) -->
+                                        <span class="fw-bold text-info">@(kom.Uzytkownik?.Pseudonim ?? kom.Uzytkownik?.UserName ?? "Użytkownik")</span>
+                                        <small class="text-muted">@kom.DataDodania.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                                    </div>
+                                    <div class="card-body py-3">
+                                        <p class="card-text mb-0" style="white-space: pre-wrap;">@kom.Tresc</p>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted text-center py-4">Brak komentarzy. Bądź pierwszy!</p>
+                        }
+                    </div>
+                </div>
 
                 <!-- Styl dla płynnego podświetlania relacji po najechaniu myszką -->
                 <style>
