@@ -64,31 +64,33 @@ namespace Inzynierka.Controllers
             // --- PAGINACJA KOMENTARZY ---
             int limitKomentarzy = 5;
 
-            // Liczymy tylko główne wątki (bez rodzica)
+            // Pobieramy TYLKO główne wątki. Sortujemy po popularności (łapki w górę), a w przypadku remisu - najnowsze na górze.
             var queryGlowne = _context.Komentarze
-                .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId == null);
+                .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId == null)
+                .OrderByDescending(k => k.Reakcje.Count(r => r.CzyPozytywna))
+                .ThenByDescending(k => k.DataDodania);
 
+            // Wyliczamy strony dla paginacji
             int totalGlowne = await queryGlowne.CountAsync();
             ViewBag.TotalPages = (int)Math.Ceiling(totalGlowne / (double)limitKomentarzy);
             ViewBag.CurrentPage = strona;
 
-            // Pobieramy tylko 5 głównych komentarzy dla obecnej strony (Skip i Take optymalizują SQL)
+            // Pobieramy 5 głównych wątków dla aktualnej strony
             var pobraneGlowne = await queryGlowne
                 .Include(k => k.Uzytkownik)
                 .Include(k => k.Reakcje)
-                .OrderByDescending(k => k.DataDodania)
                 .Skip((strona - 1) * limitKomentarzy)
                 .Take(limitKomentarzy)
                 .ToListAsync();
 
-            // Pobieramy odpowiedzi (w dużych systemach robi się to przez AJAX, tu dla uproszczenia ładujemy je do pamięci)
+            // Pobieramy odpowiedzi (wszystkie dla tej gry, RenderWatek i tak wyłuska tylko te potrzebne)
             var odpowiedzi = await _context.Komentarze
                 .Include(k => k.Uzytkownik)
                 .Include(k => k.Reakcje)
                 .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId != null)
                 .ToListAsync();
 
-            // Sklejamy pociętą listę i podpinamy do modelu
+            // Sklejamy i wysyłamy do widoku
             var wyselekcjonowaneKomentarze = new List<Komentarz>();
             wyselekcjonowaneKomentarze.AddRange(pobraneGlowne);
             wyselekcjonowaneKomentarze.AddRange(odpowiedzi);

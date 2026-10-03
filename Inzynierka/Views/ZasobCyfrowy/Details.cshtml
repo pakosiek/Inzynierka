@@ -394,6 +394,14 @@
                                         </div>
                                     </div>
                                 </div>
+                                @{
+                                    var subOdpowiedzi = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == kom.Id).OrderBy(k => k.DataDodania).ToList();
+                                    foreach (var sub in subOdpowiedzi)
+                                    {
+                                        await RenderWatek(sub, poziom + 1);
+                                    }
+                                }
+                                <!-- KONIEC BLOKU REKURENCJI -->
 
                             </div>
                         }
