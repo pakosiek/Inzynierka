@@ -75,6 +75,7 @@ namespace Inzynierka.Controllers
             // Pobieramy tylko 5 głównych komentarzy dla obecnej strony (Skip i Take optymalizują SQL)
             var pobraneGlowne = await queryGlowne
                 .Include(k => k.Uzytkownik)
+                .Include(k => k.Reakcje)
                 .OrderByDescending(k => k.DataDodania)
                 .Skip((strona - 1) * limitKomentarzy)
                 .Take(limitKomentarzy)
@@ -83,6 +84,7 @@ namespace Inzynierka.Controllers
             // Pobieramy odpowiedzi (w dużych systemach robi się to przez AJAX, tu dla uproszczenia ładujemy je do pamięci)
             var odpowiedzi = await _context.Komentarze
                 .Include(k => k.Uzytkownik)
+                .Include(k => k.Reakcje)
                 .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId != null)
                 .ToListAsync();
 
@@ -841,6 +843,42 @@ namespace Inzynierka.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Details), new { id = zasobCyfrowyId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReagujNaKomentarz(int komentarzId, bool czyPozytywna)
+        {
+            if (!User.Identity!.IsAuthenticated)
+                return Json(new { success = false, redirect = "/Identity/Account/Login" });
+
+            var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+            var reakcja = await _context.ReakcjeKomentarzy
+                .FirstOrDefaultAsync(r => r.KomentarzId == komentarzId && r.UzytkownikId == userId);
+
+            if (reakcja != null)
+            {
+                if (reakcja.CzyPozytywna == czyPozytywna)
+                    _context.ReakcjeKomentarzy.Remove(reakcja); // Drugie kliknięcie w to samo usuwa głos
+                else
+                    reakcja.CzyPozytywna = czyPozytywna; // Zmiana zdania (z like na dislike)
+            }
+            else
+            {
+                _context.ReakcjeKomentarzy.Add(new ReakcjaKomentarza
+                {
+                    KomentarzId = komentarzId,
+                    UzytkownikId = userId!,
+                    CzyPozytywna = czyPozytywna
+                });
+            }
+
+            await _context.SaveChangesAsync();
+
+            var likes = await _context.ReakcjeKomentarzy.CountAsync(r => r.KomentarzId == komentarzId && r.CzyPozytywna);
+            var dislikes = await _context.ReakcjeKomentarzy.CountAsync(r => r.KomentarzId == komentarzId && !r.CzyPozytywna);
+
+            return Json(new { success = true, likes, dislikes });
         }
 
         private bool ZasobCyfrowyExists(int id)

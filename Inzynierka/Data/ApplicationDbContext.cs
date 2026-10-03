@@ -34,6 +34,7 @@ namespace Inzynierka.Data
         public DbSet<EdycjaZasobu> EdycjeZasobow { get; set; }
         public DbSet<EdycjaPostaci> EdycjePostaci { get; set; }
         public DbSet<UlubionaPostac> UlubionePostacie { get; set; }
+        public DbSet<ReakcjaKomentarza> ReakcjeKomentarzy { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

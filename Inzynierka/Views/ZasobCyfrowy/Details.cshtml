@@ -352,15 +352,19 @@
                                         <!-- Tekst z możliwością rozwijania -->
                                         <div class="card-text mb-0 comment-content text-break" id="comment-text-@kom.Id">@kom.Tresc</div>
 
-                                        <!-- Pasek akcji (Kciuki, Rozwiń, Odpowiedz) -->
+                                        @{
+                                            var likes = kom.Reakcje?.Count(r => r.CzyPozytywna) ?? 0;
+                                            var dislikes = kom.Reakcje?.Count(r => !r.CzyPozytywna) ?? 0;
+                                        }
+
                                         <div class="d-flex align-items-center mt-3 gap-3">
-                                            <div class="d-flex align-items-center gap-1 bg-secondary bg-opacity-25 rounded px-2 py-1" style="cursor: pointer;">
+                                            <div class="d-flex align-items-center gap-1 bg-secondary bg-opacity-25 rounded px-2 py-1" style="cursor: pointer;" onclick="dodajReakcje(@kom.Id, true)">
                                                 <span class="fs-6">👍</span>
-                                                <span class="small fw-bold text-light ms-1">0</span>
+                                                <span class="small fw-bold text-light ms-1" id="likes-count-@kom.Id">@likes</span>
                                             </div>
-                                            <div class="d-flex align-items-center gap-1 bg-secondary bg-opacity-25 rounded px-2 py-1" style="cursor: pointer;">
+                                            <div class="d-flex align-items-center gap-1 bg-secondary bg-opacity-25 rounded px-2 py-1" style="cursor: pointer;" onclick="dodajReakcje(@kom.Id, false)">
                                                 <span class="fs-6">👎</span>
-                                                <span class="small fw-bold text-light ms-1">0</span>
+                                                <span class="small fw-bold text-light ms-1" id="dislikes-count-@kom.Id">@dislikes</span>
                                             </div>
 
                                             <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-2 small fw-bold btn-toggle-comment" data-target="comment-text-@kom.Id">
@@ -566,6 +570,30 @@
                 var ilosc = kontener.querySelectorAll('.komentarz-watek, .border-start').length;
                 przycisk.innerHTML = '<i class="bi bi-chat-text"></i> Pokaż odpowiedzi (' + ilosc + ')';
             }
+        }
+                function dodajReakcje(komId, czyPozytywna) {
+            var tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
+            var token = tokenElement ? tokenElement.value : '';
+
+            fetch('/ZasobCyfrowy/ReagujNaKomentarz', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'RequestVerificationToken': token
+                },
+                body: `komentarzId=${komId}&czyPozytywna=${czyPozytywna}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Aktualizacja cyferek w czasie rzeczywistym
+                    document.getElementById('likes-count-' + komId).innerText = data.likes;
+                    document.getElementById('dislikes-count-' + komId).innerText = data.dislikes;
+                } else if (data.redirect) {
+                    window.location.href = data.redirect; // Przekierowanie do logowania dla gości
+                }
+            })
+            .catch(error => console.error('Błąd reakcji:', error));
         }
     </script>
 }

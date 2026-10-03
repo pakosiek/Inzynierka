@@ -447,6 +447,33 @@ namespace Inzynierka.Migrations
                     b.ToTable("PostacieZasobow");
                 });
 
+            modelBuilder.Entity("Inzynierka.Models.ReakcjaKomentarza", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CzyPozytywna")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("KomentarzId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UzytkownikId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KomentarzId");
+
+                    b.HasIndex("UzytkownikId");
+
+                    b.ToTable("ReakcjeKomentarzy");
+                });
+
             modelBuilder.Entity("Inzynierka.Models.SlowoKluczowe", b =>
                 {
                     b.Property<int>("Id")
@@ -883,6 +910,25 @@ namespace Inzynierka.Migrations
                     b.Navigation("ZasobCyfrowy");
                 });
 
+            modelBuilder.Entity("Inzynierka.Models.ReakcjaKomentarza", b =>
+                {
+                    b.HasOne("Inzynierka.Models.Komentarz", "Komentarz")
+                        .WithMany("Reakcje")
+                        .HasForeignKey("KomentarzId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Inzynierka.Models.ApplicationUser", "Uzytkownik")
+                        .WithMany()
+                        .HasForeignKey("UzytkownikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Komentarz");
+
+                    b.Navigation("Uzytkownik");
+                });
+
             modelBuilder.Entity("Inzynierka.Models.SlowoKluczowe", b =>
                 {
                     b.HasOne("Inzynierka.Models.ZasobCyfrowy", "ZasobCyfrowy")
@@ -1021,6 +1067,11 @@ namespace Inzynierka.Migrations
             modelBuilder.Entity("Inzynierka.Models.Kategoria", b =>
                 {
                     b.Navigation("ZasobyCyfrowe");
+                });
+
+            modelBuilder.Entity("Inzynierka.Models.Komentarz", b =>
+                {
+                    b.Navigation("Reakcje");
                 });
 
             modelBuilder.Entity("Inzynierka.Models.Postac", b =>

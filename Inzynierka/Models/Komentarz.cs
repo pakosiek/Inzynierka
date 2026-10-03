@@ -19,5 +19,8 @@
         // Relacja rekurencyjna - umożliwia tworzenie struktury drzewiastej (odpowiedzi na komentarze)
         public int? KomentarzNadrzednyId { get; set; }
         public Komentarz? KomentarzNadrzedny { get; set; }
+
+        // Relacja z reakcjami na komentarz
+        public ICollection<ReakcjaKomentarza> Reakcje { get; set; } = new List<ReakcjaKomentarza>();
     }
 }
