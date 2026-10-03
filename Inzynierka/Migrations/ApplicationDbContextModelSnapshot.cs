@@ -508,7 +508,6 @@ namespace Inzynierka.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Opis")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("SciezkaOkladki")
@@ -554,7 +553,6 @@ namespace Inzynierka.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("Powod")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("UzytkownikId")
@@ -899,7 +897,7 @@ namespace Inzynierka.Migrations
             modelBuilder.Entity("Inzynierka.Models.UlubionaPostac", b =>
                 {
                     b.HasOne("Inzynierka.Models.Postac", "Postac")
-                        .WithMany()
+                        .WithMany("UlubionePostacie")
                         .HasForeignKey("PostacId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1028,6 +1026,8 @@ namespace Inzynierka.Migrations
             modelBuilder.Entity("Inzynierka.Models.Postac", b =>
                 {
                     b.Navigation("PostaciZasobow");
+
+                    b.Navigation("UlubionePostacie");
                 });
 
             modelBuilder.Entity("Inzynierka.Models.ZasobCyfrowy", b =>
