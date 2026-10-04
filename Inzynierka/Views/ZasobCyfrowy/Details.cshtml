@@ -408,7 +408,7 @@
                         // --- KONIEC FUNKCJI REKURENCYJNEJ ---
 
                         // 1. Zaczynamy od głównych wątków dla aktualnej strony
-                        var glowneKomentarze = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == null).OrderByDescending(k => k.DataDodania);
+                        var glowneKomentarze = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == null);
 
                         // 2. Uruchamiamy funkcję dla każdego głównego wątku (Poziom 0)
                         foreach (var kom in glowneKomentarze)
