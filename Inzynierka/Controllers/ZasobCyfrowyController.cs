@@ -67,7 +67,8 @@ namespace Inzynierka.Controllers
             // Pobieramy TYLKO główne wątki. Sortujemy po popularności (łapki w górę), a w przypadku remisu - najnowsze na górze.
             var queryGlowne = _context.Komentarze
                 .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId == null)
-                .OrderByDescending(k => k.Reakcje.Count(r => r.CzyPozytywna))
+                // Sortuje po łącznej sumie wszystkich oddanych głosów na dany komentarz
+                .OrderByDescending(k => k.Reakcje.Count)
                 .ThenByDescending(k => k.DataDodania);
 
             // Wyliczamy strony dla paginacji
