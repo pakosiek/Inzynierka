@@ -22,5 +22,8 @@
 
         // Relacja z reakcjami na komentarz
         public ICollection<ReakcjaKomentarza> Reakcje { get; set; } = new List<ReakcjaKomentarza>();
+
+        // Jeden komentarz może mieć wiele zgłoszeń
+        public ICollection<ZgloszenieNaduzycia> ZgloszeniaNaduzycia { get; set; } = new List<ZgloszenieNaduzycia>();
     }
 }

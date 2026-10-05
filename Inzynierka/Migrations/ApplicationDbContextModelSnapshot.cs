@@ -579,6 +579,9 @@ namespace Inzynierka.Migrations
                     b.Property<bool>("CzyRozpatrzone")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("KomentarzId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Powod")
                         .HasColumnType("text");
 
@@ -590,6 +593,8 @@ namespace Inzynierka.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("KomentarzId");
 
                     b.HasIndex("UzytkownikId");
 
@@ -986,6 +991,10 @@ namespace Inzynierka.Migrations
 
             modelBuilder.Entity("Inzynierka.Models.ZgloszenieNaduzycia", b =>
                 {
+                    b.HasOne("Inzynierka.Models.Komentarz", "Komentarz")
+                        .WithMany("ZgloszeniaNaduzycia")
+                        .HasForeignKey("KomentarzId");
+
                     b.HasOne("Inzynierka.Models.ApplicationUser", "Uzytkownik")
                         .WithMany()
                         .HasForeignKey("UzytkownikId")
@@ -997,6 +1006,8 @@ namespace Inzynierka.Migrations
                         .HasForeignKey("ZasobCyfrowyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Komentarz");
 
                     b.Navigation("Uzytkownik");
 
@@ -1072,6 +1083,8 @@ namespace Inzynierka.Migrations
             modelBuilder.Entity("Inzynierka.Models.Komentarz", b =>
                 {
                     b.Navigation("Reakcje");
+
+                    b.Navigation("ZgloszeniaNaduzycia");
                 });
 
             modelBuilder.Entity("Inzynierka.Models.Postac", b =>

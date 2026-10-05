@@ -12,9 +12,12 @@
         white-space: pre-wrap; /* Zachowuje entery */
     }
 
-        .comment-content.expanded {
-            -webkit-line-clamp: unset;
-        }
+    .comment-content.expanded {
+        -webkit-line-clamp: unset;
+    }
+    .text-hover-danger:hover {
+        color: #dc3545 !important;
+    }
 </style>
 
 <div class="container mt-4">
@@ -370,7 +373,13 @@
                                             <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-2 small fw-bold btn-toggle-comment" data-target="comment-text-@kom.Id">
                                                 <i class="bi bi-chevron-down"></i> <span class="toggle-text">Rozwiń</span>
                                             </button>
-
+                                            @if (User.Identity.IsAuthenticated && kom.UzytkownikId != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                            {
+                                                <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-3 small fw-bold text-hover-danger" 
+                                                        onclick="zglosKomentarz(@kom.Id)" title="Zgłoś naruszenie">
+                                                    <i class="bi bi-flag"></i> Zgłoś
+                                                </button>
+                                            }
                                             @if (User.Identity.IsAuthenticated)
                                             {
                                                 <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-auto small fw-bold" onclick="pokazFormularzOdpowiedzi(@kom.Id)">
@@ -602,6 +611,31 @@
                 }
             })
             .catch(error => console.error('Błąd reakcji:', error));
+        }
+        function zglosKomentarz(komId) {
+            var powod = prompt("Podaj powód zgłoszenia (np. spam, obraźliwy język, spoiler):");
+    
+            if (powod != null && powod.trim() !== "") {
+                var tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
+                var token = tokenElement ? tokenElement.value : '';
+
+                fetch('/ZasobCyfrowy/ZglosKomentarz', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': token
+                    },
+                    body: `komentarzId=${komId}&powod=${encodeURIComponent(powod)}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert("Dziękujemy. Zgłoszenie zostało przesłane do administracji.");
+                    } else {
+                        alert("Wystąpił błąd lub już zgłosiłeś ten komentarz.");
+                    }
+                });
+            }
         }
     </script>
 }
