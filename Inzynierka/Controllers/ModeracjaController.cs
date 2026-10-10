@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Inzynierka.Data;
@@ -6,34 +7,34 @@ using Inzynierka.Models;
 
 namespace Inzynierka.Controllers
 {
-    // Dostęp tylko dla administratorów
     [Authorize(Roles = "Admin")]
     public class ModeracjaController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public ModeracjaController(ApplicationDbContext context)
+        public ModeracjaController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
-        // GET: /Moderacja/Zgloszenia
         public async Task<IActionResult> Zgloszenia()
         {
-            // Pobieramy tylko nierozpatrzone zgłoszenia
             var zgloszenia = await _context.ZgloszeniaNaduzycia
-                .Include(z => z.Uzytkownik) // Kto zgłosił
-                .Include(z => z.ZasobCyfrowy) // Jakiej gry to dotyczy
+                .Include(z => z.Uzytkownik)
+                .Include(z => z.ZasobCyfrowy)
                 .Include(z => z.Komentarz)
-                    .ThenInclude(k => k.Uzytkownik) // Kto napisał zgłoszony komentarz
+                    .ThenInclude(k => k!.Uzytkownik)
                 .Where(z => !z.CzyRozpatrzone)
                 .OrderBy(z => z.Id)
                 .ToListAsync();
 
+            var administratorzy = await _userManager.GetUsersInRoleAsync("Admin");
+            ViewBag.KontaAdministratorow = administratorzy.Select(u => u.Id).ToHashSet();
             return View(zgloszenia);
         }
 
-        // POST: Odrzucenie zgłoszenia (Fałszywy alarm)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> OdrzucZgloszenie(int id)
@@ -47,29 +48,71 @@ namespace Inzynierka.Controllers
             return RedirectToAction(nameof(Zgloszenia));
         }
 
-        // POST: Usunięcie wulgarnego komentarza
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UsunKomentarz(int id)
+        public async Task<IActionResult> UkryjKomentarz(int id)
         {
             var zgloszenie = await _context.ZgloszeniaNaduzycia
                 .Include(z => z.Komentarz)
                 .FirstOrDefaultAsync(z => z.Id == id);
 
-            if (zgloszenie != null && zgloszenie.KomentarzId != null)
+            if (zgloszenie?.Komentarz != null)
             {
-                var komentarz = await _context.Komentarze.FindAsync(zgloszenie.KomentarzId);
-                if (komentarz != null)
-                {
-                    // Soft Delete - chroni drzewo komentarzy przed zawaleniem się
-                    komentarz.Tresc = "[Komentarz usunięty przez moderatora]";
-                }
-
-                zgloszenie.CzyRozpatrzone = true; // Zamykamy sprawę
+                zgloszenie.Komentarz.CzyUkryty = true;
+                zgloszenie.CzyRozpatrzone = true;
                 await _context.SaveChangesAsync();
+                TempData["KomunikatModeracji"] = "Komentarz został ukryty.";
+            }
+            return RedirectToAction(nameof(Zgloszenia));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ZablokujUzytkownika(int id)
+        {
+            var zgloszenie = await _context.ZgloszeniaNaduzycia
+                .Include(z => z.Komentarz)
+                    .ThenInclude(k => k!.Uzytkownik)
+                .FirstOrDefaultAsync(z => z.Id == id);
+            var uzytkownik = zgloszenie?.Komentarz?.Uzytkownik;
+
+            if (zgloszenie == null || uzytkownik == null)
+                return RedirectToAction(nameof(Zgloszenia));
+
+            if (await _userManager.IsInRoleAsync(uzytkownik, "Admin"))
+            {
+                TempData["BladModeracji"] = "Nie można zablokować konta administratora.";
+                return RedirectToAction(nameof(Zgloszenia));
             }
 
+            uzytkownik.CzyZablokowany = true;
+            zgloszenie.CzyRozpatrzone = true;
+            await _context.SaveChangesAsync();
+            TempData["KomunikatModeracji"] = $"Zablokowano konto {uzytkownik.Pseudonim}.";
             return RedirectToAction(nameof(Zgloszenia));
+        }
+
+        public async Task<IActionResult> ZablokowaniUzytkownicy()
+        {
+            var uzytkownicy = await _userManager.Users
+                .Where(u => u.CzyZablokowany)
+                .OrderBy(u => u.Pseudonim)
+                .ToListAsync();
+            return View(uzytkownicy);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> OdblokujUzytkownika(string id)
+        {
+            var uzytkownik = await _userManager.FindByIdAsync(id);
+            if (uzytkownik != null && uzytkownik.CzyZablokowany)
+            {
+                uzytkownik.CzyZablokowany = false;
+                await _context.SaveChangesAsync();
+                TempData["KomunikatModeracji"] = $"Odblokowano konto {uzytkownik.Pseudonim}.";
+            }
+            return RedirectToAction(nameof(ZablokowaniUzytkownicy));
         }
     }
 }

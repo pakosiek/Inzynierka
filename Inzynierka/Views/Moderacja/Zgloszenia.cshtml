@@ -2,12 +2,23 @@
 
 @{
     ViewData["Title"] = "Centrum Moderacji";
+    var kontaAdministratorow = ViewBag.KontaAdministratorow as System.Collections.Generic.HashSet<string> ?? new();
 }
 
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-2 mb-4">
         <h3 class="text-light mb-0"><i class="bi bi-shield-lock text-warning"></i> Zgłoszenia społeczności</h3>
+        <a asp-action="ZablokowaniUzytkownicy" class="btn btn-outline-secondary">Zablokowane konta</a>
     </div>
+
+    @if (TempData["KomunikatModeracji"] is string komunikat)
+    {
+        <div class="alert alert-success">@komunikat</div>
+    }
+    @if (TempData["BladModeracji"] is string blad)
+    {
+        <div class="alert alert-danger">@blad</div>
+    }
 
     @if (!Model.Any())
     {
@@ -26,7 +37,7 @@
                         <th style="width: 5%">ID</th>
                         <th style="width: 15%">Zgłaszający</th>
                         <th style="width: 20%">Powód zgłoszenia</th>
-                        <th style="width: 45%">Dotyczy (Kontekst)</th>
+                        <th style="width: 45%">Dotyczy</th>
                         <th style="width: 15%" class="text-center">Akcje</th>
                     </tr>
                 </thead>
@@ -36,11 +47,10 @@
                         <tr>
                             <td class="text-muted">#@item.Id</td>
                             <td>
-                                <span class="badge bg-secondary">@item.Uzytkownik.UserName</span>
+                                <strong class="text-light">@(item.Uzytkownik.Pseudonim ?? item.Uzytkownik.UserName)</strong>
+                                <div class="small text-muted">@item.Uzytkownik.Email</div>
                             </td>
-                            <td>
-                                <span class="text-warning fw-bold">@item.Powod</span>
-                            </td>
+                            <td><span class="text-warning fw-bold">@item.Powod</span></td>
                             <td>
                                 @if (item.KomentarzId != null)
                                 {
@@ -49,40 +59,56 @@
                                         w <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.ZasobCyfrowyId" class="text-primary text-decoration-none">@item.ZasobCyfrowy.Tytul</a>
                                     </div>
                                     <div class="mt-2 text-muted small">
-                                        Autor: <strong class="text-light">@item.Komentarz.Uzytkownik?.UserName</strong>
+                                        Autor: <strong class="text-light">@(item.Komentarz?.Uzytkownik?.Pseudonim ?? item.Komentarz?.Uzytkownik?.UserName ?? "Użytkownik")</strong>
+                                        @if (!string.IsNullOrWhiteSpace(item.Komentarz?.Uzytkownik?.Email))
+                                        {
+                                            <span class="d-block">@item.Komentarz.Uzytkownik.Email</span>
+                                        }
                                     </div>
-                                    <!-- Podgląd wulgarnego tekstu -->
                                     <div class="fst-italic text-light border-start border-danger ps-2 mt-1 bg-secondary bg-opacity-10 p-2 rounded" style="max-height: 100px; overflow-y: auto; font-size: 0.9rem;">
-                                        "@item.Komentarz.Tresc"
+                                        @if (item.Komentarz?.CzyUkryty == true)
+                                        {
+                                            <span class="text-muted">Ten komentarz jest już ukryty.</span>
+                                        }
+                                        else
+                                        {
+                                            <span>„@item.Komentarz?.Tresc”</span>
+                                        }
                                     </div>
                                 }
                                 else
                                 {
-                                    <div>
-                                        <span class="badge bg-secondary mb-1">Błąd w danych zasobu</span>
-                                    </div>
-                                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.ZasobCyfrowyId" class="text-primary text-decoration-none fw-bold">
-                                        @item.ZasobCyfrowy.Tytul
-                                    </a>
+                                    <div><span class="badge bg-secondary mb-1">Zgłoszenie dotyczy danych zasobu</span></div>
+                                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.ZasobCyfrowyId" class="text-primary text-decoration-none fw-bold">@item.ZasobCyfrowy.Tytul</a>
                                 }
                             </td>
                             <td>
                                 <div class="d-flex flex-column gap-2 align-items-center">
-                                    <!-- Przycisk fałszywego alarmu -->
                                     <form asp-action="OdrzucZgloszenie" method="post" class="w-100">
                                         <input type="hidden" name="id" value="@item.Id" />
                                         <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Zignoruj</button>
                                     </form>
-
-                                    <!-- Przycisk twardej moderacji -->
-                                    @if (item.KomentarzId != null)
+                                    @if (item.Komentarz != null)
                                     {
-                                        <form asp-action="UsunKomentarz" method="post" class="w-100">
-                                            <input type="hidden" name="id" value="@item.Id" />
-                                            <button type="submit" class="btn btn-sm btn-danger w-100 fw-bold" onclick="return confirm('Na pewno ocenzurować ten komentarz?');">
-                                                Cenzuruj
-                                            </button>
-                                        </form>
+                                        var autor = item.Komentarz.Uzytkownik;
+                                        @if (autor != null && !autor.CzyZablokowany && !kontaAdministratorow.Contains(autor.Id))
+                                        {
+                                            <form asp-action="ZablokujUzytkownika" method="post" class="w-100">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger w-100" onclick="return confirm('Zablokować konto @(autor.Pseudonim ?? autor.UserName)? Będzie zablokowane do ręcznego odblokowania.');">Zablokuj konto</button>
+                                            </form>
+                                        }
+                                        else if (autor?.CzyZablokowany == true)
+                                        {
+                                            <span class="badge bg-danger">Konto zablokowane</span>
+                                        }
+                                        @if (!item.Komentarz.CzyUkryty)
+                                        {
+                                            <form asp-action="UkryjKomentarz" method="post" class="w-100">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-sm btn-danger w-100 fw-bold" onclick="return confirm('Ukryć komentarz? Jego treść pozostanie dostępna dla moderatorów.');">Ukryj komentarz</button>
+                                            </form>
+                                        }
                                     }
                                 </div>
                             </td>

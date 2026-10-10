@@ -34,6 +34,9 @@ namespace Inzynierka.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("text");
 
+                    b.Property<bool>("CzyZablokowany")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
@@ -306,6 +309,9 @@ namespace Inzynierka.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CzyUkryty")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime>("DataDodania")
                         .HasColumnType("timestamp with time zone");

@@ -4,6 +4,7 @@
     {
         public int Id { get; set; }
         public string Tresc { get; set; } = null!;
+        public bool CzyUkryty { get; set; }
 
         // Automatyczne przypisanie czasu serwera przy tworzeniu instancji
         public DateTime DataDodania { get; set; } = DateTime.Now;

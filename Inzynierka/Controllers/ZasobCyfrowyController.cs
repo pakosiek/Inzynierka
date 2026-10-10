@@ -833,6 +833,16 @@ namespace Inzynierka.Controllers
                 return Challenge();
             }
 
+            if (komentarzNadrzednyId.HasValue)
+            {
+                var komentarzNadrzedny = await _context.Komentarze
+                    .FirstOrDefaultAsync(k => k.Id == komentarzNadrzednyId.Value && k.ZasobCyfrowyId == zasobCyfrowyId);
+                if (komentarzNadrzedny == null || komentarzNadrzedny.CzyUkryty)
+                {
+                    return RedirectToAction(nameof(Details), new { id = zasobCyfrowyId });
+                }
+            }
+
             var komentarz = new Komentarz
             {
                 ZasobCyfrowyId = zasobCyfrowyId,
@@ -856,6 +866,10 @@ namespace Inzynierka.Controllers
                 return Json(new { success = false, redirect = "/Identity/Account/Login" });
 
             var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+            var komentarz = await _context.Komentarze.FirstOrDefaultAsync(k => k.Id == komentarzId);
+            if (komentarz == null || komentarz.CzyUkryty)
+                return Json(new { success = false, message = "Nie można ocenić ukrytego komentarza." });
+
             var reakcja = await _context.ReakcjeKomentarzy
                 .FirstOrDefaultAsync(r => r.KomentarzId == komentarzId && r.UzytkownikId == userId);
 
@@ -906,9 +920,9 @@ namespace Inzynierka.Controllers
 
             // 2. Pobieramy komentarz, żeby dowiedzieć się, jakiej gry (ZasobCyfrowyId) dotyczy
             var komentarz = await _context.Komentarze.FindAsync(komentarzId);
-            if (komentarz == null)
+            if (komentarz == null || komentarz.CzyUkryty)
             {
-                return Json(new { success = false, message = "Komentarz nie istnieje." });
+                return Json(new { success = false, message = "Komentarz nie istnieje lub został ukryty." });
             }
 
             // 3. Tworzymy i zapisujemy zgłoszenie

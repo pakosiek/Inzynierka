@@ -349,8 +349,14 @@
                                             <span class="fw-bold text-info">@nick</span>
                                         </div>
 
-                                        <small class="text-muted">@kom.DataDodania.ToLocalTime().ToString("MMM dd, yyyy HH:mm")</small>
+                                        <small class="text-muted">@kom.DataDodania.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</small>
                                     </div>
+                                    @if (kom.CzyUkryty)
+                                    {
+                                        <div class="card-body py-3 text-muted fst-italic"><i class="bi bi-eye-slash me-1"></i> Ten komentarz został ukryty przez moderatora.</div>
+                                    }
+                                    else
+                                    {
                                     <div class="card-body py-3">
                                         <!-- Tekst z możliwością rozwijania -->
                                         <div class="card-text mb-0 comment-content text-break" id="comment-text-@kom.Id">@kom.Tresc</div>
@@ -402,6 +408,7 @@
                                             </form>
                                         </div>
                                     </div>
+                                                                    }
                                 </div>
                                 @{
                                     var subOdpowiedzi = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == kom.Id).OrderBy(k => k.DataDodania).ToList();

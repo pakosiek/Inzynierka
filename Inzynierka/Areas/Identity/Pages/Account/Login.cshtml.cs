@@ -85,8 +85,13 @@ namespace Inzynierka.Areas.Identity.Pages.Account
             public bool RememberMe { get; set; }
         }
 
-        public async Task OnGetAsync(string returnUrl = null)
+        public async Task OnGetAsync(string returnUrl = null, bool zablokowane = false)
         {
+            if (zablokowane)
+            {
+                ModelState.AddModelError(string.Empty, "To konto zostało zablokowane przez moderatora.");
+            }
+
             if (!string.IsNullOrEmpty(ErrorMessage))
             {
                 ModelState.AddModelError(string.Empty, ErrorMessage);
@@ -116,6 +121,12 @@ namespace Inzynierka.Areas.Identity.Pages.Account
 
                 if (user != null)
                 {
+                    if (user.CzyZablokowany)
+                    {
+                        ModelState.AddModelError(string.Empty, "To konto zostało zablokowane przez moderatora.");
+                        return Page();
+                    }
+
                     // Jeśli go znaleźliśmy, logujemy używając jego prawdziwego loginu (UserName) i wpisanego hasła
                     var result = await _signInManager.PasswordSignInAsync(user.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: false);
 

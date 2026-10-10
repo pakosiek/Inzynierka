@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Inzynierka.Services;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Authentication;
 
 // Na Renderze włączamy odpytywanie plików, żeby nie przekroczyć limitu inotify.
 Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
@@ -82,6 +83,29 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthentication(); // Uwierzytelnianie musi być uruchomione przed autoryzacją.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    var isStaticAsset = path.StartsWithSegments("/lib")
+        || path.StartsWithSegments("/css")
+        || path.StartsWithSegments("/js")
+        || path.StartsWithSegments("/images")
+        || path.StartsWithSegments("/favicon.ico");
+
+    if (!isStaticAsset && context.User.Identity?.IsAuthenticated == true)
+    {
+        var userManager = context.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.GetUserAsync(context.User);
+        if (user?.CzyZablokowany == true)
+        {
+            await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+            context.Response.Redirect("/Identity/Account/Login?zablokowane=true");
+            return;
+        }
+    }
+
+    await next();
+});
 app.UseAuthorization();
 
 app.MapStaticAssets();
