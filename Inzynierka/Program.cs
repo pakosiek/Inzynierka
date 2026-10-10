@@ -1,8 +1,9 @@
+using Inzynierka;
 using Inzynierka.Data;
 using Inzynierka.Models;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.EntityFrameworkCore;
 
 // Ominięcie limitu inotify (128 instancji) w środowisku Linux na Renderze
 Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
@@ -22,8 +23,11 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
     options.SignIn.RequireConfirmedAccount = true; // Wymaga potwierdzenia e-mail
+
+
 })
 .AddRoles<IdentityRole>()
+.AddErrorDescriber<PolishIdentityErrorDescriber>()
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddControllersWithViews();
