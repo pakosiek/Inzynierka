@@ -1,2 +1,22 @@
 ﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script>
+    $.extend($.validator.messages, {
+        required: "To pole jest wymagane.",
+        remote: "Proszę poprawić to pole.",
+        email: "Proszę podać prawidłowy adres e-mail.",
+        url: "Proszę podać prawidłowy adres URL.",
+        date: "Proszę podać prawidłową datę.",
+        dateISO: "Proszę podać prawidłową datę.",
+        number: "Proszę podać prawidłową liczbę.",
+        digits: "Proszę wpisać tylko cyfry.",
+        creditcard: "Proszę podać prawidłowy numer karty.",
+        equalTo: "Proszę wpisać tę samą wartość ponownie.",
+        maxlength: $.validator.format("Proszę wpisać nie więcej niż {0} znaków."),
+        minlength: $.validator.format("Proszę wpisać co najmniej {0} znaków."),
+        rangelength: $.validator.format("Proszę wpisać od {0} do {1} znaków."),
+        range: $.validator.format("Proszę podać wartość od {0} do {1}."),
+        max: $.validator.format("Proszę podać wartość mniejszą lub równą {0}."),
+        min: $.validator.format("Proszę podać wartość większą lub równą {0}.")
+    });
+</script>
 <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>

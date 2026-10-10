@@ -84,7 +84,7 @@
                 <div>
                     @if (User.IsInRole("Admin"))
                     {
-                        <a asp-action="Edit" asp-route-id="@Model.Id" class="text-muted text-decoration-none small ms-3" title="Edytuj ten zasób bezpośrednio">[Edytuj (Admin)]</a>
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="text-muted text-decoration-none small ms-3" title="Edytuj ten zasób bezpośrednio">[Edytuj (administrator)]</a>
                     }
                     else if (User.Identity.IsAuthenticated)
                     {

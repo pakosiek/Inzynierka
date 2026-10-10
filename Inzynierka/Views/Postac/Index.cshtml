@@ -1,4 +1,4 @@
-@model IEnumerable<Inzynierka.Models.Postac>
+﻿@model IEnumerable<Inzynierka.Models.Postac>
 
 @{
     ViewData["Title"] = "Panel Postaci";
@@ -142,9 +142,9 @@
                             <span class="text-muted">|</span>
                         }
                     }
-                    <a asp-action="Edit" asp-route-id="@item.Id" class="text-decoration-none ms-1">Edit</a> |
-                    <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none">Details</a> |
-                    <a asp-action="Delete" asp-route-id="@item.Id" class="text-decoration-none text-danger">Delete</a>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="text-decoration-none ms-1">Edytuj</a> |
+                    <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none">Szczegóły</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="text-decoration-none text-danger">Usuń</a>
                 </td>   
             </tr>
         }

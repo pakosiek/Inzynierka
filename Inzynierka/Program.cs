@@ -8,12 +8,12 @@ using Inzynierka.Services;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 
-// Ominięcie limitu inotify (128 instancji) w środowisku Linux na Renderze
+// Na Renderze włączamy odpytywanie plików, żeby nie przekroczyć limitu inotify.
 Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Połączenie z bazą danych (obsługa zmiennej środowiskowej z Rendera lub appsettings lokalnie)
+// Pobierz connection string ze środowiska lub z konfiguracji lokalnej.
 var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
                        ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
@@ -22,10 +22,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// 2. Poprawna, JEDNORAZOWA konfiguracja Identity z włączonym wymogiem potwierdzenia maila
+// Konfiguracja logowania i kont użytkowników.
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
-    options.SignIn.RequireConfirmedAccount = true; // Wymaga potwierdzenia e-mail
+    options.SignIn.RequireConfirmedAccount = true; // Konto musi mieć potwierdzony adres e-mail.
 
 
 })
@@ -36,7 +36,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
-// 3. Rejestracja serwisu wysyłającego maile
+// Rejestracja usługi wysyłającej wiadomości e-mail.
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 
 builder.Services.Configure<RequestLocalizationOptions>(options =>
@@ -67,7 +67,7 @@ using (var scope = app.Services.CreateScope())
     */
 }
 
-// Configure the HTTP request pipeline.
+// Konfiguracja obsługi żądań HTTP.
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -81,7 +81,7 @@ else
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseAuthentication(); // Bardzo ważne przy pracy z Identity!
+app.UseAuthentication(); // Uwierzytelnianie musi być uruchomione przed autoryzacją.
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -94,7 +94,7 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
-// 4. Inicjalizacja ról i konta Administratora
+// Utwórz wymagane role i przypisz rolę administratora wskazanemu kontu.
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
