@@ -8,7 +8,7 @@
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-2 mb-4">
         <h3 class="text-light mb-0"><i class="bi bi-shield-lock text-warning"></i> Zgłoszenia społeczności</h3>
-        <a asp-action="ZablokowaniUzytkownicy" class="btn btn-outline-secondary">Zablokowane konta</a>
+        <a asp-action="ZablokowaniUzytkownicy" class="btn btn-primary text-white fw-bold shadow-sm">Zablokowane konta</a>
     </div>
 
     @if (TempData["KomunikatModeracji"] is string komunikat)
@@ -86,7 +86,7 @@
                                 <div class="d-flex flex-column gap-2 align-items-center">
                                     <form asp-action="OdrzucZgloszenie" method="post" class="w-100">
                                         <input type="hidden" name="id" value="@item.Id" />
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Zignoruj</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Odrzuć zgłoszenie</button>
                                     </form>
                                     @if (item.Komentarz != null)
                                     {
@@ -101,6 +101,10 @@
                                         else if (autor?.CzyZablokowany == true)
                                         {
                                             <span class="badge bg-danger">Konto zablokowane</span>
+                                        }
+                                        else if (autor != null && kontaAdministratorow.Contains(autor.Id))
+                                        {
+                                            <span class="d-block text-muted small text-center" title="Konta administratorów są chronione przed blokadą.">Nie można zablokować administratora</span>
                                         }
                                         @if (!item.Komentarz.CzyUkryty)
                                         {
