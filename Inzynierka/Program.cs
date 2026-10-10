@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using Inzynierka.Services;
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
 
 // Ominięcie limitu inotify (128 instancji) w środowisku Linux na Renderze
 Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
@@ -37,7 +39,18 @@ builder.Services.AddRazorPages();
 // 3. Rejestracja serwisu wysyłającego maile
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    var culture = new CultureInfo("pl-PL");
+
+    options.DefaultRequestCulture = new RequestCulture(culture);
+    options.SupportedCultures = new[] { culture };
+    options.SupportedUICultures = new[] { culture };
+});
+
 var app = builder.Build();
+
+app.UseRequestLocalization();
 
 using (var scope = app.Services.CreateScope())
 {
