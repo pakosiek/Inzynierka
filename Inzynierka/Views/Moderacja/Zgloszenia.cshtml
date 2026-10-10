@@ -1,0 +1,95 @@
+﻿@model IEnumerable<Inzynierka.Models.ZgloszenieNaduzycia>
+
+@{
+    ViewData["Title"] = "Centrum Moderacji";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-2 mb-4">
+        <h3 class="text-light mb-0"><i class="bi bi-shield-lock text-warning"></i> Zgłoszenia społeczności</h3>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-secondary bg-dark text-light border-secondary text-center py-5">
+            <i class="bi bi-check-circle text-success fs-1 d-block mb-3"></i>
+            <h5>Brak nowych zgłoszeń.</h5>
+            <p class="text-muted mb-0">Społeczność zachowuje się wzorowo, możesz iść na kawę.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle border-secondary" style="border-radius: 8px; overflow: hidden;">
+                <thead class="table-secondary">
+                    <tr>
+                        <th style="width: 5%">ID</th>
+                        <th style="width: 15%">Zgłaszający</th>
+                        <th style="width: 20%">Powód zgłoszenia</th>
+                        <th style="width: 45%">Dotyczy (Kontekst)</th>
+                        <th style="width: 15%" class="text-center">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody class="border-secondary">
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-muted">#@item.Id</td>
+                            <td>
+                                <span class="badge bg-secondary">@item.Uzytkownik.UserName</span>
+                            </td>
+                            <td>
+                                <span class="text-warning fw-bold">@item.Powod</span>
+                            </td>
+                            <td>
+                                @if (item.KomentarzId != null)
+                                {
+                                    <div>
+                                        <span class="badge bg-info text-dark mb-1">Komentarz</span>
+                                        w <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.ZasobCyfrowyId" class="text-primary text-decoration-none">@item.ZasobCyfrowy.Tytul</a>
+                                    </div>
+                                    <div class="mt-2 text-muted small">
+                                        Autor: <strong class="text-light">@item.Komentarz.Uzytkownik?.UserName</strong>
+                                    </div>
+                                    <!-- Podgląd wulgarnego tekstu -->
+                                    <div class="fst-italic text-light border-start border-danger ps-2 mt-1 bg-secondary bg-opacity-10 p-2 rounded" style="max-height: 100px; overflow-y: auto; font-size: 0.9rem;">
+                                        "@item.Komentarz.Tresc"
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div>
+                                        <span class="badge bg-secondary mb-1">Błąd w danych zasobu</span>
+                                    </div>
+                                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.ZasobCyfrowyId" class="text-primary text-decoration-none fw-bold">
+                                        @item.ZasobCyfrowy.Tytul
+                                    </a>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column gap-2 align-items-center">
+                                    <!-- Przycisk fałszywego alarmu -->
+                                    <form asp-action="OdrzucZgloszenie" method="post" class="w-100">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100">Zignoruj</button>
+                                    </form>
+
+                                    <!-- Przycisk twardej moderacji -->
+                                    @if (item.KomentarzId != null)
+                                    {
+                                        <form asp-action="UsunKomentarz" method="post" class="w-100">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger w-100 fw-bold" onclick="return confirm('Na pewno ocenzurować ten komentarz?');">
+                                                Cenzuruj
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
