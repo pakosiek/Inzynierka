@@ -47,27 +47,27 @@ namespace Inzynierka.Areas.Identity.Pages.Account
         }
 
         /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
+        ///     Ten element jest częścią domyślnego interfejsu ASP.NET Core Identity i nie należy używać go bezpośrednio w kodzie.
+        ///     Może ulec zmianie lub zostać usunięty w kolejnych wersjach.
         /// </summary>
         [BindProperty]
         public InputModel Input { get; set; }
 
         /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
+        ///     Ten element jest częścią domyślnego interfejsu ASP.NET Core Identity i nie należy używać go bezpośrednio w kodzie.
+        ///     Może ulec zmianie lub zostać usunięty w kolejnych wersjach.
         /// </summary>
         public string ReturnUrl { get; set; }
 
         /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
+        ///     Ten element jest częścią domyślnego interfejsu ASP.NET Core Identity i nie należy używać go bezpośrednio w kodzie.
+        ///     Może ulec zmianie lub zostać usunięty w kolejnych wersjach.
         /// </summary>
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
 
         /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
+        ///     Ten element jest częścią domyślnego interfejsu ASP.NET Core Identity i nie należy używać go bezpośrednio w kodzie.
+        ///     Może ulec zmianie lub zostać usunięty w kolejnych wersjach.
         /// </summary>
         public class InputModel
         {
@@ -76,7 +76,7 @@ namespace Inzynierka.Areas.Identity.Pages.Account
             [Display(Name = "Adres e-mail")]
             public string Email { get; set; }
 
-            [Required(ErrorMessage = "Nazwa użytkowniak jest wymagana.")]
+            [Required(ErrorMessage = "Nazwa użytkownika jest wymagana.")]
             [StringLength(30, ErrorMessage = "{0} musi mieć co najmniej {2} i maksymalnie {1} znaków.", MinimumLength = 3)]
             [Display(Name = "Nazwa użytkownika")]
             public string Pseudonim { get; set; }
@@ -115,7 +115,7 @@ namespace Inzynierka.Areas.Identity.Pages.Account
 
                 if (result.Succeeded)
                 {
-                    _logger.LogInformation("User created a new account with password.");
+                    _logger.LogInformation("Utworzono konto użytkownika z hasłem.");
 
                     var userId = await _userManager.GetUserIdAsync(user);
                     var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -126,8 +126,8 @@ namespace Inzynierka.Areas.Identity.Pages.Account
                         values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
                         protocol: Request.Scheme);
 
-                    await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
-                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+                    await _emailSender.SendEmailAsync(Input.Email, "Potwierdź adres e-mail",
+                        $"Potwierdź konto, klikając <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>tutaj</a>.");
 
                     if (_userManager.Options.SignIn.RequireConfirmedAccount)
                     {
@@ -145,7 +145,7 @@ namespace Inzynierka.Areas.Identity.Pages.Account
                 }
             }
 
-            // If we got this far, something failed, redisplay form
+            // Jeśli kod dotarł do tego miejsca, rejestracja się nie powiodła. Wyświetl formularz ponownie.
             return Page();
         }
 
@@ -157,9 +157,9 @@ namespace Inzynierka.Areas.Identity.Pages.Account
             }
             catch
             {
-                throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
-                    $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor, or alternatively " +
-                    $"override the register page in /Areas/Identity/Pages/Account/Register.cshtml");
+                throw new InvalidOperationException($"Nie można utworzyć obiektu typu '{nameof(ApplicationUser)}'. " +
+                    $"Upewnij się, że '{nameof(ApplicationUser)}' nie jest klasą abstrakcyjną i ma konstruktor bez parametrów albo " +
+                    $"zastąp stronę rejestracji w /Areas/Identity/Pages/Account/Register.cshtml");
             }
         }
 
@@ -167,7 +167,7 @@ namespace Inzynierka.Areas.Identity.Pages.Account
         {
             if (!_userManager.SupportsUserEmail)
             {
-                throw new NotSupportedException("The default UI requires a user store with email support.");
+                throw new NotSupportedException("Domyślny interfejs wymaga magazynu użytkowników obsługującego adresy e-mail.");
             }
             return (IUserEmailStore<ApplicationUser>)_userStore;
         }
