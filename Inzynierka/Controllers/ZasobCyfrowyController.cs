@@ -884,6 +884,48 @@ namespace Inzynierka.Controllers
             return Json(new { success = true, likes, dislikes });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ZglosKomentarz(int komentarzId, string powod)
+        {
+            if (!User.Identity!.IsAuthenticated)
+            {
+                return Json(new { success = false, message = "Musisz być zalogowany." });
+            }
+
+            var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+
+            // 1. Sprawdzamy, czy użytkownik już czasem nie zgłosił tego samego komentarza
+            var czyJuzZgloszono = await _context.ZgloszeniaNaduzycia
+                .AnyAsync(z => z.KomentarzId == komentarzId && z.UzytkownikId == userId);
+
+            if (czyJuzZgloszono)
+            {
+                return Json(new { success = false, message = "Już zgłosiłeś ten komentarz." });
+            }
+
+            // 2. Pobieramy komentarz, żeby dowiedzieć się, jakiej gry (ZasobCyfrowyId) dotyczy
+            var komentarz = await _context.Komentarze.FindAsync(komentarzId);
+            if (komentarz == null)
+            {
+                return Json(new { success = false, message = "Komentarz nie istnieje." });
+            }
+
+            // 3. Tworzymy i zapisujemy zgłoszenie
+            var zgloszenie = new ZgloszenieNaduzycia
+            {
+                KomentarzId = komentarzId,
+                ZasobCyfrowyId = komentarz.ZasobCyfrowyId, // Przypisujemy do konkretnej gry
+                UzytkownikId = userId!,
+                Powod = powod,
+                CzyRozpatrzone = false
+            };
+
+            _context.ZgloszeniaNaduzycia.Add(zgloszenie);
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true });
+        }
         private bool ZasobCyfrowyExists(int id)
         {
             return _context.ZasobyCyfrowe.Any(e => e.Id == id);
