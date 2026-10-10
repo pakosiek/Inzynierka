@@ -14,14 +14,14 @@
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
             <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control bg-dark text-light border-secondary" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+                <input asp-for="Input.Email" class="form-control bg-dark text-light border-secondary" autocomplete="username" aria-required="true" placeholder="nazwa@gmail.com" />
                 <label asp-for="Input.Email" class="text-muted">Adres e-mail</label>
                 <span asp-validation-for="Input.Email" class="text-danger"></span>
             </div>
 
             <div class="form-floating mb-3">
                 <input asp-for="Input.Pseudonim" class="form-control bg-dark text-light border-secondary" aria-required="true" placeholder="Wpisz wyświetlaną nazwę" />
-                <label asp-for="Input.Pseudonim" class="text-muted">Pseudonim</label>
+                <label asp-for="Input.Pseudonim" class="text-muted">Nazwa użytkownika</label>
                 <span asp-validation-for="Input.Pseudonim" class="text-danger"></span>
             </div>
 
