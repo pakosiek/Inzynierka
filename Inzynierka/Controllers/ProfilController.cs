@@ -133,6 +133,7 @@ namespace Inzynierka.Controllers
         // --------------------------------------
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ZmienAwatar(IFormFile awatar)
         {
             try

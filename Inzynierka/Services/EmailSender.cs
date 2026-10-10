@@ -14,10 +14,9 @@ public class EmailSender : IEmailSender
         // Pobieramy klucz API Brevo ze zmiennych środowiskowych Rendera
         var apiKey = Environment.GetEnvironmentVariable("BREVO_API_KEY");
 
-        // Jeśli klucz nie jest ustawiony (np. lokalnie), możesz wpisać go na chwilę tutaj testowo
-        if (string.IsNullOrEmpty(apiKey))
+        if (string.IsNullOrWhiteSpace(apiKey))
         {
-            apiKey = "TUTAJ_WKLEJ_KLUCZ_API_LOKALNIE_JESI_CHCESZ";
+            throw new InvalidOperationException("Brak konfiguracji BREVO_API_KEY.");
         }
 
         var url = "https://api.brevo.com/v3/smtp/email";
@@ -37,18 +36,11 @@ public class EmailSender : IEmailSender
         client.DefaultRequestHeaders.Clear();
         client.DefaultRequestHeaders.Add("api-key", apiKey);
 
-        try
+        var response = await client.PostAsync(url, content);
+        if (!response.IsSuccessStatusCode)
         {
-            var response = await client.PostAsync(url, content);
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorResponse = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"Błąd wysyłania emaila przez Brevo: {errorResponse}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Wyjątek podczas wysyłania emaila: {ex.Message}");
+            var errorResponse = await response.Content.ReadAsStringAsync();
+            throw new HttpRequestException($"Brevo nie wysłało wiadomości (HTTP {(int)response.StatusCode}): {errorResponse}");
         }
     }
 }

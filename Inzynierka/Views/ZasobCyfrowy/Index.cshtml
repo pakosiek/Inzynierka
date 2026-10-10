@@ -142,9 +142,11 @@
                     @Html.DisplayFor(modelItem => item.ZasobNadrzedny.Tytul)
                 </td>
                 <td>
-                    @if (item.Status.ToString() == "Oczekujacy")
+                    @if (item.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony)
                     {
-                        <a asp-action="Zatwierdz" asp-route-id="@item.Id" class="text-success fw-bold text-decoration-none">Zatwierdź</a> <span class="text-muted">|</span>
+                        <form asp-action="Zatwierdz" asp-route-id="@item.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-link p-0 text-success fw-bold text-decoration-none">@(item.Status == Inzynierka.Models.StatusZasobu.Odrzucony ? "Przywróć do katalogu" : "Zatwierdź")</button>
+                        </form> <span class="text-muted">|</span>
                     }
                     <a asp-action="Edit" asp-route-id="@item.Id">Edytuj</a> |
                     <a asp-action="Details" asp-route-id="@item.Id">Szczegóły</a> |
@@ -154,6 +156,17 @@
         }
     </tbody>
 </table>
+
+@if ((int)ViewBag.LiczbaStron > 1)
+{
+    <nav class="d-flex justify-content-between align-items-center mb-4">
+        <span>Strona @ViewBag.Strona z @ViewBag.LiczbaStron</span>
+        <div class="btn-group">
+            @if ((int)ViewBag.Strona > 1) { <a class="btn btn-outline-primary" asp-action="Index" asp-route-strona="@((int)ViewBag.Strona - 1)">Poprzednia</a> }
+            @if ((int)ViewBag.Strona < (int)ViewBag.LiczbaStron) { <a class="btn btn-outline-primary" asp-action="Index" asp-route-strona="@((int)ViewBag.Strona + 1)">Nast&#281;pna</a> }
+        </div>
+    </nav>
+}
 
 @section Scripts {
     <script>

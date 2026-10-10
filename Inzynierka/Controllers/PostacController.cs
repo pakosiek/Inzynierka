@@ -264,7 +264,8 @@ public class PostacController : Controller
     }
 
     [HttpPost]
-    [Authorize] // <-- Ponownie: dostęp dla wszystkich zalogowanych, ale logika w środku robi magię
+    [ValidateAntiForgeryToken]
+    [Authorize] // Zwykły użytkownik może anulować tylko oczekujące zgłoszenie.
     public async Task<IActionResult> UsunPrzypisanieGry(int postacId, int zasobId)
     {
         var relacja = await _context.PostacieZasobow
@@ -300,7 +301,8 @@ public class PostacController : Controller
     }
 
     [HttpPost]
-    [Authorize] // <-- Usunięto Roles = "Admin", każdy zalogowany może zgłaszać
+    [ValidateAntiForgeryToken]
+    [Authorize] // Zalogowani użytkownicy mogą zgłaszać przypisania.
     public async Task<IActionResult> DodajPrzypisanieGry(int postacId, int zasobId, string rola)
     {
         var relacja = new Inzynierka.Models.PostacZasobu
@@ -347,7 +349,9 @@ public class PostacController : Controller
         return View(postac);
     }
 
-    // POST/GET: Postac/Zatwierdz/5
+    // POST: Postac/Zatwierdz/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Zatwierdz(int? id)
     {
@@ -471,6 +475,7 @@ public class PostacController : Controller
         return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
     }
     [HttpPost]
+    [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> ZatwierdzWGrze(int postacId, int zasobId)
     {
@@ -620,6 +625,7 @@ public class PostacController : Controller
         return RedirectToAction(nameof(Index));
     }
     [HttpPost]
+    [ValidateAntiForgeryToken]
     [Authorize] // Tylko zalogowani mogą dodawać do ulubionych
     public async Task<IActionResult> ToggleUlubione(int postacId)
     {

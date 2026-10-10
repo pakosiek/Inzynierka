@@ -28,20 +28,23 @@ namespace Inzynierka.Controllers
 
         // GET: ZasobCyfrowy
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int strona = 1)
         {
+            const int rozmiarStrony = 20;
+            strona = Math.Max(1, strona);
             var zasoby = _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
                 .Include(z => z.ZasobNadrzedny)
-                .Include(z => z.Uzytkownik);
-
+                .Include(z => z.Uzytkownik)
+                .OrderByDescending(z => z.Status == StatusZasobu.Oczekujacy)
+                .ThenByDescending(z => z.Id);
+            var liczbaZasobow = await zasoby.CountAsync();
+            ViewBag.Strona = strona;
+            ViewBag.LiczbaStron = Math.Max(1, (int)Math.Ceiling(liczbaZasobow / (double)rozmiarStrony));
             ViewBag.OczekujaceEdycje = await _context.EdycjeZasobow
-                .Include(e => e.ZasobCyfrowy)
-                .Include(e => e.Uzytkownik)
-                .Where(e => e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
-                .ToListAsync();
-
-            return View(await zasoby.ToListAsync());
+                .Include(e => e.ZasobCyfrowy).Include(e => e.Uzytkownik)
+                .Where(e => e.Status == StatusZasobu.Oczekujacy).ToListAsync();
+            return View(await zasoby.Skip((strona - 1) * rozmiarStrony).Take(rozmiarStrony).ToListAsync());
         }
 
         // GET: ZasobCyfrowy/Details/5
@@ -59,7 +62,9 @@ namespace Inzynierka.Controllers
                     .ThenInclude(pz => pz.Postac)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
-            if (zasobCyfrowy == null) return NotFound();
+            if (zasobCyfrowy == null ||
+                (zasobCyfrowy.Status != StatusZasobu.Zatwierdzony && !User.IsInRole("Admin")))
+                return NotFound();
 
             // --- PAGINACJA KOMENTARZY ---
             int limitKomentarzy = 5;
@@ -536,7 +541,9 @@ namespace Inzynierka.Controllers
             }
         }
 
-        // POST/GET: ZasobCyfrowy/Zatwierdz/5
+        // POST: ZasobCyfrowy/Zatwierdz/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Zatwierdz(int? id)
         {
@@ -602,9 +609,18 @@ namespace Inzynierka.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize]
         public async Task<IActionResult> ZaktualizujBiblioteke(int zasobId, int wartoscOceny, int statusZasobu)
         {
+            if (wartoscOceny < 0 || wartoscOceny > 10 || statusZasobu < 1 || statusZasobu > 5)
+                return BadRequest();
+
+            var zasobJestWidoczny = await _context.ZasobyCyfrowe
+                .AnyAsync(z => z.Id == zasobId && z.Status == StatusZasobu.Zatwierdzony);
+            if (!zasobJestWidoczny)
+                return NotFound();
+
             var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
 
             var wpis = await _context.Oceny
@@ -843,6 +859,11 @@ namespace Inzynierka.Controllers
                 }
             }
 
+            var zasobJestPubliczny = await _context.ZasobyCyfrowe
+                .AnyAsync(z => z.Id == zasobCyfrowyId && z.Status == StatusZasobu.Zatwierdzony);
+            if (!zasobJestPubliczny)
+                return NotFound();
+
             var komentarz = new Komentarz
             {
                 ZasobCyfrowyId = zasobCyfrowyId,
@@ -869,6 +890,11 @@ namespace Inzynierka.Controllers
             var komentarz = await _context.Komentarze.FirstOrDefaultAsync(k => k.Id == komentarzId);
             if (komentarz == null || komentarz.CzyUkryty)
                 return Json(new { success = false, message = "Nie można ocenić ukrytego komentarza." });
+
+            var zasobJestPubliczny = await _context.ZasobyCyfrowe
+                .AnyAsync(z => z.Id == komentarz.ZasobCyfrowyId && z.Status == StatusZasobu.Zatwierdzony);
+            if (!zasobJestPubliczny)
+                return Json(new { success = false, message = "Ten zasób nie jest publiczny." });
 
             var reakcja = await _context.ReakcjeKomentarzy
                 .FirstOrDefaultAsync(r => r.KomentarzId == komentarzId && r.UzytkownikId == userId);
@@ -924,6 +950,11 @@ namespace Inzynierka.Controllers
             {
                 return Json(new { success = false, message = "Komentarz nie istnieje lub został ukryty." });
             }
+
+            var zasobJestPubliczny = await _context.ZasobyCyfrowe
+                .AnyAsync(z => z.Id == komentarz.ZasobCyfrowyId && z.Status == StatusZasobu.Zatwierdzony);
+            if (!zasobJestPubliczny)
+                return Json(new { success = false, message = "Ten zasób nie jest publiczny." });
 
             // 3. Tworzymy i zapisujemy zgłoszenie
             var zgloszenie = new ZgloszenieNaduzycia

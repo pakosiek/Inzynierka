@@ -126,8 +126,18 @@ namespace Inzynierka.Areas.Identity.Pages.Account
                         values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
                         protocol: Request.Scheme);
 
-                    await _emailSender.SendEmailAsync(Input.Email, "Potwierdź adres e-mail",
-                        $"Potwierdź konto, klikając <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>tutaj</a>.");
+                    try
+                    {
+                        await _emailSender.SendEmailAsync(Input.Email, "Potwierdź adres e-mail",
+                            $"Potwierdź konto, klikając <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>tutaj</a>.");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Nie udało się wysłać wiadomości potwierdzającej.");
+                        await _userManager.DeleteAsync(user);
+                        ModelState.AddModelError(string.Empty, "Nie udało się wysłać wiadomości potwierdzającej. Spróbuj ponownie później.");
+                        return Page();
+                    }
 
                     if (_userManager.Options.SignIn.RequireConfirmedAccount)
                     {

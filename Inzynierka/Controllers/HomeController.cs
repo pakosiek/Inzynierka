@@ -19,6 +19,7 @@ namespace Inzynierka.Controllers
             // 1. Ostatnio dodane nowości (np. 4 najnowsze zasoby z uwzględnieniem kategorii)
             var ostatnieZasoby = await _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
+                .Where(z => z.Status == StatusZasobu.Zatwierdzony)
                 .OrderByDescending(z => z.Id)
                 .Take(4)
                 .ToListAsync();
@@ -26,6 +27,7 @@ namespace Inzynierka.Controllers
             // 2. Najwyżej oceniane (globalny ranking na podstawie średniej ocen > 0)
             var najwyzejOceniane = await _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
+                .Where(z => z.Status == StatusZasobu.Zatwierdzony)
                 .Select(z => new {
                     Zasob = z,
                     SredniaOcen = _context.Oceny
@@ -46,6 +48,11 @@ namespace Inzynierka.Controllers
         }
 
         public IActionResult Privacy()
+        {
+            return View();
+        }
+
+        public IActionResult Error()
         {
             return View();
         }
