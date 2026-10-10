@@ -4,6 +4,7 @@ using Inzynierka.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
+using Inzynierka.Services;
 
 // Ominięcie limitu inotify (128 instancji) w środowisku Linux na Renderze
 Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
