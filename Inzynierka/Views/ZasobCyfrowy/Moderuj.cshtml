@@ -20,10 +20,35 @@
     var nowePostacie = (ViewBag.ProponowanePostacie as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(p => p).ToList();
     bool postacieZmienione = nowePostacie.Any() && !starePostacie.SequenceEqual(nowePostacie);
 
-    // 3. Prawdziwe porównanie słowników dla Cech
-    var stareCechy = Model.AktualneCechy != null ? string.Join("|", Model.AktualneCechy.OrderBy(c => c.Key).Select(c => c.Key + c.Value)) : "";
-    var noweCechy = Model.ProponowaneCechy != null ? string.Join("|", Model.ProponowaneCechy.OrderBy(c => c.Key).Select(c => c.Key + c.Value)) : "";
-    bool cechyZmienione = Model.ProponowaneCechy != null && Model.ProponowaneCechy.Any() && stareCechy != noweCechy;
+    // Kolejność zaznaczonych opcji i odstępy po przecinkach nie zmieniają znaczenia cechy.
+    string NormalizujWartoscCechy(string? wartosc)
+    {
+        if (string.IsNullOrWhiteSpace(wartosc))
+        {
+            return string.Empty;
+        }
+
+        return string.Join(",", wartosc
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(element => element.Trim())
+            .OrderBy(element => element, StringComparer.OrdinalIgnoreCase));
+    }
+
+    var wszystkieNazwyCech = Model.AktualneCechy.Keys
+        .Union(Model.ProponowaneCechy.Keys)
+        .OrderBy(nazwa => nazwa)
+        .ToList();
+
+    var zmienioneNazwyCech = wszystkieNazwyCech
+        .Where(nazwa =>
+        {
+            Model.AktualneCechy.TryGetValue(nazwa, out var aktualnaWartosc);
+            Model.ProponowaneCechy.TryGetValue(nazwa, out var proponowanaWartosc);
+            return NormalizujWartoscCechy(aktualnaWartosc) != NormalizujWartoscCechy(proponowanaWartosc);
+        })
+        .ToHashSet(StringComparer.Ordinal);
+
+    bool cechyZmienione = zmienioneNazwyCech.Count > 0;
 }
 
 <h2 class="text-light mb-4">Weryfikacja proponowanych zmian</h2>
@@ -298,12 +323,17 @@
                     <div class="row m-0">
                         <div class="col-md-6 border-end @(cechyZmienione ? "border-warning" : "border-secondary")">
                             <p class="text-muted mb-2 small">Aktualne cechy:</p>
-                            <ul class="@(cechyZmienione ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">
-                                @foreach (var cecha in Model.AktualneCechy)
+                            <ul class="list-unstyled mb-0">
+                                @foreach (var nazwaCechy in wszystkieNazwyCech)
                                 {
-                                    <li><strong>@cecha.Key:</strong> @cecha.Value</li>
+                                    var zmieniona = zmienioneNazwyCech.Contains(nazwaCechy);
+                                    var maAktualnaWartosc = Model.AktualneCechy.TryGetValue(nazwaCechy, out var aktualnaWartosc);
+                                    <li class="mb-1 @(zmieniona ? "text-danger text-decoration-line-through text-opacity-75" : "text-light")">
+                                        <strong>@nazwaCechy:</strong> @(maAktualnaWartosc ? aktualnaWartosc : "Brak")
+                                        <span class="badge ms-1 @(zmieniona ? "bg-danger" : "bg-secondary")">@(zmieniona ? "Zmieniono" : "Bez zmian")</span>
+                                    </li>
                                 }
-                                @if (!Model.AktualneCechy.Any())
+                                @if (wszystkieNazwyCech.Count == 0)
                                 {
                                     <li class="text-muted list-unstyled">Brak zdefiniowanych cech</li>
                                 }
@@ -311,17 +341,19 @@
                         </div>
                         <div class="col-md-6">
                             <p class="small mb-2 @(cechyZmienione ? "text-success fw-bold" : "text-muted")">Proponowane nowe cechy:</p>
-                            <ul class="@(cechyZmienione ? "text-success" : "text-light text-opacity-50")">
-                                @if (cechyZmienione)
+                            <ul class="list-unstyled mb-0">
+                                @foreach (var nazwaCechy in wszystkieNazwyCech)
                                 {
-                                    foreach (var cecha in Model.ProponowaneCechy)
-                                    {
-                                        <li><strong>@cecha.Key:</strong> @cecha.Value</li>
-                                    }
+                                    var zmieniona = zmienioneNazwyCech.Contains(nazwaCechy);
+                                    var maProponowanaWartosc = Model.ProponowaneCechy.TryGetValue(nazwaCechy, out var proponowanaWartosc);
+                                    <li class="mb-1 @(zmieniona ? "text-success" : "text-light text-opacity-75")">
+                                        <strong>@nazwaCechy:</strong> @(maProponowanaWartosc ? proponowanaWartosc : "Usunięto")
+                                        <span class="badge ms-1 @(zmieniona ? "bg-success" : "bg-secondary")">@(zmieniona ? "Zmieniono" : "Bez zmian")</span>
+                                    </li>
                                 }
-                                else
+                                @if (wszystkieNazwyCech.Count == 0)
                                 {
-                                    <li class="text-muted list-unstyled fst-italic">Brak zmian</li>
+                                    <li class="text-muted fst-italic">Brak proponowanych cech</li>
                                 }
                             </ul>
                         </div>
