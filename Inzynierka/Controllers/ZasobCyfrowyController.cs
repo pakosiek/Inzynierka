@@ -3,6 +3,7 @@ using Inzynierka.Data;
 using Inzynierka.Models;
 using Inzynierka.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -19,11 +20,16 @@ namespace Inzynierka.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public ZasobCyfrowyController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment)
+        public ZasobCyfrowyController(
+            ApplicationDbContext context,
+            IWebHostEnvironment webHostEnvironment,
+            UserManager<ApplicationUser> userManager)
         {
             _context = context;
             _webHostEnvironment = webHostEnvironment;
+            _userManager = userManager;
         }
 
         // GET: ZasobCyfrowy
@@ -89,22 +95,17 @@ namespace Inzynierka.Controllers
                 .Take(limitKomentarzy)
                 .ToListAsync();
 
-            // Pobieramy odpowiedzi (wszystkie dla tej gry, RenderWatek i tak wyłuska tylko te potrzebne)
             var odpowiedzi = await _context.Komentarze
                 .Include(k => k.Uzytkownik)
                 .Include(k => k.Reakcje)
                 .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId != null)
                 .ToListAsync();
 
-            // Sklejamy i wysyłamy do widoku
             var wyselekcjonowaneKomentarze = new List<Komentarz>();
             wyselekcjonowaneKomentarze.AddRange(pobraneGlowne);
             wyselekcjonowaneKomentarze.AddRange(odpowiedzi);
 
             zasobCyfrowy.Komentarze = wyselekcjonowaneKomentarze;
-            // ----------------------------
-
-            // NOWOŚĆ: Pobieramy wszystkie zasoby podrzędne (Sequele, Dodatki, Adaptacje)
             ViewBag.ZasobyPodrzedne = await _context.ZasobyCyfrowe
                 .Where(z => z.ZasobNadrzednyId == id && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
                 .ToListAsync();
@@ -335,13 +336,45 @@ namespace Inzynierka.Controllers
             var zasobCyfrowy = await _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
                 .Include(z => z.ZasobNadrzedny)
+                .Include(z => z.Uzytkownik)
                 .Include(z => z.GatunkiZasobu).ThenInclude(gz => gz.Gatunek)
                 .Include(z => z.CechyZasobu).ThenInclude(cz => cz.CechaKategorii)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (zasobCyfrowy == null) return NotFound();
 
+            ViewBag.AutorJestAdministratorem = zasobCyfrowy.Uzytkownik != null
+                && await _userManager.IsInRoleAsync(zasobCyfrowy.Uzytkownik, "Admin");
+
             return View(zasobCyfrowy);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ZablokujTworce(int id)
+        {
+            var zasob = await _context.ZasobyCyfrowe
+                .Include(z => z.Uzytkownik)
+                .FirstOrDefaultAsync(z => z.Id == id);
+
+            if (zasob?.Uzytkownik == null)
+                return NotFound();
+
+            if (await _userManager.IsInRoleAsync(zasob.Uzytkownik, "Admin"))
+            {
+                TempData["BladModeracji"] = "Nie można zablokować konta administratora.";
+                return RedirectToAction(nameof(Delete), new { id });
+            }
+
+            if (!zasob.Uzytkownik.CzyZablokowany)
+            {
+                zasob.Uzytkownik.CzyZablokowany = true;
+                await _context.SaveChangesAsync();
+                TempData["KomunikatModeracji"] = $"Zablokowano konto {zasob.Uzytkownik.Pseudonim}.";
+            }
+
+            return RedirectToAction(nameof(Delete), new { id });
         }
 
         // GET: ZasobCyfrowy/Moderuj
@@ -502,7 +535,7 @@ namespace Inzynierka.Controllers
                     }
                 }
 
-                // NOWOŚĆ: Akceptacja Cech
+                // Zapisuje zatwierdzone cechy zasobu.
                 if (model.ZastosujCechy && !string.IsNullOrWhiteSpace(edycja.ProponowaneCechyJson))
                 {
                     _context.RemoveRange(zasob.CechyZasobu);

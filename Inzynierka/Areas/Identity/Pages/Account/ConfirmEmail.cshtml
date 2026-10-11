@@ -1,0 +1,20 @@
+@page
+@model Inzynierka.Areas.Identity.Pages.Account.ConfirmEmailModel
+@{
+    ViewData["Title"] = "Potwierdzenie adresu e-mail";
+}
+
+<div class="container py-4">
+    @if (Model.EmailConfirmed)
+    {
+        <div class="alert alert-success bg-dark text-light border-success" role="status">
+            Adres e-mail został potwierdzony. Możesz teraz <a asp-page="./Login" class="alert-link">zalogować się</a>.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-danger bg-dark text-light border-danger" role="alert">
+            Nie udało się potwierdzić adresu e-mail. Sprawdź, czy link jest aktualny, albo <a asp-page="./ResendEmailConfirmation" class="alert-link">wyślij ponownie wiadomość aktywacyjną</a>.
+        </div>
+    }
+</div>

@@ -1,15 +1,12 @@
 ﻿@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
 
 @{
-    // Ustawiamy ładny tytuł na karcie przeglądarki
     ViewData["Title"] = "Katalog Zasobów";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
-    <!-- Usunąłem text-light, żeby tekst przyjął domyślny kolor (będzie widoczny i na jasnym, i na ciemnym tle) -->
     <h2 class="m-0">Katalog Zasobów</h2>
 
-    <!-- Dodane bezpieczne znaki zapytania (Null-conditional operator) -->
     @if (User?.Identity?.IsAuthenticated == true)
     {
         <a asp-action="Create" class="btn btn-success fw-bold">
@@ -22,11 +19,7 @@
     }
 </div>
 
-<!-- ========================================================================= -->
-<!-- NOWOŚĆ: TABELA Z OCZEKUJĄCYMI POPRAWKAMI OPISÓW (WIDOCZNA TYLKO GDY SĄ EDYCJE) -->
-<!-- ========================================================================= -->
 @{
-    // Bezpieczne rzutowanie na konkretny typ zamiast dynamic
     var oczekujace = ViewBag.OczekujaceEdycje as IEnumerable<Inzynierka.Models.EdycjaZasobu>;
 }
 
@@ -68,9 +61,6 @@
         </div>
     </div>
 }
-<!-- ========================================================================= -->
-<!-- KONIEC NOWOŚCI -->
-<!-- ========================================================================= -->
 <table class="table">
     <thead>
         <tr>
@@ -105,7 +95,6 @@
                 <td class="align-middle" style="max-width: 400px; word-wrap: break-word; word-break: break-word;">
                     @if (!string.IsNullOrEmpty(item.Opis) && item.Opis.Length > 150)
                     {
-                        // Ucinamy przy 150 znakach, żeby tabela wyglądała zgrabnie
                         var shortText = item.Opis.Substring(0, 150) + "...";
                         var uniqueId = "zasob_" + item.Id;
 

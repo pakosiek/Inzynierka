@@ -184,14 +184,14 @@ namespace Inzynierka.Controllers
 
                 foreach (var cecha in cechyDlaKategorii)
                 {
-                    // KROK 1: Pobieramy wszystkie surowe ciągi znaków z bazy do pamięci RAM, 
+                    // Pobranie surowych wartości z bazy przed ich przetworzeniem.
                     // ponieważ SQL nie potrafi domyślnie używać metody .Split(',')
                     var suroweWartosci = await _context.CechyZasobow
                         .Where(cz => cz.CechaKategoriiId == cecha.Id && !string.IsNullOrWhiteSpace(cz.Wartosc))
                         .Select(cz => cz.Wartosc)
                         .ToListAsync();
 
-                    // KROK 2: Rozbijamy po przecinku, czyścimy ze spacji, grupujemy i sortujemy w C#
+                    // Podział wartości, usunięcie spacji, grupowanie i sortowanie.
                     var najczestszeWartosci = suroweWartosci
                         .SelectMany(w => w.Split(',', StringSplitOptions.RemoveEmptyEntries))
                         .Select(w => w.Trim()) // Usuwa spacje przed i po (np. " Sega" -> "Sega")
@@ -239,7 +239,7 @@ namespace Inzynierka.Controllers
                         cz.Wartosc.Contains(wybranaCechaWartosc)));
                 }
 
-                // NOWOŚĆ: Logika sortowania przed dociągnięciem wyników z bazy
+                // Sortowanie wyników przed pobraniem ich z bazy.
                 switch (sortowanie)
                 {
                     case "srednia":

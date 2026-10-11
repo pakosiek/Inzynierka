@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Usuń";
+    var autor = Model.Uzytkownik;
 }
 
 <h1>Usuń</h1>
@@ -9,6 +10,14 @@
 <h3>Czy na pewno chcesz usunąć ten element?</h3>
 <div>
     <h4>Zasób cyfrowy</h4>
+    @if (TempData["BladModeracji"] is string blad)
+    {
+        <div class="alert alert-danger" role="alert">@blad</div>
+    }
+    @if (TempData["KomunikatModeracji"] is string komunikat)
+    {
+        <div class="alert alert-success" role="status">@komunikat</div>
+    }
     <hr />
     <dl class="row">
         <dt class = "col-sm-2">
@@ -33,19 +42,27 @@
             @Html.DisplayNameFor(model => model.Kategoria)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Kategoria.KategoriaId)
+            @Html.DisplayFor(model => model.Kategoria.Nazwa)
         </dd>
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.UzytkownikId)
+            Autor
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.UzytkownikId)
+            @if (Model.Uzytkownik != null)
+            {
+                <div><strong>@(string.IsNullOrWhiteSpace(Model.Uzytkownik.Pseudonim) ? Model.Uzytkownik.UserName : Model.Uzytkownik.Pseudonim)</strong></div>
+                <div>@Model.Uzytkownik.Email</div>
+            }
+            else
+            {
+                <span class="text-muted">Brak danych autora</span>
+            }
         </dd>
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.ZasobNadrzedny)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ZasobNadrzedny.Tytul)
+            @(Model.ZasobNadrzedny?.Tytul ?? "—")
         </dd>
     </dl>
     
@@ -54,4 +71,19 @@
         <input type="submit" value="Usuń" class="btn btn-danger" /> |
         <a asp-action="Index">Wróć do listy</a>
     </form>
+    @if (autor != null && ViewBag.AutorJestAdministratorem != true)
+    {
+        <div class="mt-3">
+            @if (autor.CzyZablokowany)
+            {
+                <span class="badge bg-danger">Konto autora jest zablokowane</span>
+            }
+            else
+            {
+                <form asp-action="ZablokujTworce" asp-route-id="@Model.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Zablokować konto użytkownika @(autor.Pseudonim ?? autor.UserName)? Będzie zablokowane do ręcznego odblokowania.');">Zablokuj konto autora</button>
+                </form>
+            }
+        </div>
+    }
 </div>

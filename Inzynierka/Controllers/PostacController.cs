@@ -32,7 +32,6 @@ public class PostacController : Controller
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .AsQueryable();
 
-        // NOWOŚĆ: Pobieramy wszystkie oczekujące edycje postaci (żeby wiedzieć, na których wyświetlić przycisk Moderuj)
         ViewBag.OczekujaceEdycje = await _context.EdycjePostaci
             .Where(e => e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
             .ToListAsync();
@@ -138,7 +137,6 @@ public class PostacController : Controller
                 _context.Add(postac);
                 await _context.SaveChangesAsync();
 
-                // 3. MAGIA UX: Dodawanie relacji, jeśli dodajemy postać z poziomu gry
                 if (zasobId.HasValue && !string.IsNullOrEmpty(rola))
                 {
                     var relacja = new PostacZasobu
@@ -154,7 +152,6 @@ public class PostacController : Controller
 
                     if (zasobId.HasValue && zasobId.Value > 0)
                     {
-                        // TUTAJ JEST POPRAWKA: Wracamy do widoku Details, a nie Edit!
                         return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId.Value });
                     }
 
@@ -657,7 +654,7 @@ public class PostacController : Controller
             {
                 PostacId = postacId,
                 UzytkownikId = userId,
-                DataDodania = DateTime.UtcNow // <-- TUTAJ ZMIANA
+                DataDodania = DateTime.UtcNow
             };
             _context.UlubionePostacie.Add(noweUlubione);
             czyDodano = true;

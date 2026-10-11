@@ -24,7 +24,7 @@ public class EmailSender : IEmailSender
         // Tworzymy strukturę żądania wymaganą przez API Brevo
         var payload = new
         {
-            sender = new { name = "Moja Biblioteka", email = "mojabibliotekacyfrowa@gmail.com" }, // TUTAJ MUSI BYĆ TWÓJ ZWERYFIKOWANY E-MAIL Z BREVO
+            sender = new { name = "Moja Biblioteka", email = "mojabibliotekacyfrowa@gmail.com" }, // Adres nadawcy musi być zweryfikowany w Brevo.
             to = new[] { new { email = email } },
             subject = subject,
             htmlContent = htmlMessage
