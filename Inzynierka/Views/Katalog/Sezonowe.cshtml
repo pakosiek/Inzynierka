@@ -8,6 +8,24 @@
     var nazwaCechyDaty = Model.Kategoria == "ANIME"
         ? "Sezon"
         : "Data premiery";
+
+    var dzisiaj = DateTime.Today;
+    var domyslnaPoraRoku = dzisiaj.Month switch
+    {
+        12 => "Zima",
+        1 or 2 => "Zima",
+        >= 3 and <= 5 => "Wiosna",
+        >= 6 and <= 8 => "Lato",
+        _ => "Jesień"
+    };
+    var domyslnyRok = dzisiaj.Month == 12 ? dzisiaj.Year + 1 : dzisiaj.Year;
+    var czesciAktualnegoSezonu = Model.AktualnySezon.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var poraRokuDoSkoku = czesciAktualnegoSezonu.Length == 2
+        ? czesciAktualnegoSezonu[0]
+        : domyslnaPoraRoku;
+    var rokDoSkoku = czesciAktualnegoSezonu.Length == 2 && int.TryParse(czesciAktualnegoSezonu[1], out var odczytanyRok)
+        ? odczytanyRok
+        : domyslnyRok;
 }
 
 <div class="container mt-4">
@@ -36,6 +54,38 @@
                 @sezon
             </a>
         }
+
+        <form asp-action="Sezonowe" method="get" class="ms-lg-auto d-flex flex-wrap align-items-center gap-2">
+            <input type="hidden" name="kategoria" value="@Model.Kategoria" />
+            <label class="text-light small mb-0" for="poraRoku">Przejdź do:</label>
+            <select class="form-select form-select-sm bg-dark text-light border-secondary w-auto" id="poraRoku" name="poraRoku">
+                @foreach (var pora in new[] { "Zima", "Wiosna", "Lato", "Jesień" })
+                {
+                    if (pora == poraRokuDoSkoku)
+                    {
+                        <option value="@pora" selected>@pora</option>
+                    }
+                    else
+                    {
+                        <option value="@pora">@pora</option>
+                    }
+                }
+            </select>
+            <select class="form-select form-select-sm bg-dark text-light border-secondary w-auto" id="rok" name="rok" aria-label="Rok sezonu">
+                @for (var rok = DateTime.Today.Year + 5; rok >= 1950; rok--)
+                {
+                    if (rok == rokDoSkoku)
+                    {
+                        <option value="@rok" selected>@rok</option>
+                    }
+                    else
+                    {
+                        <option value="@rok">@rok</option>
+                    }
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">Pokaż</button>
+        </form>
     </nav>
 
     <div class="bg-primary bg-opacity-75 text-center text-white fw-bold py-2 mb-4 rounded">

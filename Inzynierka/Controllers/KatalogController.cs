@@ -66,7 +66,8 @@ namespace Inzynierka.Controllers
         public async Task<IActionResult> Sezonowe(
             string kategoria,
             string? sezon,
-            string? rok)
+            string? rok,
+            string? poraRoku)
         {
             if (string.IsNullOrWhiteSpace(kategoria))
             {
@@ -97,6 +98,19 @@ namespace Inzynierka.Controllers
             var rokDomyslnegoSezonu = dzisiaj.Month == 12
                 ? dzisiaj.Year + 1
                 : dzisiaj.Year;
+
+            if (!string.IsNullOrWhiteSpace(poraRoku))
+            {
+                var dozwolonePoryRoku = new[] { "Zima", "Wiosna", "Lato", "Jesień" };
+                if (!dozwolonePoryRoku.Contains(poraRoku) ||
+                    !int.TryParse(rok, out var wybranyRok) ||
+                    wybranyRok < 1950 || wybranyRok > dzisiaj.Year + 5)
+                {
+                    return BadRequest();
+                }
+
+                sezon = $"{poraRoku} {wybranyRok}";
+            }
 
             var czyPozniej = string.Equals(
                 sezon?.Trim(),
