@@ -99,6 +99,43 @@
                 return cecha ? cecha.wartosc : "";
             }
 
+            function aktualizujTerminPremiery(id) {
+                var rok = panel.find(`[data-termin-rok="${id}"]`).val();
+                var miesiac = panel.find(`[data-termin-miesiac="${id}"]`).val();
+                var dzien = panel.find(`[data-termin-dzien="${id}"]`);
+                var wybranyDzien = dzien.val() || dzien.attr("data-dzien-poczatkowy");
+                var liczbaDni = rok && miesiac
+                    ? new Date(Number(rok), Number(miesiac), 0).getDate()
+                    : 0;
+
+                dzien.empty().append('<option value="">Dzień</option>');
+                for (var numerDnia = 1; numerDnia <= liczbaDni; numerDnia++) {
+                    var wartoscDnia = String(numerDnia).padStart(2, "0");
+                    var zaznaczenie = wartoscDnia === wybranyDzien ? " selected" : "";
+                    dzien.append(`<option value="${wartoscDnia}"${zaznaczenie}>${wartoscDnia}</option>`);
+                }
+                dzien.removeAttr("data-dzien-poczatkowy").prop("disabled", !rok || !miesiac);
+                panel.find(`[data-termin-miesiac="${id}"]`).prop("disabled", !rok);
+
+                var wartosc = "TBA";
+                if (rok) {
+                    wartosc = rok;
+                    if (miesiac) {
+                        wartosc += `-${miesiac}`;
+                        if (dzien.val()) wartosc += `-${dzien.val()}`;
+                    }
+                }
+
+                panel.find(`[data-termin-wartosc="${id}"]`).val(wartosc);
+            }
+
+            panel.on("change", "[data-termin-rok], [data-termin-miesiac], [data-termin-dzien]", function () {
+                var id = $(this).attr("data-termin-rok") ||
+                    $(this).attr("data-termin-miesiac") ||
+                    $(this).attr("data-termin-dzien");
+                aktualizujTerminPremiery(id);
+            });
+
             // Bierzemy ID prosto z zablokowanej listy rozwijanej
             var kategoriaId = $("#KategoriaId").val();
             console.log("4. Odczytane KategoriaId z formularza to:", kategoriaId);
@@ -154,6 +191,40 @@
                                     `;
                                 });
                                 html += `</div>`;
+                            } else if (c.nazwa === "Data premiery") {
+                                var fragmentyDaty = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(zapisanaWartosc);
+                                var rokDaty = fragmentyDaty ? fragmentyDaty[1] : "";
+                                var miesiacDaty = fragmentyDaty && fragmentyDaty[2] ? fragmentyDaty[2] : "";
+                                var dzienDaty = fragmentyDaty && fragmentyDaty[3] ? fragmentyDaty[3] : "";
+                                var miesiace = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+                                var aktualnyRok = new Date().getFullYear();
+
+                                html += `<div class="row g-2">
+                                    <div class="col-4">
+                                        <select class="form-select form-select-sm bg-dark text-light border-secondary" data-termin-rok="${c.id}">
+                                            <option value="">Rok</option>`;
+                                for (let rok = aktualnyRok + 20; rok >= 1950; rok--) {
+                                    html += `<option value="${rok}" ${String(rok) === rokDaty ? "selected" : ""}>${rok}</option>`;
+                                }
+                                html += `</select>
+                                    </div>
+                                    <div class="col-4">
+                                        <select class="form-select form-select-sm bg-dark text-light border-secondary" data-termin-miesiac="${c.id}" ${rokDaty ? "" : "disabled"}>
+                                            <option value="">Miesiąc</option>`;
+                                miesiace.forEach((nazwa, indeks) => {
+                                    var numer = String(indeks + 1).padStart(2, "0");
+                                    html += `<option value="${numer}" ${numer === miesiacDaty ? "selected" : ""}>${nazwa}</option>`;
+                                });
+                                html += `</select>
+                                    </div>
+                                    <div class="col-4">
+                                        <select class="form-select form-select-sm bg-dark text-light border-secondary" data-termin-dzien="${c.id}" data-dzien-poczatkowy="${dzienDaty}" disabled>
+                                            <option value="">Dzień</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="WartosciCech[${c.id}]" value="${zapisanaWartosc || "TBA"}" data-termin-wartosc="${c.id}" />
+                                <small class="form-text text-muted">Wybierz sam rok, miesiąc z rokiem albo dokładną datę. Brak wyboru oznacza nieustalony termin (TBA).</small>`;
                             } else {
                                 html += `<input type="text" name="WartosciCech[${c.id}]" class="form-control form-control-sm" placeholder="Wpisz wartość..." value="${zapisanaWartosc}" />`;
                             }
@@ -162,6 +233,9 @@
                     }
 
                     panel.html(html);
+                    panel.find("[data-termin-rok]").each(function () {
+                        aktualizujTerminPremiery($(this).attr("data-termin-rok"));
+                    });
                     panel.show();
                 }).fail(function(jqXHR, textStatus, errorThrown) {
                     console.error("Błąd API: ", textStatus, errorThrown);

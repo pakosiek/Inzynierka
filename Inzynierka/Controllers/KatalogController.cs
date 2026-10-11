@@ -98,7 +98,12 @@ namespace Inzynierka.Controllers
                 ? dzisiaj.Year + 1
                 : dzisiaj.Year;
 
-            if (string.IsNullOrWhiteSpace(sezon))
+            var czyPozniej = string.Equals(
+                sezon?.Trim(),
+                "Później",
+                StringComparison.OrdinalIgnoreCase);
+
+            if (string.IsNullOrWhiteSpace(sezon) || czyPozniej)
             {
                 // Parametr „rok” pozostaje obsługiwany dla odnośników utworzonych wcześniej.
                 if (int.TryParse(rok, out var rokZeStaregoLinku))
@@ -106,12 +111,18 @@ namespace Inzynierka.Controllers
                     rokDomyslnegoSezonu = rokZeStaregoLinku;
                 }
 
-                sezon = $"{nazwaDomyslnegoSezonu} {rokDomyslnegoSezonu}";
+                if (!czyPozniej)
+                {
+                    sezon = $"{nazwaDomyslnegoSezonu} {rokDomyslnegoSezonu}";
+                }
             }
 
-            sezon = sezon.Trim();
+            sezon = sezon!.Trim();
+            var sezonDoNawigacji = czyPozniej
+                ? $"{nazwaDomyslnegoSezonu} {rokDomyslnegoSezonu}"
+                : sezon;
 
-            var czesciSezonu = sezon.Split(
+            var czesciSezonu = sezonDoNawigacji.Split(
                 ' ',
                 StringSplitOptions.RemoveEmptyEntries);
 
@@ -165,7 +176,7 @@ namespace Inzynierka.Controllers
                     .Select(nazwa => $"{nazwa} {rok}"))
                 .ToList();
 
-            var indeksSezonu = wszystkieSezony.IndexOf(sezon);
+            var indeksSezonu = wszystkieSezony.IndexOf(sezonDoNawigacji);
 
             if (indeksSezonu < 0)
             {
@@ -181,6 +192,11 @@ namespace Inzynierka.Controllers
                 .Skip(poczatekZakladek)
                 .Take(4)
                 .ToList();
+
+            if (!kat.Nazwa.Equals("ANIME", StringComparison.OrdinalIgnoreCase))
+            {
+                dostepneZakladki.Add("Później");
+            }
 
             var nazwaCechyTworcow = kat.Nazwa.ToUpper() switch
             {
@@ -201,7 +217,19 @@ namespace Inzynierka.Controllers
                     z.KategoriaId == kat.KategoriaId &&
                     z.Status == StatusZasobu.Zatwierdzony);
 
-            if (kat.Nazwa.Equals(
+            if (czyPozniej && kat.Nazwa.Equals("ANIME", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest();
+            }
+
+            if (czyPozniej)
+            {
+                // „Później” zbiera pozycje bez ustalonego miesiąca: sam rok albo TBA.
+                query = query.Where(z => z.CechyZasobu.Any(cz =>
+                    cz.CechaKategorii.Nazwa == "Data premiery" &&
+                    (cz.Wartosc == "TBA" || cz.Wartosc.Length == 4)));
+            }
+            else if (kat.Nazwa.Equals(
                 "ANIME",
                 StringComparison.OrdinalIgnoreCase))
             {
@@ -231,7 +259,7 @@ namespace Inzynierka.Controllers
             var viewModel = new SezonoweViewModel
             {
                 Kategoria = kat.Nazwa.ToUpper(),
-                AktualnySezon = sezon,
+                AktualnySezon = czyPozniej ? "Później" : sezon,
                 NawigacjaSezonow = dostepneZakladki,
                 NazwaCechyTworcow = nazwaCechyTworcow,
                 Wyniki = pobraneZasoby.Select(z => new ZasobRankingViewModel

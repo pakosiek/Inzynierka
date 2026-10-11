@@ -67,6 +67,48 @@
         $(document).ready(function () {
             var panel = $("#dynamiczny-panel");
 
+            function aktualizujTerminPremiery(id) {
+                var rok = panel.find(`[data-termin-rok="${id}"]`).val();
+                var miesiac = panel.find(`[data-termin-miesiac="${id}"]`).val();
+                var wyborMiesiaca = panel.find(`[data-termin-miesiac="${id}"]`);
+                var dzien = panel.find(`[data-termin-dzien="${id}"]`);
+                var wybranyDzien = dzien.val();
+                var liczbaDni = rok && miesiac
+                    ? new Date(Number(rok), Number(miesiac), 0).getDate()
+                    : 0;
+
+                dzien.empty().append('<option value="">Dzień</option>');
+
+                for (var numerDnia = 1; numerDnia <= liczbaDni; numerDnia++) {
+                    var wartoscDnia = String(numerDnia).padStart(2, "0");
+                    var zaznaczenie = wartoscDnia === wybranyDzien ? " selected" : "";
+                    dzien.append(`<option value="${wartoscDnia}"${zaznaczenie}>${wartoscDnia}</option>`);
+                }
+
+                wyborMiesiaca.prop("disabled", !rok);
+                dzien.prop("disabled", !rok || !miesiac);
+
+                var wartosc = "TBA";
+                if (rok) {
+                    wartosc = rok;
+                    if (miesiac) {
+                        wartosc += `-${miesiac}`;
+                        if (dzien.val()) {
+                            wartosc += `-${dzien.val()}`;
+                        }
+                    }
+                }
+
+                panel.find(`[data-termin-wartosc="${id}"]`).val(wartosc);
+            }
+
+            panel.on("change", "[data-termin-rok], [data-termin-miesiac], [data-termin-dzien]", function () {
+                var id = $(this).attr("data-termin-rok") ||
+                    $(this).attr("data-termin-miesiac") ||
+                    $(this).attr("data-termin-dzien");
+                aktualizujTerminPremiery(id);
+            });
+
             $("#KategoriaId").change(function () {
                 var kategoriaId = $(this).val();
 
@@ -117,6 +159,45 @@
                                     `;
                                 });
                                 html += `</div>`;
+                            } else if (c.nazwa === "Data premiery") {
+                                const aktualnyRok = new Date().getFullYear();
+
+                                html += `<div class="row g-2">
+                                    <div class="col-4">
+                                        <select class="form-select form-select-sm bg-dark text-light border-secondary" data-termin-rok="${c.id}">
+                                            <option value="">Rok</option>`;
+
+                                for (let rok = aktualnyRok + 20; rok >= 1950; rok--) {
+                                    html += `<option value="${rok}">${rok}</option>`;
+                                }
+
+                                html += `</select>
+                                    </div>
+                                    <div class="col-4">
+                                        <select class="form-select form-select-sm bg-dark text-light border-secondary" data-termin-miesiac="${c.id}" disabled>
+                                            <option value="">Miesiąc</option>
+                                            <option value="01">Styczeń</option>
+                                            <option value="02">Luty</option>
+                                            <option value="03">Marzec</option>
+                                            <option value="04">Kwiecień</option>
+                                            <option value="05">Maj</option>
+                                            <option value="06">Czerwiec</option>
+                                            <option value="07">Lipiec</option>
+                                            <option value="08">Sierpień</option>
+                                            <option value="09">Wrzesień</option>
+                                            <option value="10">Październik</option>
+                                            <option value="11">Listopad</option>
+                                            <option value="12">Grudzień</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-4">
+                                        <select class="form-select form-select-sm bg-dark text-light border-secondary" data-termin-dzien="${c.id}" disabled>
+                                            <option value="">Dzień</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="WartosciCech[${c.id}]" value="TBA" data-termin-wartosc="${c.id}" />
+                                <small class="form-text text-muted">Wybierz sam rok, miesiąc z rokiem albo dokładną datę. Brak wyboru oznacza nieustalony termin (TBA).</small>`;
                             } else {
                                 html += `<input type="text" name="WartosciCech[${c.id}]" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="Wpisz wartość..." />`;
                             }
@@ -125,6 +206,9 @@
                     }
 
                     panel.html(html);
+                    panel.find("[data-termin-rok]").each(function () {
+                        aktualizujTerminPremiery($(this).data("termin-rok"));
+                    });
                     panel.show();
                 }).fail(function(jqXHR, textStatus, errorThrown) {
                     console.error("Błąd API: ", textStatus, errorThrown);

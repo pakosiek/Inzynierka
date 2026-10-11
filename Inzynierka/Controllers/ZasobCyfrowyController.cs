@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Claims;
@@ -170,6 +171,11 @@ namespace Inzynierka.Controllers
             ModelState.Remove("Uzytkownik");
             ModelState.Remove("UzytkownikId");
 
+            if (!await CzyTerminPremieryJestPoprawny(zasobCyfrowy.KategoriaId, WartosciCech))
+            {
+                ModelState.AddModelError(string.Empty, "Wybierz poprawny rok, miesiąc i dzień premiery.");
+            }
+
             if (ModelState.IsValid)
             {
                 if (okladka != null && okladka.Length > 0)
@@ -263,6 +269,11 @@ namespace Inzynierka.Controllers
             ModelState.Remove("Linki");
             ModelState.Remove("SlowaKluczowe");
             ModelState.Remove("ZgloszeniaNaduzycia");
+
+            if (!await CzyTerminPremieryJestPoprawny(zasobCyfrowy.KategoriaId, WartosciCech))
+            {
+                ModelState.AddModelError(string.Empty, "Wybierz poprawny rok, miesiąc i dzień premiery.");
+            }
 
             if (ModelState.IsValid)
             {
@@ -1007,6 +1018,37 @@ namespace Inzynierka.Controllers
         private bool ZasobCyfrowyExists(int id)
         {
             return _context.ZasobyCyfrowe.Any(e => e.Id == id);
+        }
+
+        private async Task<bool> CzyTerminPremieryJestPoprawny(
+            int kategoriaId,
+            Dictionary<int, string[]>? wartosciCech)
+        {
+            if (wartosciCech == null || wartosciCech.Count == 0)
+            {
+                return true;
+            }
+
+            var idCechyDaty = await _context.CechyKategorii
+                .Where(c => c.KategoriaId == kategoriaId && c.Nazwa == "Data premiery")
+                .Select(c => c.Id)
+                .FirstOrDefaultAsync();
+
+            if (idCechyDaty == 0 || !wartosciCech.TryGetValue(idCechyDaty, out var terminy))
+            {
+                return true;
+            }
+
+            return terminy.All(termin =>
+                termin == "TBA" ||
+                (!string.IsNullOrWhiteSpace(termin) && termin.Length == 4 && int.TryParse(termin, out var rok) && rok > 0) ||
+                !string.IsNullOrWhiteSpace(termin) &&
+                DateTime.TryParseExact(
+                    termin,
+                    new[] { "yyyy-MM", "yyyy-MM-dd" },
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out _));
         }
     }
 }
