@@ -90,6 +90,7 @@
             // Pobieranie danych z C# (z zabezpieczeniem przed pustymi listami)
             var wybraneGatunki = @Html.Raw(Model.GatunkiZasobu != null ? Json.Serialize(Model.GatunkiZasobu.Select(g => g.GatunekId)) : "[]");
             var wartosciCechBaza = @Html.Raw(Model.CechyZasobu != null ? Json.Serialize(Model.CechyZasobu.Select(c => new { id = c.CechaKategoriiId, wartosc = c.Wartosc })) : "[]");
+            var panel = $("#dynamiczny-panel");
 
             console.log("2. Zapisane gatunki (z bazy):", wybraneGatunki);
             console.log("3. Zapisane cechy (z bazy):", wartosciCechBaza);
@@ -139,8 +140,6 @@
             // Bierzemy ID prosto z zablokowanej listy rozwijanej
             var kategoriaId = $("#KategoriaId").val();
             console.log("4. Odczytane KategoriaId z formularza to:", kategoriaId);
-
-            var panel = $("#dynamiczny-panel");
 
             if (kategoriaId) {
                 console.log("5. Wysyłam zapytanie do API...");
@@ -239,88 +238,12 @@
                     panel.show();
                 }).fail(function(jqXHR, textStatus, errorThrown) {
                     console.error("Błąd API: ", textStatus, errorThrown);
+                    panel.html('<p class="text-danger mb-0">Nie udało się załadować cech kategorii. Odśwież stronę i spróbuj ponownie.</p>').show();
                 });
             } else {
                 console.warn("Nie udało się odczytać ID kategorii, skrypt zatrzymany.");
             }
         });
 
-        let wybranePostacie = []; // Przechowuje obiekty: { id: 1, nazwa: 'Geralt' }
-
-        // Nasłuchiwanie na wpisywanie tekstu
-        document.getElementById('wyszukiwarka-postaci').addEventListener('input', function() {
-            let query = this.value;
-            let wynikiLista = document.getElementById('wyniki-wyszukiwania');
-
-            if(query.length < 2) {
-                wynikiLista.style.display = 'none';
-                return;
-            }
-
-            // Wysyłamy zapytanie w tle do naszego C#
-            fetch('/Postac/SzukajAjax?q=' + query)
-                .then(response => response.json())
-                .then(data => {
-                    wynikiLista.innerHTML = '';
-                    if(data.length > 0) {
-                        data.forEach(p => {
-                            let imgTag = p.zdjecie ? `<img src="${p.zdjecie}" style="width: 25px; height: 25px; object-fit: cover; border-radius: 50%; margin-right: 10px;" />` : '';
-
-                            let li = document.createElement('li');
-                            // Używamy klas z Bootstrapa żeby lista była mroczna i pasowała do motywu
-                            li.className = 'list-group-item list-group-item-dark list-group-item-action d-flex align-items-center';
-                            li.style.cursor = 'pointer';
-                            li.innerHTML = `${imgTag} <span>${p.nazwa}</span>`;
-
-                            // Po kliknięciu dodaj do koszyka
-                            li.onclick = () => dodajDoKoszyka(p.id, p.nazwa);
-                            wynikiLista.appendChild(li);
-                        });
-                        wynikiLista.style.display = 'block';
-                    } else {
-                        wynikiLista.innerHTML = '<li class="list-group-item list-group-item-dark text-muted">Nie znaleziono takiej postaci.</li>';
-                        wynikiLista.style.display = 'block';
-                    }
-                });
-        });
-
-        // Ukryj listę po kliknięciu gdziekolwiek indziej
-        document.addEventListener('click', function(e) {
-            if (e.target.id !== 'wyszukiwarka-postaci') {
-                document.getElementById('wyniki-wyszukiwania').style.display = 'none';
-            }
-        });
-
-        function dodajDoKoszyka(id, nazwa) {
-            // Sprawdzamy czy już jej nie dodaliśmy
-            if(!wybranePostacie.find(x => x.id === id)) {
-                wybranePostacie.push({ id: id, nazwa: nazwa });
-                aktualizujKoszyk();
-            }
-            document.getElementById('wyszukiwarka-postaci').value = '';
-            document.getElementById('wyniki-wyszukiwania').style.display = 'none';
-        }
-
-        function usunZKoszyka(id) {
-            wybranePostacie = wybranePostacie.filter(x => x.id !== id);
-            aktualizujKoszyk();
-        }
-
-        function aktualizujKoszyk() {
-            let koszyk = document.getElementById('koszyk-postaci');
-            koszyk.innerHTML = '';
-            let ids = []; // Tablica samych IDków
-
-            wybranePostacie.forEach(p => {
-                ids.push(p.id);
-                let badge = document.createElement('div');
-                badge.className = 'badge bg-primary border border-secondary p-2 d-flex align-items-center gap-2 fs-6';
-                badge.innerHTML = `${p.nazwa} <span class="bg-danger rounded-circle px-2" style="cursor:pointer;" onclick="usunZKoszyka(${p.id})">X</span>`;
-                koszyk.appendChild(badge);
-            });
-
-            // Zapisujemy idki po przecinku do ukrytego inputa (np. "1,4")
-            document.getElementById('ProponowanePostacieIds').value = ids.join(',');
-        }
     </script>
 }
