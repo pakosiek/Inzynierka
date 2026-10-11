@@ -1,15 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using Inzynierka.Data;
+using Inzynierka.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using Inzynierka.Data;
-using Inzynierka.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Inzynierka.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class CechaKategoriiController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -18,58 +20,40 @@ namespace Inzynierka.Controllers
         {
             _context = context;
         }
-
-        // GET: CechaKategorii
+        // dopasowuje cechy do kategorii
         public async Task<IActionResult> Index()
         {
             var applicationDbContext = _context.CechyKategorii.Include(c => c.Kategoria);
             return View(await applicationDbContext.ToListAsync());
         }
 
-        // GET: CechaKategorii/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var cechaKategorii = await _context.CechyKategorii
-                .Include(c => c.Kategoria)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (cechaKategorii == null)
-            {
-                return NotFound();
-            }
-
-            return View(cechaKategorii);
-        }
-
+        // wyświetla formularz dodawania nowej cechy i zapisuje ją w bazie
         public IActionResult Create()
         {
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa");
             return View();
         }
 
-        // POST: CechaKategorii/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(CechaKategorii cechaKategorii)
+        public async Task<IActionResult> Create(CechaKategorii cechaKategorii)
         {
-            try
+            // Ignorujemy właściwości nawigacyjne przy walidacji
+            ModelState.Remove("Kategoria");
+            ModelState.Remove("CechyZasobow");
+
+            if (ModelState.IsValid)
             {
                 _context.CechyKategorii.Add(cechaKategorii);
-                _context.SaveChanges();
+                await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            catch (Exception)
-            {
-                ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", cechaKategorii.KategoriaId);
-                return View(cechaKategorii);
-            }
+
+            ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", cechaKategorii.KategoriaId);
+            return View(cechaKategorii);
         }
 
-        // GET: CechaKategorii/Edit/5
+        // pozwala zmienić nazwę cechy lub jej opcje
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -81,12 +65,12 @@ namespace Inzynierka.Controllers
             return View(cechaKategorii);
         }
 
-        // POST: CechaKategorii/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, CechaKategorii cechaKategorii)
         {
             if (id != cechaKategorii.Id) return NotFound();
+
 
             ModelState.Remove("Kategoria");
             ModelState.Remove("CechyZasobow");
@@ -110,7 +94,7 @@ namespace Inzynierka.Controllers
             return View(cechaKategorii);
         }
 
-        // GET: CechaKategorii/Delete/5
+        // obsługa kasowania obiektu z bazy
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -129,7 +113,6 @@ namespace Inzynierka.Controllers
             return View(cechaKategorii);
         }
 
-        // POST: CechaKategorii/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)

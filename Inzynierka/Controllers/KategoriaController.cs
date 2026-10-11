@@ -2,14 +2,15 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Inzynierka.Data;
 using Inzynierka.Models;
 
 namespace Inzynierka.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class KategoriaController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -19,43 +20,29 @@ namespace Inzynierka.Controllers
             _context = context;
         }
 
-        // GET: Kategorias
+        // Wyświetla listę wszystkich głównych kategorii w systemie
         public async Task<IActionResult> Index()
         {
             return View(await _context.Kategorie.ToListAsync());
         }
 
-        // GET: Kategorias/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var kategoria = await _context.Kategorie
-                .FirstOrDefaultAsync(m => m.KategoriaId == id);
-            if (kategoria == null)
-            {
-                return NotFound();
-            }
-
-            return View(kategoria);
-        }
-
-        // GET: Kategorias/Create
+        // Wyświetla formularz dodawania nowej kategorii
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Kategorias/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // Zapisuje nową kategorię w bazie
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("KategoriaId,Nazwa")] Kategoria kategoria)
+        public async Task<IActionResult> Create(Kategoria kategoria)
         {
+            // Ignorujemy właściwości nawigacyjne (listy powiązanych obiektów), 
+            // ponieważ z formularza przychodzi tylko nazwa kategorii.
+            ModelState.Remove("Gatunki");
+            ModelState.Remove("CechyKategorii");
+            ModelState.Remove("ZasobyCyfrowe");
+
             if (ModelState.IsValid)
             {
                 _context.Add(kategoria);
@@ -65,33 +52,28 @@ namespace Inzynierka.Controllers
             return View(kategoria);
         }
 
-        // GET: Kategorias/Edit/5
+        // Pozwala zmienić nazwę kategorii (widok formularza)
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var kategoria = await _context.Kategorie.FindAsync(id);
-            if (kategoria == null)
-            {
-                return NotFound();
-            }
+            if (kategoria == null) return NotFound();
+
             return View(kategoria);
         }
 
-        // POST: Kategorias/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // Zapisuje zmiany nazwy kategorii w bazie
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("KategoriaId,Nazwa")] Kategoria kategoria)
+        public async Task<IActionResult> Edit(int id, Kategoria kategoria)
         {
-            if (id != kategoria.KategoriaId)
-            {
-                return NotFound();
-            }
+            if (id != kategoria.KategoriaId) return NotFound();
+
+            // Ignorujemy właściwości nawigacyjne
+            ModelState.Remove("Gatunki");
+            ModelState.Remove("CechyKategorii");
+            ModelState.Remove("ZasobyCyfrowe");
 
             if (ModelState.IsValid)
             {
@@ -102,39 +84,28 @@ namespace Inzynierka.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!KategoriaExists(kategoria.KategoriaId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    if (!KategoriaExists(kategoria.KategoriaId)) return NotFound();
+                    else throw;
                 }
                 return RedirectToAction(nameof(Index));
             }
             return View(kategoria);
         }
 
-        // GET: Kategorias/Delete/5
+        // Obsługa kasowania obiektu z bazy (ekran potwierdzenia)
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var kategoria = await _context.Kategorie
                 .FirstOrDefaultAsync(m => m.KategoriaId == id);
-            if (kategoria == null)
-            {
-                return NotFound();
-            }
+
+            if (kategoria == null) return NotFound();
 
             return View(kategoria);
         }
 
-        // POST: Kategorias/Delete/5
+        // Fizyczne usunięcie rekordu z bazy
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -149,6 +120,7 @@ namespace Inzynierka.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Zabezpieczenie przed błędami współbieżności podczas edycji
         private bool KategoriaExists(int id)
         {
             return _context.Kategorie.Any(e => e.KategoriaId == id);

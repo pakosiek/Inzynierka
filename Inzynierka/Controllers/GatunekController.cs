@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,8 @@ using Inzynierka.Models;
 
 namespace Inzynierka.Controllers
 {
+    // Zabezpieczenie: Tylko administrator ma dostęp do słowników
+    [Authorize(Roles = "Admin")]
     public class GatunekController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -19,87 +22,62 @@ namespace Inzynierka.Controllers
             _context = context;
         }
 
-        // GET: Gatunek
+        // Pobiera listę gatunków wraz ze skojarzonymi kategoriami
         public async Task<IActionResult> Index()
         {
             var applicationDbContext = _context.Gatunki.Include(g => g.Kategoria);
             return View(await applicationDbContext.ToListAsync());
         }
 
-        // GET: Gatunek/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var gatunek = await _context.Gatunki
-                .Include(g => g.Kategoria)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (gatunek == null)
-            {
-                return NotFound();
-            }
-
-            return View(gatunek);
-        }
-
-        // GET: Gatunek/Create
+        // Wyświetla formularz dodawania nowego gatunku
         public IActionResult Create()
         {
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa");
             return View();
         }
 
-        // POST: Gatunek/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // Zapisuje nowy gatunek w bazie
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Gatunek gatunek)
         {
-            try
+            // Wykluczamy właściwości nawigacyjne z walidacji, ponieważ z formularza 
+            // przychodzi tylko relacyjny klucz obcy (KategoriaId), a nie cały obiekt.
+            ModelState.Remove("Kategoria");
+            ModelState.Remove("GatunkiZasobow");
+
+            if (ModelState.IsValid)
             {
                 _context.Gatunki.Add(gatunek);
-                _context.SaveChanges();
+                await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            catch (Exception)
-            {
-                ViewBag.KategorieList = new SelectList(_context.Gatunki, "KategoriaId", "Nazwa", gatunek.KategoriaId);
-                return View(gatunek);
-            }
-        }
 
-        // GET: Gatunek/Edit/5
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var gatunek = await _context.Gatunki.FindAsync(id);
-            if (gatunek == null)
-            {
-                return NotFound();
-            }
-            ViewBag.KategorieList = new SelectList(_context.Gatunki, "KategoriaId", "Nazwa", gatunek.KategoriaId);
+            ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", gatunek.KategoriaId);
             return View(gatunek);
         }
 
-        // POST: Gatunek/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // Pozwala zmienić nazwę gatunku lub jego przypisanie
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var gatunek = await _context.Gatunki.FindAsync(id);
+            if (gatunek == null) return NotFound();
+
+            ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", gatunek.KategoriaId);
+            return View(gatunek);
+        }
+
+        // Zapisuje zmiany edycji w bazie
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Nazwa,KategoriaId")] Gatunek gatunek)
+        public async Task<IActionResult> Edit(int id, Gatunek gatunek)
         {
-            if (id != gatunek.Id)
-            {
-                return NotFound();
-            }
+            if (id != gatunek.Id) return NotFound();
+
+            ModelState.Remove("Kategoria");
+            ModelState.Remove("GatunkiZasobow");
 
             if (ModelState.IsValid)
             {
@@ -110,41 +88,31 @@ namespace Inzynierka.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!GatunekExists(gatunek.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    if (!GatunekExists(gatunek.Id)) return NotFound();
+                    else throw;
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewBag.KategorieList = new SelectList(_context.Gatunki, "KategoriaId", "Nazwa", gatunek.KategoriaId);
+
+            ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", gatunek.KategoriaId);
             return View(gatunek);
         }
 
-        // GET: Gatunek/Delete/5
+        // Obsługa kasowania obiektu z bazy
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var gatunek = await _context.Gatunki
                 .Include(g => g.Kategoria)
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (gatunek == null)
-            {
-                return NotFound();
-            }
+
+            if (gatunek == null) return NotFound();
 
             return View(gatunek);
         }
 
-        // POST: Gatunek/Delete/5
+        // Fizyczne usunięcie rekordu z bazy
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -159,6 +127,7 @@ namespace Inzynierka.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Zabezpieczenie przed błędami współbieżności podczas edycji
         private bool GatunekExists(int id)
         {
             return _context.Gatunki.Any(e => e.Id == id);

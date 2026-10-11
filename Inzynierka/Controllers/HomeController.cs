@@ -16,13 +16,14 @@ namespace Inzynierka.Controllers
 
         public async Task<IActionResult> Index()
         {
+            // pobieranie najnowszych zasobów do wyświetlenia na stronie głownej
             var ostatnieZasoby = await _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
                 .Where(z => z.Status == StatusZasobu.Zatwierdzony)
                 .OrderByDescending(z => z.Id)
                 .Take(4)
                 .ToListAsync();
-
+            //pobieranie najlepszych zasobów do wyświetlenia na stronie głównej
             var najwyzejOceniane = await _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
                 .Where(z => z.Status == StatusZasobu.Zatwierdzony)
@@ -43,12 +44,14 @@ namespace Inzynierka.Controllers
 
             return View(ostatnieZasoby);
         }
-
+        // Metoda do wyświetlania polityki prywatności
         public IActionResult Privacy()
         {
             return View();
         }
 
+        // Metoda do przechwytywania wyjątków systemowych i wyświetlania customowego ekranu błędu
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
             return View();
