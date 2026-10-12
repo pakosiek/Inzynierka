@@ -89,9 +89,9 @@ public class PostacController : Controller
         // Dodajemy Include i ThenInclude, żeby dociągnąć powiązane gry!
         var postac = await _context.Postacie
             .Where(p => administrator || p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
-            .Include(p => p.PostaciZasobow.Where(pz => administrator ||
-                (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)))
+            .Include(p => p.PostaciZasobow.Where(pz =>
+                pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .FirstOrDefaultAsync(m => m.Id == id);
 
@@ -787,7 +787,10 @@ public class PostacController : Controller
 
         var postacie = await _context.Postacie
             .Include(p => p.UlubionePostacie)
-            .Include(p => p.PostaciZasobow)
+            .Include(p => p.PostaciZasobow.Where(pz =>
+                pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
             // POPRAWKA: Dodano warunek sprawdzający czy postać jest zatwierdzona
