@@ -3,7 +3,6 @@ using Inzynierka.Data;
 using Inzynierka.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using Inzynierka.Services;
@@ -492,18 +491,16 @@ public class PostacController : Controller
     [Authorize]
     public async Task<IActionResult> PrzypiszIstniejaca(int zasobId)
     {
-        if (!await _context.ZasobyCyfrowe.AnyAsync(z =>
-                z.Id == zasobId && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
+        var zasob = await _context.ZasobyCyfrowe
+            .Where(z => z.Id == zasobId && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
+            .Select(z => new { z.Id, z.Tytul })
+            .FirstOrDefaultAsync();
+
+        if (zasob == null)
             return NotFound();
 
-        // Pobieramy tylko zatwierdzone postacie, żeby użytkownicy nie przypisywali śmieci
-        var zatwierdzonePostacie = await _context.Postacie
-            .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
-            .OrderBy(p => p.ImieINazwisko)
-            .ToListAsync();
-
-        ViewBag.ZasobId = zasobId;
-        ViewBag.PostacieList = new SelectList(zatwierdzonePostacie, "Id", "ImieINazwisko");
+        ViewBag.ZasobId = zasob.Id;
+        ViewBag.ZasobTytul = zasob.Tytul;
 
         return View();
     }
