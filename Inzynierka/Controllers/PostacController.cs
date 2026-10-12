@@ -210,17 +210,6 @@ public class PostacController : Controller
         if (!User.IsInRole("Admin") && postac.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony)
             return NotFound();
 
-        // Pobieramy listę gier, do których postać JESZCZE NIE JEST przypisana
-        var przypisaneGryIds = await _context.PostacieZasobow
-            .Where(pz => pz.PostacId == postac.Id)
-            .Select(pz => pz.ZasobCyfrowyId)
-            .ToListAsync();
-        ViewBag.DostepneGry = await _context.ZasobyCyfrowe
-            .Where(z => !przypisaneGryIds.Contains(z.Id) &&
-                (administrator || z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
-            .OrderBy(z => z.Tytul)
-            .ToListAsync();
-
         return View(postac);
     }
 
@@ -309,54 +298,128 @@ public class PostacController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize] // Zalogowani użytkownicy mogą zgłaszać przypisania.
-    public async Task<IActionResult> DodajPrzypisanieGry(int postacId, int zasobId, string rola)
+    public async Task<IActionResult> DodajPrzypisanieGry(
+        int postacId,
+        int zasobId,
+        string rola,
+        [Bind("Id,ImieINazwisko,Opis")] Postac postacFormularz,
+        IFormFile? NoweZdjecie)
     {
         var postac = await _context.Postacie.FindAsync(postacId);
         bool zasobIstnieje = await _context.ZasobyCyfrowe.AnyAsync(z =>
             z.Id == zasobId && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony);
-        if (postac == null || !zasobIstnieje ||
+        if (postac == null || postacFormularz.Id != postacId || !zasobIstnieje ||
             (!User.IsInRole("Admin") && postac.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony))
         {
             TempData["ErrorMessage"] = "Nie można dodać przypisania do wskazanej postaci lub zasobu.";
             return RedirectToAction(nameof(Edit), new { id = postacId });
         }
 
+        if (string.IsNullOrWhiteSpace(postacFormularz.ImieINazwisko))
+        {
+            TempData["ErrorMessage"] = "Imię i nazwisko postaci są wymagane.";
+            return RedirectToAction(nameof(Edit), new { id = postacId });
+        }
+
         bool przypisanieIstnieje = await _context.PostacieZasobow
             .AnyAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
-        if (przypisanieIstnieje)
+
+        string? proponowaneZdjecie = null;
+        if (NoweZdjecie is { Length: > 0 })
         {
+            try { proponowaneZdjecie = await ZapiszOczekujaceZdjecie(NoweZdjecie); }
+            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+                return RedirectToAction(nameof(Edit), new { id = postacId });
+            }
+        }
+
+        var edycja = new EdycjaPostaci
+        {
+            PostacId = postac.Id,
+            UzytkownikId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            Status = Inzynierka.Models.StatusZasobu.Oczekujacy,
+            DataZgloszenia = DateTime.UtcNow,
+            ProponowaneImieINazwisko = postacFormularz.ImieINazwisko == postac.ImieINazwisko ? null : postacFormularz.ImieINazwisko,
+            ProponowanyOpis = postacFormularz.Opis == postac.Opis ? null : postacFormularz.Opis ?? string.Empty,
+            ProponowanaSciezkaZdjecia = proponowaneZdjecie
+        };
+
+        bool saZmianyPodstawowe = edycja.ProponowaneImieINazwisko != null ||
+                                  edycja.ProponowanyOpis != null || proponowaneZdjecie != null;
+        if (!przypisanieIstnieje)
+        {
+            _context.PostacieZasobow.Add(new Inzynierka.Models.PostacZasobu
+            {
+                PostacId = postacId,
+                ZasobCyfrowyId = zasobId,
+                Rola = PoprawnaRola(rola),
+                StatusPrzypisania = Inzynierka.Models.StatusZasobu.Oczekujacy
+            });
+        }
+        if (saZmianyPodstawowe)
+            _context.EdycjePostaci.Add(edycja);
+
+        if (przypisanieIstnieje && !saZmianyPodstawowe)
+        {
+            await UsunOczekujaceZdjecie(proponowaneZdjecie);
             TempData["ErrorMessage"] = "Ta postać jest już przypisana do wybranego zasobu.";
             return RedirectToAction(nameof(Edit), new { id = postacId });
         }
 
-        var relacja = new Inzynierka.Models.PostacZasobu
-        {
-            PostacId = postacId,
-            ZasobCyfrowyId = zasobId,
-            Rola = PoprawnaRola(rola),
-
-            // Jeśli dodaje Admin, od razu leci na stronę główną. Jeśli zwykły user - idzie do poczekalni.
-            StatusPrzypisania = User.IsInRole("Admin") ? Inzynierka.Models.StatusZasobu.Zatwierdzony : Inzynierka.Models.StatusZasobu.Oczekujacy
-        };
-
-        _context.PostacieZasobow.Add(relacja);
         try { await _context.SaveChangesAsync(); }
         catch (DbUpdateException)
         {
+            await UsunOczekujaceZdjecie(proponowaneZdjecie);
             TempData["ErrorMessage"] = "Nie udało się zapisać przypisania. Mogło zostać dodane w tym samym czasie.";
             return RedirectToAction(nameof(Edit), new { id = postacId });
         }
 
-        if (User.IsInRole("Admin"))
-        {
-            TempData["SuccessMessage"] = "Przypisano i od razu zatwierdzono postać w nowej grze.";
-        }
-        else
-        {
-            TempData["SuccessMessage"] = "Zgłoszono postać do nowej gry. Oczekuje na weryfikację moderatora.";
-        }
+        TempData["SuccessMessage"] = przypisanieIstnieje
+            ? "Zapisano propozycję zmian danych postaci. Oczekuje na weryfikację administratora."
+            : saZmianyPodstawowe
+                ? "Zgłoszono przypisanie i zmiany danych postaci. Obie propozycje oczekują na weryfikację administratora."
+                : "Zgłoszono przypisanie postaci do zasobu. Oczekuje na weryfikację administratora.";
 
         return RedirectToAction(nameof(Edit), new { id = postacId });
+    }
+
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> SzukajZasobowDoPostaci(int postacId, string q)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2)
+            return Json(Array.Empty<object>());
+
+        var przypisaneIds = await _context.PostacieZasobow
+            .Where(pz => pz.PostacId == postacId)
+            .Select(pz => pz.ZasobCyfrowyId)
+            .ToListAsync();
+
+        var fraza = q.Trim().ToLowerInvariant();
+        var slowaFrazy = fraza.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var zasoby = await _context.ZasobyCyfrowe
+            .Where(z => z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                        !przypisaneIds.Contains(z.Id))
+            .Select(z => new { z.Id, z.Tytul, Kategoria = z.Kategoria.Nazwa })
+            .ToListAsync();
+
+        var wyniki = zasoby
+            .Select(z => new
+            {
+                z.Id,
+                z.Tytul,
+                z.Kategoria,
+                Trafienie = ObliczTrafienie(z.Tytul.ToLowerInvariant(), fraza, slowaFrazy)
+            })
+            .OrderByDescending(z => z.Trafienie)
+            .ThenBy(z => z.Tytul)
+            .Take(10)
+            .Select(z => new { id = z.Id, tytul = z.Tytul, kategoria = z.Kategoria })
+            .ToList();
+
+        return Json(wyniki);
     }
 
     // GET: POSTACS/Delete/5
@@ -1001,19 +1064,12 @@ public class PostacController : Controller
 
     private async Task<IActionResult> WidokEdycjiZBledami(Postac postacFormularz, int id)
     {
-        bool administrator = User.IsInRole("Admin");
         var postac = await _context.Postacie
             .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .FirstOrDefaultAsync(p => p.Id == id);
         if (postac == null) return NotFound();
 
-        var przypisaneIds = postac.PostaciZasobow.Select(pz => pz.ZasobCyfrowyId).ToList();
-        ViewBag.DostepneGry = await _context.ZasobyCyfrowe
-            .Where(z => !przypisaneIds.Contains(z.Id) &&
-                (administrator || z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
-            .OrderBy(z => z.Tytul)
-            .ToListAsync();
         postacFormularz.SciezkaZdjecia = postac.SciezkaZdjecia;
         postacFormularz.PostaciZasobow = postac.PostaciZasobow;
         return View("Edit", postacFormularz);

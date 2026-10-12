@@ -2,7 +2,6 @@
 
 @{
     ViewData["Title"] = "Edytuj Postać";
-    var dostepneGry = ViewBag.DostepneGry as IEnumerable<Inzynierka.Models.ZasobCyfrowy>;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
@@ -19,7 +18,7 @@
             </div>
             <div class="card-body">
                 <!-- Dodano enctype="multipart/form-data" - niezbędne do wgrywania plików z komputera! -->
-                <form asp-action="Edit" enctype="multipart/form-data">
+                <form id="edycjaPostaciForm" asp-action="Edit" enctype="multipart/form-data">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
                     <input type="hidden" asp-for="Id" />
 
@@ -109,38 +108,33 @@
                 <h5 class="mb-0 text-light">Dodaj do kolejnej gry</h5>
             </div>
             <div class="card-body">
-                @if (dostepneGry != null && dostepneGry.Any())
-                {
-                    <form asp-action="DodajPrzypisanieGry" method="post" class="m-0">
-                        <input type="hidden" name="postacId" value="@Model.Id" />
+                <input type="hidden" name="postacId" value="@Model.Id" form="edycjaPostaciForm" />
+                <input type="hidden" id="zasobId" name="zasobId" form="edycjaPostaciForm" />
 
-                        <div class="form-group mb-3">
-                            <label class="text-light small mb-1">Wybierz grę</label>
-                            <select name="zasobId" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" required>
-                                <option value="">-- Wybierz --</option>
-                                @foreach (var gra in dostepneGry)
-                                {
-                                    <option value="@gra.Id">@gra.Tytul</option>
-                                }
-                            </select>
-                        </div>
+                <div class="form-group mb-3 position-relative">
+                    <label class="text-light small mb-1" for="szukajZasobu">Wyszukaj grę lub zasób</label>
+                    <input id="szukajZasobu" type="search" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none"
+                           placeholder="Wpisz co najmniej 2 znaki..." autocomplete="off" />
+                    <div id="wynikiZasobow" class="dropdown-menu w-100 bg-dark border border-secondary shadow-lg mt-1 p-0"
+                         style="display:none; position:absolute; z-index:1050; max-height:320px; overflow-y:auto;"></div>
+                    <div id="wybranyZasob" class="small text-info mt-2" aria-live="polite"></div>
+                    <div id="statusWyszukiwaniaZasobow" class="form-text text-muted">Wyniki obejmują zatwierdzone zasoby, do których postać nie jest jeszcze przypisana.</div>
+                </div>
 
-                        <div class="form-group mb-3">
-                            <label class="text-light small mb-1">Rola w tym dziele</label>
-                            <select name="rola" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none">
-                                <option value="Main (Główna)">Main (Główna)</option>
-                                <option value="Supporting (Poboczna)">Supporting (Poboczna)</option>
-                                <option value="Guest (Gościnna)">Guest (Gościnna)</option>
-                            </select>
-                        </div>
+                <div class="form-group mb-3">
+                    <label class="text-light small mb-1" for="rolaPrzypisania">Rola w tym dziele</label>
+                    <select id="rolaPrzypisania" name="rola" form="edycjaPostaciForm" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none">
+                        <option value="Main (Główna)">Main (Główna)</option>
+                        <option value="Supporting (Poboczna)">Supporting (Poboczna)</option>
+                        <option value="Guest (Gościnna)">Guest (Gościnna)</option>
+                    </select>
+                </div>
 
-                        <button type="submit" class="btn btn-sm btn-success w-100 shadow-none">+ Dodaj do tej gry</button>
-                    </form>
-                }
-                else
-                {
-                    <p class="text-muted small mb-0">Postać jest już przypisana do wszystkich dostępnych gier w bazie.</p>
-                }
+                <button id="dodajPrzypisanie" type="submit" form="edycjaPostaciForm"
+                        formaction="@Url.Action("DodajPrzypisanieGry", "Postac")" formmethod="post"
+                        formenctype="multipart/form-data" class="btn btn-sm btn-success w-100 shadow-none" disabled>
+                    + Zgłoś przypisanie i zapisane zmiany do weryfikacji
+                </button>
             </div>
         </div>
     </div>
@@ -150,4 +144,75 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        (() => {
+            const input = document.getElementById('szukajZasobu');
+            const selectedId = document.getElementById('zasobId');
+            const results = document.getElementById('wynikiZasobow');
+            const selectedLabel = document.getElementById('wybranyZasob');
+            const status = document.getElementById('statusWyszukiwaniaZasobow');
+            const submit = document.getElementById('dodajPrzypisanie');
+            const url = '@Url.Action("SzukajZasobowDoPostaci", "Postac", new { postacId = Model.Id })';
+            let timer;
+
+            input.addEventListener('input', () => {
+                selectedId.value = '';
+                selectedLabel.textContent = '';
+                submit.disabled = true;
+                results.replaceChildren();
+                results.style.display = 'none';
+                window.clearTimeout(timer);
+                const phrase = input.value.trim();
+                if (phrase.length < 2) {
+                    status.textContent = 'Wpisz minimum 2 znaki.';
+                    return;
+                }
+
+                status.textContent = 'Wyszukiwanie...';
+                timer = window.setTimeout(async () => {
+                    try {
+                        const response = await fetch(`${url}&q=${encodeURIComponent(phrase)}`);
+                        if (!response.ok) throw new Error();
+                        const resources = await response.json();
+                        if (input.value.trim() !== phrase) return;
+
+                        results.replaceChildren();
+                        if (resources.length === 0) {
+                            status.textContent = 'Nie znaleziono dostępnych zasobów.';
+                            return;
+                        }
+
+                        status.textContent = 'Wybierz zasób z listy:';
+                        for (const resource of resources) {
+                            const option = document.createElement('button');
+                            option.type = 'button';
+                            option.className = 'dropdown-item text-light border-bottom border-secondary py-2';
+                            option.textContent = `${resource.tytul} · ${resource.kategoria}`;
+                            option.addEventListener('click', () => {
+                                selectedId.value = resource.id;
+                                input.value = resource.tytul;
+                                selectedLabel.textContent = `Wybrany zasób: ${resource.tytul} (${resource.kategoria})`;
+                                results.replaceChildren();
+                                results.style.display = 'none';
+                                status.textContent = 'Przypisanie oraz ewentualne zmiany danych postaci zostaną wysłane do weryfikacji.';
+                                submit.disabled = false;
+                            });
+                            results.append(option);
+                        }
+                        results.style.display = 'block';
+                    } catch {
+                        status.textContent = 'Nie udało się pobrać wyników. Spróbuj ponownie.';
+                    }
+                }, 300);
+            });
+
+            input.addEventListener('focus', () => {
+                if (results.childElementCount > 0) results.style.display = 'block';
+            });
+            document.addEventListener('click', event => {
+                if (!results.contains(event.target) && event.target !== input)
+                    results.style.display = 'none';
+            });
+        })();
+    </script>
 }
