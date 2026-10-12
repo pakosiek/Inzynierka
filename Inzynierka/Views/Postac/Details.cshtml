@@ -11,7 +11,7 @@
         <div class="col-md-4 text-center mb-4 mb-md-0">
             @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
             {
-                <img src="@Model.SciezkaZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-secondary shadow-sm w-100" style="max-height: 500px; object-fit: cover;" />
+                <img src="@(ViewBag.PodgladZdjecia ?? Model.SciezkaZdjecia)" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-secondary shadow-sm w-100" style="max-height: 500px; object-fit: cover;" />
             }
             else
             {

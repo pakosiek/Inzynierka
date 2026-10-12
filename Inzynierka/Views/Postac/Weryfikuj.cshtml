@@ -1,27 +1,28 @@
-﻿@model Inzynierka.Models.Postac
+@model Inzynierka.Models.Postac
 
 @{
-    ViewData["Title"] = "Weryfikacja zmian postaci";
+    bool nowaPostac = Model.Status == Inzynierka.Models.StatusZasobu.Oczekujacy;
+    bool saOczekujacePrzypisania = Model.PostaciZasobow?.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy) == true;
+    ViewData["Title"] = nowaPostac ? "Weryfikacja nowej postaci" : "Weryfikacja zgłoszeń postaci";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
-    <h1>Weryfikacja zmian: <span class="text-warning">@Model.ImieINazwisko</span></h1>
+    <h1>@(nowaPostac ? "Nowa postać:" : "Zgłoszenia postaci:") <span class="text-warning">@Model.ImieINazwisko</span></h1>
     <a asp-action="Index" asp-route-sortOrder="wymaga_akcji" class="btn btn-outline-secondary">Wróć do panelu</a>
 </div>
 
 <div class="row">
-    <!-- WERSJA OCZEKUJĄCA (NOWA) -->
     <div class="col-md-6 mb-4">
-        <div class="card bg-dark border-warning shadow h-100">
-            <div class="card-header bg-warning text-dark fw-bold">
-                <i class="bi bi-clock-history"></i> Zgłoszenie użytkownika (Wymaga decyzji)
+        <div class="card bg-dark border-@(nowaPostac ? "warning" : "secondary") shadow h-100">
+            <div class="card-header bg-@(nowaPostac ? "warning text-dark" : "secondary text-light") fw-bold">
+                @(nowaPostac ? "Zgłoszenie nowej postaci" : "Zatwierdzona postać")
             </div>
             <div class="card-body text-light">
                 <div class="text-center mb-3">
-                    <span class="text-muted small d-block mb-1">Zgłoszone zdjęcie (Avatar):</span>
+                    <span class="text-muted small d-block mb-1">@(nowaPostac ? "Zgłoszone zdjęcie:" : "Aktualne zdjęcie:")</span>
                     @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
                     {
-                        <img src="@ViewBag.PodgladZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-warning" style="max-height: 200px; object-fit: cover;" />
+                        <img src="@ViewBag.PodgladZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-warning" style="max-height: 240px; max-width: 100%; object-fit: contain;" />
                     }
                     else
                     {
@@ -31,22 +32,23 @@
 
                 <h4 class="text-warning">@Model.ImieINazwisko</h4>
                 <hr class="border-secondary" />
-                <h6 class="text-muted">Zgłoszony opis:</h6>
+                <h6 class="text-muted">Opis:</h6>
                 <div class="bg-black p-3 rounded border border-secondary mb-4" style="min-height: 80px;">
-                    @(string.IsNullOrEmpty(Model.Opis) ? "Brak opisu." : Model.Opis)
+                    @(string.IsNullOrWhiteSpace(Model.Opis) ? "Brak opisu." : Model.Opis)
                 </div>
 
-                @if (Model.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                @if (nowaPostac)
                 {
+                    <p class="text-muted small">
+                        Zatwierdzenie zaakceptuje postać i jej oczekujące przypisania do zatwierdzonych gier.
+                        Odrzucenie usunie zgłoszenie wraz z przypisaniami.
+                    </p>
                     <div class="d-flex gap-2">
-                        <!-- Zatwierdź zmiany -->
                         <form asp-action="Zatwierdz" asp-route-id="@Model.Id" method="post" class="flex-grow-1 m-0">
-                            <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow-none">✓ Zatwierdź</button>
+                            <button type="submit" class="btn btn-success w-100 fw-bold py-2">✓ Zatwierdź zgłoszenie</button>
                         </form>
-
-                        <!-- Odrzuć zmiany -->
-                        <form asp-action="OdrzucZmianyPostaci" asp-route-id="@Model.Id" method="post" class="flex-grow-1 m-0" onsubmit="return confirm('Na pewno odrzucić te zmiany?');">
-                            <button type="submit" class="btn btn-danger w-100 fw-bold py-2 shadow-none">✕ Odrzuć zmiany</button>
+                        <form asp-action="OdrzucZmianyPostaci" asp-route-id="@Model.Id" method="post" class="flex-grow-1 m-0" onsubmit="return confirm('Odrzucić i usunąć zgłoszenie nowej postaci?');">
+                            <button type="submit" class="btn btn-danger w-100 fw-bold py-2">✕ Odrzuć zgłoszenie</button>
                         </form>
                     </div>
                 }
@@ -54,12 +56,9 @@
         </div>
     </div>
 
-    <!-- POWIĄZANIA Z GRAMI -->
-    <div class="col-md-6">
+    <div class="col-md-6 mb-4">
         <div class="card bg-dark border-secondary h-100">
-            <div class="card-header border-secondary text-light fw-bold">
-                <i class="bi bi-controller"></i> Przypisania do gier
-            </div>
+            <div class="card-header border-secondary text-light fw-bold">Przypisania do gier</div>
             <div class="card-body">
                 @if (Model.PostaciZasobow != null && Model.PostaciZasobow.Any())
                 {
@@ -70,10 +69,13 @@
                                 <div>
                                     <span class="text-info fw-bold fs-6">@pz.ZasobCyfrowy.Tytul</span>
                                     <div class="text-muted small">Rola: <span class="text-light">@pz.Rola</span></div>
-
                                     @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
                                     {
-                                        <span class="badge bg-warning text-dark mt-1">Oczekuje w grze</span>
+                                        <span class="badge bg-warning text-dark mt-1">Oczekuje na decyzję</span>
+                                        @if (nowaPostac)
+                                        {
+                                            <div class="small text-muted mt-1">Decyzja zostanie podjęta razem z postacią.</div>
+                                        }
                                     }
                                     else
                                     {
@@ -81,24 +83,28 @@
                                     }
                                 </div>
 
-                                <div class="d-flex gap-1">
-                                    @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
-                                    {
+                                @if (!nowaPostac && pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                {
+                                    <div class="d-flex gap-1">
                                         <form asp-action="ZatwierdzPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post">
-                                            <button type="submit" class="btn btn-sm btn-success fw-bold">✓</button>
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold">✓ Zatwierdź</button>
                                         </form>
                                         <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" onsubmit="return confirm('Odrzucić to przypisanie?');">
-                                            <button type="submit" class="btn btn-sm btn-danger">✕</button>
+                                            <button type="submit" class="btn btn-sm btn-danger">✕ Odrzuć</button>
                                         </form>
-                                    }
-                                </div>
+                                    </div>
+                                }
                             </li>
                         }
                     </ul>
                 }
                 else
                 {
-                    <p class="text-muted mb-0">Brak powiązań z grami.</p>
+                    <p class="text-muted mb-0">Brak przypisań do gier.</p>
+                }
+                @if (!nowaPostac && !saOczekujacePrzypisania)
+                {
+                    <p class="text-muted small mt-3 mb-0">Nie ma oczekujących zgłoszeń dla tej postaci.</p>
                 }
             </div>
         </div>

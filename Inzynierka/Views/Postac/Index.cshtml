@@ -53,7 +53,10 @@
                 <td>
                     @if (!string.IsNullOrEmpty(item.SciezkaZdjecia))
                     {
-                        <img src="@item.SciezkaZdjecia" alt="@item.ImieINazwisko" style="width: 45px; height: 45px; object-fit: cover;" class="rounded border border-secondary shadow-sm" />
+                        var adresMiniaturki = item.SciezkaZdjecia.StartsWith("oczekujace:", StringComparison.Ordinal)
+                            ? Url.Action("PodgladPostaci", "Postac", new { id = item.Id })
+                            : item.SciezkaZdjecia;
+                        <img src="@adresMiniaturki" alt="@item.ImieINazwisko" style="width: 45px; height: 45px; object-fit: cover;" class="rounded border border-secondary shadow-sm" />
                     }
                     else
                     {
@@ -76,21 +79,6 @@
                                     @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
                                     {
                                         <span class="badge bg-warning text-dark ms-2" style="font-size: 0.70em;">Oczekuje w grze</span>
-
-                                        @if (User.IsInRole("Admin"))
-                                        {
-                                            <div class="d-inline-flex ms-1 align-items-center">
-                                                <!-- Przycisk Zatwierdź -->
-                                                <form asp-action="ZatwierdzPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0 p-0">
-                                                    <button type="submit" class="btn btn-sm btn-success py-0 px-2 fw-bold shadow-none" style="font-size: 0.75em;" title="Zatwierdź przypisanie">✓</button>
-                                                </form>
-
-                                                <!-- Przycisk Odrzuć -->
-                                                <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0 p-0 ms-1" onsubmit="return confirm('Na pewno odrzucić to przypisanie?');">
-                                                    <button type="submit" class="btn btn-sm btn-danger py-0 px-2 fw-bold shadow-none" style="font-size: 0.75em;" title="Odrzuć przypisanie">X</button>
-                                                </form>
-                                            </div>
-                                        }
                                     }
                                 </li>
                             }
@@ -122,9 +110,11 @@
                 <td>
                     @if (User.IsInRole("Admin"))
                     {
-                        @if (item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                        var nowaPostac = item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy;
+                        var maOczekujacePrzypisania = item.PostaciZasobow?.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy) == true;
+                        @if (nowaPostac || maOczekujacePrzypisania)
                         {
-                            <a asp-action="Weryfikuj" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;" title="Zweryfikuj całkowicie nową postać">Zweryfikuj nową</a>
+                            <a asp-action="Weryfikuj" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;">@(nowaPostac ? "Zweryfikuj nową" : "Zweryfikuj zgłoszenia")</a>
                             <span class="text-muted">|</span>
                         }
                     }
@@ -145,10 +135,6 @@
                             <span class="fw-bold">Oczekująca propozycja zmian: @item.ImieINazwisko</span>
                             <span class="text-muted ms-2">Zgłoszono: @edycja.DataZgloszenia.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
                             <a asp-action="Moderuj" asp-route-id="@edycja.Id" class="btn btn-sm btn-info fw-bold ms-3">Przejrzyj propozycję</a>
-                            <form asp-action="OdrzucEdycje" asp-route-id="@edycja.Id" method="post" class="d-inline"
-                                  onsubmit="return confirm('Czy na pewno odrzucić tę propozycję zmian?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger ms-1">Odrzuć</button>
-                            </form>
                         </td>
                     </tr>
                 }

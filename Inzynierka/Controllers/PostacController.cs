@@ -101,6 +101,10 @@ public class PostacController : Controller
             return NotFound();
         }
 
+        ViewBag.PodgladZdjecia = administrator && postac.SciezkaZdjecia?.StartsWith(OczekujaceZdjeciePrefix, StringComparison.Ordinal) == true
+            ? Url.Action(nameof(PodgladPostaci), new { id = postac.Id })
+            : postac.SciezkaZdjecia;
+
         return View(postac);
     }
 
@@ -386,7 +390,10 @@ public class PostacController : Controller
             return NotFound();
         }
 
-        var postac = await _context.Postacie.FindAsync(id); // Upewnij się, że używasz poprawnej nazwy DbSet (np. Postaci lub Postacie)
+        var postac = await _context.Postacie
+            .Include(p => p.PostaciZasobow)
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+            .FirstOrDefaultAsync(p => p.Id == id);
         if (postac == null)
         {
             return NotFound();
@@ -402,11 +409,18 @@ public class PostacController : Controller
             postac.SciezkaZdjecia = opublikowane.Sciezka;
             postac.IdZdjeciaZewnetrznego = opublikowane.PublicId;
         }
+        foreach (var relacja in postac.PostaciZasobow.Where(pz =>
+                     pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy &&
+                     pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
+        {
+            relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+        }
         postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
 
         _context.Update(postac);
         await _context.SaveChangesAsync();
         await UsunOczekujaceZdjecie(oczekujaceZdjecie);
+        TempData["SuccessMessage"] = "Zaakceptowano postać oraz jej oczekujące przypisania do zatwierdzonych gier.";
 
         return RedirectToAction(nameof(Index));
     }
@@ -425,8 +439,7 @@ public class PostacController : Controller
             TempData["SuccessMessage"] = "Pomyślnie odrzucono (usunięto) błędne przypisanie do gry.";
         }
 
-        // Wracamy do panelu postaci z włączonym filtrem
-        return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
+        return RedirectToAction(nameof(Weryfikuj), new { id = postacId });
     }
 
     // POST: POSTACS/Delete/5
@@ -536,40 +549,6 @@ public class PostacController : Controller
         // Wracamy gładko na profil gry
         return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
     }
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> ZatwierdzWGrze(int postacId, int zasobId)
-    {
-        var postac = await _context.Postacie.FindAsync(postacId);
-        var zasob = await _context.ZasobyCyfrowe.FindAsync(zasobId);
-        var relacja = await _context.PostacieZasobow
-            .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
-
-        if (postac == null || zasob == null || relacja == null ||
-            zasob.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony)
-        {
-            TempData["ErrorMessage"] = "Nie można zatwierdzić przypisania, ponieważ postać lub zasób już nie istnieje albo nie jest dostępny.";
-            return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
-        }
-
-        // Akceptacja zgłoszenia z poziomu zasobu obejmuje postać i jej przypisanie.
-        string? oczekujaceZdjecie = postac.SciezkaZdjecia;
-        if (oczekujaceZdjecie?.StartsWith(OczekujaceZdjeciePrefix, StringComparison.Ordinal) == true)
-        {
-            var opublikowane = await _magazynZdjec.OpublikujAsync(oczekujaceZdjecie);
-            postac.SciezkaZdjecia = opublikowane.Sciezka;
-            postac.IdZdjeciaZewnetrznego = opublikowane.PublicId;
-        }
-        postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
-        relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
-        await _context.SaveChangesAsync();
-        await UsunOczekujaceZdjecie(oczekujaceZdjecie);
-        TempData["SuccessMessage"] = "Pomyślnie zatwierdzono postać i jej przypisanie do tego zasobu.";
-
-        // Wracamy na stronę gry
-        return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
-    }
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Weryfikuj(int? id)
     {
@@ -653,8 +632,7 @@ public class PostacController : Controller
             TempData["SuccessMessage"] = "Pomyślnie zatwierdzono przypisanie do gry.";
         }
 
-        // Wracamy do panelu postaci z włączonym filtrem, żeby zachować wygodę moderacji
-        return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
+        return RedirectToAction(nameof(Weryfikuj), new { id = postacId });
     }
     [HttpGet]
     [Authorize(Roles = "Admin")]
