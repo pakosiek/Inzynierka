@@ -12,5 +12,8 @@
         public string Rola { get; set; }
         // Status przypisania. Domyślnie oczekujący na zaakceptowanie przez administratora systemu.
         public StatusZasobu StatusPrzypisania { get; set; } = StatusZasobu.Oczekujacy;
+
+        // Zaznaczenie oznacza, że usunięcie zatwierdzonego przypisania czeka na decyzję administratora.
+        public bool CzyOczekujeNaUsuniecie { get; set; }
     }
 }

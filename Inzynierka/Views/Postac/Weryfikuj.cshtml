@@ -2,7 +2,8 @@
 
 @{
     bool nowaPostac = Model.Status == Inzynierka.Models.StatusZasobu.Oczekujacy;
-    bool saOczekujacePrzypisania = Model.PostaciZasobow?.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy) == true;
+    bool saOczekujacePrzypisania = Model.PostaciZasobow?.Any(pz =>
+        pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy || pz.CzyOczekujeNaUsuniecie) == true;
     ViewData["Title"] = nowaPostac ? "Weryfikacja nowej postaci" : "Weryfikacja zgłoszeń postaci";
 }
 
@@ -69,7 +70,11 @@
                                 <div>
                                     <span class="text-info fw-bold fs-6">@pz.ZasobCyfrowy.Tytul</span>
                                     <div class="text-muted small">Rola: <span class="text-light">@pz.Rola</span></div>
-                                    @if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                    @if (pz.CzyOczekujeNaUsuniecie)
+                                    {
+                                        <span class="badge bg-warning text-dark mt-1">Zgłoszono usunięcie</span>
+                                    }
+                                    else if (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
                                     {
                                         <span class="badge bg-warning text-dark mt-1">Oczekuje na decyzję</span>
                                         @if (nowaPostac)
@@ -83,14 +88,14 @@
                                     }
                                 </div>
 
-                                @if (!nowaPostac && pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                @if (!nowaPostac && (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy || pz.CzyOczekujeNaUsuniecie))
                                 {
                                     <div class="d-flex gap-1">
                                         <form asp-action="ZatwierdzPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post">
-                                            <button type="submit" class="btn btn-sm btn-success fw-bold">✓ Zatwierdź</button>
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold">✓ @(pz.CzyOczekujeNaUsuniecie ? "Zatwierdź usunięcie" : "Zatwierdź")</button>
                                         </form>
-                                        <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" onsubmit="return confirm('Odrzucić to przypisanie?');">
-                                            <button type="submit" class="btn btn-sm btn-danger">✕ Odrzuć</button>
+                                        <form asp-action="OdrzucPrzypisanie" asp-route-postacId="@pz.PostacId" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" onsubmit="return confirm('@(pz.CzyOczekujeNaUsuniecie ? "Odrzucić propozycję usunięcia?" : "Odrzucić zgłoszenie przypisania?")');">
+                                            <button type="submit" class="btn btn-sm btn-danger">✕ @(pz.CzyOczekujeNaUsuniecie ? "Odrzuć usunięcie" : "Odrzuć")</button>
                                         </form>
                                     </div>
                                 }

@@ -1,4 +1,4 @@
-﻿@model Inzynierka.Models.Postac
+@model Inzynierka.Models.Postac
 
 @{
     ViewData["Title"] = "Edytuj Postać";
@@ -9,20 +9,14 @@
     <a asp-action="Index" class="btn btn-outline-secondary">Wróć do listy</a>
 </div>
 
-<div class="row">
-    <!-- LEWA KOLUMNA: EDYCJA DANYCH POSTACI -->
-    <div class="col-md-6 mb-4">
-        <div class="card bg-dark border-secondary">
-            <div class="card-header border-secondary">
-                <h4 class="mb-0 text-light">Dane podstawowe</h4>
-            </div>
-            <div class="card-body">
-                <!-- Dodano enctype="multipart/form-data" - niezbędne do wgrywania plików z komputera! -->
-                <form id="edycjaPostaciForm" asp-action="Edit" enctype="multipart/form-data">
+<form id="edycjaPostaciForm" asp-action="Edit" method="post" enctype="multipart/form-data">
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card bg-dark border-secondary">
+                <div class="card-header border-secondary"><h4 class="mb-0 text-light">Dane podstawowe</h4></div>
+                <div class="card-body">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
                     <input type="hidden" asp-for="Id" />
-
-                    <!-- Zachowujemy obecną ścieżkę (Base64) w ukrytym polu, na wypadek gdyby użytkownik nie zmienił zdjęcia -->
                     <input type="hidden" asp-for="SciezkaZdjecia" />
 
                     <div class="form-group mb-3">
@@ -39,8 +33,6 @@
 
                     <div class="form-group mb-4">
                         <label class="control-label text-light mb-2">Zdjęcie postaci</label>
-
-                        <!-- Podgląd aktualnego zdjęcia -->
                         <div class="mb-2">
                             @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
                             {
@@ -51,94 +43,80 @@
                                 <div class="text-muted fst-italic">Brak wgranego zdjęcia.</div>
                             }
                         </div>
-
-                        <!-- Pole typu 'file' do wgrywania nowego zdjęcia -->
                         <input type="file" name="NoweZdjecie" class="form-control bg-dark text-light border-secondary shadow-none" accept="image/*" />
                         <span class="text-danger">@Html.ValidationMessage("NoweZdjecie")</span>
-                        <small class="form-text text-muted">Wybierz nowy plik, aby podmienić obecne zdjęcie.</small>
+                        <small class="form-text text-muted">Wybierz nowy plik, aby zgłosić podmianę zdjęcia.</small>
                     </div>
 
-                    <div class="form-group">
-                        <input type="submit" value="Zapisz zmiany postaci" class="btn btn-primary w-100 fw-bold shadow-none" />
-                    </div>
-                </form>
+                    <p class="small text-muted">Dane postaci oraz zmiany przypisań zostaną zgłoszone razem po zapisaniu formularza.</p>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold shadow-none">Zapisz zmiany postaci</button>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- PRAWA KOLUMNA: ZARZĄDZANIE POWIĄZANIAMI Z GRAMI -->
-    <div class="col-md-6">
-        <div class="card bg-dark border-secondary mb-4">
-            <div class="card-header border-secondary">
-                <h4 class="mb-0 text-light">Występuje w...</h4>
-            </div>
-            <div class="card-body">
-                @if (Model.PostaciZasobow != null && Model.PostaciZasobow.Any())
-                {
-                    <ul class="list-group list-group-flush mb-0">
-                        @foreach (var pz in Model.PostaciZasobow)
+        <div class="col-md-6">
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-header border-secondary"><h4 class="mb-0 text-light">Występuje w...</h4></div>
+                <div class="card-body">
+                    <ul id="przypisaniaPostaci" class="list-group list-group-flush mb-0">
+                        @foreach (var pz in Model.PostaciZasobow ?? new List<Inzynierka.Models.PostacZasobu>())
                         {
-                            <li class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center px-0">
+                            bool zatwierdzone = pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony;
+                            <li class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center px-0 gap-3"
+                                data-resource-id="@pz.ZasobCyfrowyId" data-kind="existing" data-removal-pending="@pz.CzyOczekujeNaUsuniecie.ToString().ToLowerInvariant()">
                                 <div>
                                     <strong class="text-info">@pz.ZasobCyfrowy.Tytul</strong>
                                     <span class="text-muted ms-2 small">(Rola: @pz.Rola)</span>
+                                    @if (!zatwierdzone)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-2">Oczekuje na zatwierdzenie</span>
+                                    }
+                                    else if (pz.CzyOczekujeNaUsuniecie)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-2 removal-status">Oczekuje na usunięcie</span>
+                                    }
                                 </div>
 
-                                <!-- Przycisk usuwania widzi tylko Admin ALBO autor weryfikacji, która jeszcze nie przeszła -->
-                                @if (User.IsInRole("Admin") || pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                                @if (zatwierdzone)
                                 {
-                                    <form asp-action="UsunPrzypisanieGry" asp-route-postacId="@Model.Id" asp-route-zasobId="@pz.ZasobCyfrowyId" method="post" class="m-0" onsubmit="return confirm('Czy na pewno chcesz usunąć tę postać z gry @pz.ZasobCyfrowy.Tytul?');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger shadow-none">Usuń z gry</button>
-                                    </form>
+                                    if (!pz.CzyOczekujeNaUsuniecie)
+                                    {
+                                        <input type="hidden" name="utrzymaneZasobyIds" value="@pz.ZasobCyfrowyId" />
+                                    }
+                                    <button type="button" class="btn btn-sm btn-outline-danger js-toggle-removal">
+                                        @(pz.CzyOczekujeNaUsuniecie ? "Cofnij usunięcie" : "Zgłoś usunięcie")
+                                    </button>
                                 }
                             </li>
                         }
                     </ul>
-                }
-                else
-                {
-                    <p class="text-muted mb-0">Ta postać nie jest jeszcze przypisana do żadnej gry.</p>
-                }
-            </div>
-        </div>
-
-        <!-- DODAWANIE DO NOWEJ GRY -->
-        <div class="card bg-dark border-secondary">
-            <div class="card-header border-secondary">
-                <h5 class="mb-0 text-light">Dodaj do kolejnej gry</h5>
-            </div>
-            <div class="card-body">
-                <input type="hidden" name="postacId" value="@Model.Id" form="edycjaPostaciForm" />
-                <input type="hidden" id="zasobId" name="zasobId" form="edycjaPostaciForm" />
-
-                <div class="form-group mb-3 position-relative">
-                    <label class="text-light small mb-1" for="szukajZasobu">Wyszukaj grę lub zasób</label>
-                    <input id="szukajZasobu" type="search" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none"
-                           placeholder="Wpisz co najmniej 2 znaki..." autocomplete="off" />
-                    <div id="wynikiZasobow" class="dropdown-menu w-100 bg-dark border border-secondary shadow-lg mt-1 p-0"
-                         style="display:none; position:absolute; z-index:1050; max-height:320px; overflow-y:auto;"></div>
-                    <div id="wybranyZasob" class="small text-info mt-2" aria-live="polite"></div>
-                    <div id="statusWyszukiwaniaZasobow" class="form-text text-muted">Wyniki obejmują zatwierdzone zasoby, do których postać nie jest jeszcze przypisana.</div>
+                    @if (Model.PostaciZasobow?.Any() != true)
+                    {
+                        <p id="brakPrzypisan" class="text-muted mb-0">Ta postać nie jest jeszcze przypisana do żadnego zasobu.</p>
+                    }
+                    <p class="small text-muted mt-3 mb-0">Dodanie lub zgłoszenie usunięcia przypisania zapisze się dopiero po kliknięciu „Zapisz zmiany postaci”. Do tego czasu zmiany pozostają w formularzu.</p>
                 </div>
+            </div>
 
-                <div class="form-group mb-3">
-                    <label class="text-light small mb-1" for="rolaPrzypisania">Rola w tym dziele</label>
-                    <select id="rolaPrzypisania" name="rola" form="edycjaPostaciForm" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none">
-                        <option value="Main (Główna)">Main (Główna)</option>
-                        <option value="Supporting (Poboczna)">Supporting (Poboczna)</option>
-                        <option value="Guest (Gościnna)">Guest (Gościnna)</option>
-                    </select>
+            <div class="card bg-dark border-secondary">
+                <div class="card-header border-secondary"><h5 class="mb-0 text-light">Dodaj do kolejnego zasobu</h5></div>
+                <div class="card-body">
+                    <div class="form-group mb-3 position-relative">
+                        <label class="text-light small mb-1" for="szukajZasobu">Wyszukaj grę lub zasób</label>
+                        <input id="szukajZasobu" type="search" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none"
+                               placeholder="Wpisz co najmniej 2 znaki..." autocomplete="off" />
+                        <div id="wynikiZasobow" class="dropdown-menu w-100 bg-dark border border-secondary shadow-lg mt-1 p-0"
+                             style="display:none; position:absolute; z-index:1050; max-height:320px; overflow-y:auto;"></div>
+                        <div id="wybranyZasob" class="small text-info mt-2" aria-live="polite"></div>
+                        <div id="statusWyszukiwaniaZasobow" class="form-text text-muted">Wpisz minimum 2 znaki, aby wyszukać zatwierdzony zasób.</div>
+                    </div>
+                    <button id="dodajZasobDoFormularza" type="button" class="btn btn-outline-info btn-sm w-100" disabled>Dodaj zasób do zmian</button>
+                    <div id="nowePrzypisania" class="mt-3"></div>
                 </div>
-
-                <button id="dodajPrzypisanie" type="submit" form="edycjaPostaciForm"
-                        formaction="@Url.Action("DodajPrzypisanieGry", "Postac")" formmethod="post"
-                        formenctype="multipart/form-data" class="btn btn-sm btn-success w-100 shadow-none" disabled>
-                    + Zgłoś przypisanie i zapisane zmiany do weryfikacji
-                </button>
             </div>
         </div>
     </div>
-</div>
+</form>
 
 @section Scripts {
     @{
@@ -146,19 +124,103 @@
     }
     <script>
         (() => {
+            const list = document.getElementById('przypisaniaPostaci');
+            const newList = document.getElementById('nowePrzypisania');
             const input = document.getElementById('szukajZasobu');
-            const selectedId = document.getElementById('zasobId');
             const results = document.getElementById('wynikiZasobow');
             const selectedLabel = document.getElementById('wybranyZasob');
             const status = document.getElementById('statusWyszukiwaniaZasobow');
-            const submit = document.getElementById('dodajPrzypisanie');
-            const url = '@Url.Action("SzukajZasobowDoPostaci", "Postac", new { postacId = Model.Id })';
+            const addButton = document.getElementById('dodajZasobDoFormularza');
+            const searchUrl = '@Url.Action("SzukajZasobowDoPostaci", "Postac", new { postacId = Model.Id })';
+            let selectedResource = null;
             let timer;
 
+            function refreshEmptyMessage() {
+                const empty = document.getElementById('brakPrzypisan');
+                if (empty) empty.hidden = list.querySelectorAll('[data-kind="existing"]').length + newList.children.length > 0;
+            }
+
+            document.querySelectorAll('.js-toggle-removal').forEach(button => {
+                button.addEventListener('click', () => {
+                    const row = button.closest('[data-kind="existing"]');
+                    const marked = row.dataset.removalPending === 'true' || row.dataset.removalPending === 'draft';
+                    const hidden = row.querySelector('input[name="utrzymaneZasobyIds"]');
+                    const badge = row.querySelector('.removal-status');
+
+                    if (marked) {
+                        row.dataset.removalPending = 'false';
+                        if (!hidden) {
+                            const keep = document.createElement('input');
+                            keep.type = 'hidden';
+                            keep.name = 'utrzymaneZasobyIds';
+                            keep.value = row.dataset.resourceId;
+                            row.append(keep);
+                        }
+                        if (badge) badge.remove();
+                        button.textContent = 'Zgłoś usunięcie';
+                        row.classList.remove('opacity-50');
+                    } else {
+                        row.dataset.removalPending = 'draft';
+                        hidden?.remove();
+                        if (!badge) {
+                            const nextBadge = document.createElement('span');
+                            nextBadge.className = 'badge bg-warning text-dark ms-2 removal-status';
+                            nextBadge.textContent = 'Do zgłoszenia usunięcia';
+                            row.querySelector('div').append(nextBadge);
+                        } else {
+                            badge.textContent = 'Do zgłoszenia usunięcia';
+                        }
+                        button.textContent = 'Cofnij';
+                        row.classList.add('opacity-50');
+                    }
+                });
+            });
+
+            function makeNewAssignment(resource) {
+                if (newList.querySelector(`[data-resource-id="${resource.id}"]`) ||
+                    list.querySelector(`[data-resource-id="${resource.id}"]`)) return;
+
+                const row = document.createElement('div');
+                row.className = 'border border-secondary rounded p-2 mb-2';
+                row.dataset.resourceId = resource.id;
+                const heading = document.createElement('div');
+                heading.className = 'd-flex justify-content-between align-items-center gap-2 mb-2';
+                const title = document.createElement('span');
+                title.className = 'text-info fw-bold';
+                title.textContent = `${resource.tytul} · ${resource.kategoria}`;
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn btn-sm btn-outline-danger';
+                remove.textContent = 'Usuń z listy zmian';
+                remove.addEventListener('click', () => { row.remove(); refreshEmptyMessage(); });
+                heading.append(title, remove);
+
+                const id = document.createElement('input');
+                id.type = 'hidden';
+                id.name = 'noweZasobyIds';
+                id.value = resource.id;
+
+                const roleLabel = document.createElement('label');
+                roleLabel.className = 'small text-light d-block mb-1';
+                roleLabel.textContent = 'Rola w tym zasobie';
+                const role = document.createElement('select');
+                role.name = 'noweRole';
+                role.className = 'form-select form-select-sm bg-dark text-light border-secondary';
+                for (const [value, text] of [['Main (Główna)', 'Main (Główna)'], ['Supporting (Poboczna)', 'Supporting (Poboczna)'], ['Guest (Gościnna)', 'Guest (Gościnna)']]) {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = text;
+                    role.append(option);
+                }
+                row.append(heading, id, roleLabel, role);
+                newList.append(row);
+                refreshEmptyMessage();
+            }
+
             input.addEventListener('input', () => {
-                selectedId.value = '';
+                selectedResource = null;
                 selectedLabel.textContent = '';
-                submit.disabled = true;
+                addButton.disabled = true;
                 results.replaceChildren();
                 results.style.display = 'none';
                 window.clearTimeout(timer);
@@ -171,48 +233,55 @@
                 status.textContent = 'Wyszukiwanie...';
                 timer = window.setTimeout(async () => {
                     try {
-                        const response = await fetch(`${url}&q=${encodeURIComponent(phrase)}`);
+                        const response = await fetch(`${searchUrl}&q=${encodeURIComponent(phrase)}`);
                         if (!response.ok) throw new Error();
                         const resources = await response.json();
                         if (input.value.trim() !== phrase) return;
-
                         results.replaceChildren();
                         if (resources.length === 0) {
                             status.textContent = 'Nie znaleziono dostępnych zasobów.';
                             return;
                         }
 
-                        status.textContent = 'Wybierz zasób z listy:';
+                        status.textContent = 'Wybierz wynik:';
                         for (const resource of resources) {
+                            if (newList.querySelector(`[data-resource-id="${resource.id}"]`) || list.querySelector(`[data-resource-id="${resource.id}"]`)) continue;
                             const option = document.createElement('button');
                             option.type = 'button';
                             option.className = 'dropdown-item text-light border-bottom border-secondary py-2';
                             option.textContent = `${resource.tytul} · ${resource.kategoria}`;
                             option.addEventListener('click', () => {
-                                selectedId.value = resource.id;
+                                selectedResource = resource;
                                 input.value = resource.tytul;
-                                selectedLabel.textContent = `Wybrany zasób: ${resource.tytul} (${resource.kategoria})`;
-                                results.replaceChildren();
+                                selectedLabel.textContent = `Wybrano: ${resource.tytul} (${resource.kategoria})`;
+                                addButton.disabled = false;
                                 results.style.display = 'none';
-                                status.textContent = 'Przypisanie oraz ewentualne zmiany danych postaci zostaną wysłane do weryfikacji.';
-                                submit.disabled = false;
                             });
                             results.append(option);
                         }
-                        results.style.display = 'block';
+                        if (results.childElementCount === 0) status.textContent = 'Wyniki są już przypisane albo dodane do formularza.';
+                        else results.style.display = 'block';
                     } catch {
                         status.textContent = 'Nie udało się pobrać wyników. Spróbuj ponownie.';
                     }
                 }, 300);
             });
 
-            input.addEventListener('focus', () => {
-                if (results.childElementCount > 0) results.style.display = 'block';
+            addButton.addEventListener('click', () => {
+                if (!selectedResource) return;
+                makeNewAssignment(selectedResource);
+                input.value = '';
+                selectedLabel.textContent = '';
+                selectedResource = null;
+                addButton.disabled = true;
+                status.textContent = 'Zasób dodano do zmian formularza. Zapisz formularz, aby wysłać go do weryfikacji.';
             });
+
+            input.addEventListener('focus', () => { if (results.childElementCount > 0) results.style.display = 'block'; });
             document.addEventListener('click', event => {
-                if (!results.contains(event.target) && event.target !== input)
-                    results.style.display = 'none';
+                if (!results.contains(event.target) && event.target !== input) results.style.display = 'none';
             });
+            refreshEmptyMessage();
         })();
     </script>
 }

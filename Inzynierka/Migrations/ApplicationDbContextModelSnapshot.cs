@@ -442,6 +442,9 @@ namespace Inzynierka.Migrations
                     b.Property<int>("PostacId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("CzyOczekujeNaUsuniecie")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Rola")
                         .IsRequired()
                         .HasColumnType("text");
