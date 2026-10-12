@@ -6,17 +6,21 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
+using Inzynierka.Services;
 
 public class PostacController : Controller
 {
+    private const long MaksymalnyRozmiarZdjecia = 5 * 1024 * 1024;
+    private const string OczekujaceZdjeciePrefix = "oczekujace:";
     private readonly ApplicationDbContext _context;
     private readonly IWebHostEnvironment _webHostEnvironment;
+    private readonly MagazynZdjecCloudinary _magazynZdjec;
 
-    public PostacController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment)
+    public PostacController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, MagazynZdjecCloudinary magazynZdjec)
     {
         _context = context;
         _webHostEnvironment = webHostEnvironment;
+        _magazynZdjec = magazynZdjec;
     }
 
     // GET: POSTAC
@@ -33,7 +37,10 @@ public class PostacController : Controller
             .AsQueryable();
 
         ViewBag.OczekujaceEdycje = await _context.EdycjePostaci
+            .Include(e => e.Postac)
             .Where(e => e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+            .OrderBy(e => e.Postac.ImieINazwisko)
+            .ThenBy(e => e.DataZgloszenia)
             .ToListAsync();
 
         if (sortOrder == "wymaga_akcji")
@@ -47,7 +54,7 @@ public class PostacController : Controller
             postacie = postacie.Where(p =>
                 p.Status == Inzynierka.Models.StatusZasobu.Oczekujacy ||
                 p.PostaciZasobow.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy) ||
-                edytowanePostacieIds.Contains(p.Id));
+                edytowanePostacieIds.Contains(p.Id)).OrderBy(p => p.ImieINazwisko);
         }
         else
         {
@@ -64,6 +71,7 @@ public class PostacController : Controller
     {
         // Pobieramy ID aktualnego użytkownika
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        bool administrator = User.IsInRole("Admin");
 
         // Domyślnie zakładamy, że nie jest w ulubionych
         ViewBag.IsFavorite = false;
@@ -81,7 +89,10 @@ public class PostacController : Controller
 
         // Dodajemy Include i ThenInclude, żeby dociągnąć powiązane gry!
         var postac = await _context.Postacie
-            .Include(p => p.PostaciZasobow)
+            .Where(p => administrator || p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
+            .Include(p => p.PostaciZasobow.Where(pz => administrator ||
+                (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .FirstOrDefaultAsync(m => m.Id == id);
 
@@ -115,64 +126,53 @@ public class PostacController : Controller
         ModelState.Remove("SciezkaZdjecia");
         ModelState.Remove("PostaciZasobow");
 
+        // Nowe przypisanie trafia do moderacji razem z nową postacią.
+        if (zasobId.HasValue && !await _context.ZasobyCyfrowe.AnyAsync(z =>
+                z.Id == zasobId.Value && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
+            ModelState.AddModelError(nameof(zasobId), "Wybrany zasób nie istnieje albo nie jest zatwierdzony.");
+
+        string? noweZdjecie = null;
+        if (zdjecie is { Length: > 0 })
+        {
+            try { noweZdjecie = await ZapiszOczekujaceZdjecie(zdjecie); }
+            catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException) { ModelState.AddModelError(nameof(zdjecie), ex.Message); }
+        }
+
         if (ModelState.IsValid)
         {
-            try
-            {
-                postac.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
+            postac.Status = Inzynierka.Models.StatusZasobu.Oczekujacy;
+            postac.SciezkaZdjecia = noweZdjecie;
+            _context.Postacie.Add(postac);
 
-                // 1. Obsługa zdjęcia (zapisujemy w formacie Base64 do bazy)
-                if (zdjecie != null && zdjecie.Length > 0)
+            if (zasobId.HasValue)
+                _context.PostacieZasobow.Add(new PostacZasobu
                 {
-                    using (var memoryStream = new MemoryStream())
-                    {
-                        await zdjecie.CopyToAsync(memoryStream);
-                        byte[] imageBytes = memoryStream.ToArray();
-                        string base64String = Convert.ToBase64String(imageBytes);
-                        postac.SciezkaZdjecia = $"data:{zdjecie.ContentType};base64,{base64String}";
-                    }
-                }
+                    ZasobCyfrowyId = zasobId.Value,
+                    Postac = postac,
+                    Rola = PoprawnaRola(rola),
+                    StatusPrzypisania = Inzynierka.Models.StatusZasobu.Oczekujacy
+                });
 
-                // 2. Zapisujemy postać w bazie
-                _context.Add(postac);
-                await _context.SaveChangesAsync();
-
-                if (zasobId.HasValue && !string.IsNullOrEmpty(rola))
-                {
-                    var relacja = new PostacZasobu
-                    {
-                        ZasobCyfrowyId = zasobId.Value,
-                        PostacId = postac.Id,
-                        Rola = rola
-                    };
-                    _context.PostacieZasobow.Add(relacja);
-                    await _context.SaveChangesAsync();
-
-                    TempData["SuccessMessage"] = "Postać została pomyślnie zgłoszona i oczekuje na weryfikację.";
-
-                    if (zasobId.HasValue && zasobId.Value > 0)
-                    {
-                        return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId.Value });
-                    }
-
-                    // Jeśli ktoś dodawał postać prosto z Panelu, wraca na listę
-                    return RedirectToAction(nameof(Index));
-                }
-
-                TempData["SuccessMessage"] = "Postać została zgłoszona i oczekuje na weryfikację przez administratora.";
-                return RedirectToAction(nameof(Details), new { id = postac.Id });
-            }
-            catch (Exception ex)
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
             {
-                // Koniec z Error 500! Jeśli baza rzuci błędem, wyświetlimy go na ekranie.
-                TempData["ErrorMessage"] = "Wystąpił błąd podczas zapisu w bazie: " + (ex.InnerException?.Message ?? ex.Message);
+                await UsunOczekujaceZdjecie(noweZdjecie);
+                TempData["ErrorMessage"] = "Nie udało się zapisać zgłoszenia. Sprawdź, czy wybrany zasób nadal istnieje.";
+                ViewBag.ZasobId = zasobId;
+                return View(postac);
             }
+
+            TempData["SuccessMessage"] = "Postać została zgłoszona i oczekuje na weryfikację.";
+            return zasobId.HasValue
+                ? RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId.Value })
+                : RedirectToAction("Index", "Home");
         }
         else
         {
             // Jeśli ModelState dalej jest zły, łapiemy nazwy błędów
             var err = string.Join(" | ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
             TempData["ErrorMessage"] = "Błąd formularza: " + err;
+            await UsunOczekujaceZdjecie(noweZdjecie);
         }
 
         // Odświeżenie widoku w razie błędu – upewniamy się, że ViewBag ma ID zasobu, inaczej strona by się zepsuła
@@ -189,9 +189,13 @@ public class PostacController : Controller
             return NotFound();
         }
 
-        // Dociągamy powiązane gry korzystając z poprawnej nazwy: PostaciZasobow
+        bool administrator = User.IsInRole("Admin");
+
+        // Użytkownik widzi wyłącznie zatwierdzone powiązania; moderatorowi potrzebne są też oczekujące.
         var postac = await _context.Postacie
-            .Include(p => p.PostaciZasobow)
+            .Include(p => p.PostaciZasobow.Where(pz => administrator ||
+                (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -200,10 +204,17 @@ public class PostacController : Controller
             return NotFound();
         }
 
+        if (!User.IsInRole("Admin") && postac.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony)
+            return NotFound();
+
         // Pobieramy listę gier, do których postać JESZCZE NIE JEST przypisana
-        var przypisaneGryIds = postac.PostaciZasobow.Select(pz => pz.ZasobCyfrowyId).ToList();
+        var przypisaneGryIds = await _context.PostacieZasobow
+            .Where(pz => pz.PostacId == postac.Id)
+            .Select(pz => pz.ZasobCyfrowyId)
+            .ToListAsync();
         ViewBag.DostepneGry = await _context.ZasobyCyfrowe
-            .Where(z => !przypisaneGryIds.Contains(z.Id))
+            .Where(z => !przypisaneGryIds.Contains(z.Id) &&
+                (administrator || z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
             .OrderBy(z => z.Tytul)
             .ToListAsync();
 
@@ -225,16 +236,17 @@ public class PostacController : Controller
         {
             var postacWBazie = await _context.Postacie.FindAsync(id);
             if (postacWBazie == null) return NotFound();
+            if (!User.IsInRole("Admin") && postacWBazie.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony)
+                return NotFound();
 
             string? proponowaneZdjecie = null;
-            if (NoweZdjecie != null && NoweZdjecie.Length > 0)
+            if (NoweZdjecie is { Length: > 0 })
             {
-                using (var memoryStream = new MemoryStream())
+                try { proponowaneZdjecie = await ZapiszOczekujaceZdjecie(NoweZdjecie); }
+                catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
                 {
-                    await NoweZdjecie.CopyToAsync(memoryStream);
-                    byte[] imageBytes = memoryStream.ToArray();
-                    string base64String = Convert.ToBase64String(imageBytes);
-                    proponowaneZdjecie = $"data:{NoweZdjecie.ContentType};base64,{base64String}";
+                    ModelState.AddModelError(nameof(NoweZdjecie), ex.Message);
+                    return await WidokEdycjiZBledami(postacFormularz, id);
                 }
             }
 
@@ -245,24 +257,37 @@ public class PostacController : Controller
                 UzytkownikId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier),
                 Status = Inzynierka.Models.StatusZasobu.Oczekujacy,
                 DataZgloszenia = DateTime.UtcNow,
-                ProponowaneImieINazwisko = postacFormularz.ImieINazwisko,
-                ProponowanyOpis = postacFormularz.Opis,
+                // Zapisujemy tylko różnice, aby późniejsza propozycja nie cofnęła wcześniej zaakceptowanych pól.
+                ProponowaneImieINazwisko = postacFormularz.ImieINazwisko == postacWBazie.ImieINazwisko ? null : postacFormularz.ImieINazwisko,
+                ProponowanyOpis = postacFormularz.Opis == postacWBazie.Opis ? null : postacFormularz.Opis ?? string.Empty,
                 ProponowanaSciezkaZdjecia = proponowaneZdjecie
             };
 
+            if (edycja.ProponowaneImieINazwisko == null && edycja.ProponowanyOpis == null && proponowaneZdjecie == null)
+            {
+                TempData["ErrorMessage"] = "Nie wprowadzono żadnych zmian.";
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
             _context.EdycjePostaci.Add(edycja);
-            await _context.SaveChangesAsync();
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                await UsunOczekujaceZdjecie(proponowaneZdjecie);
+                TempData["ErrorMessage"] = "Nie udało się zapisać propozycji zmian.";
+                return RedirectToAction(nameof(Edit), new { id });
+            }
 
             TempData["SuccessMessage"] = "Zgłoszono propozycję edycji postaci! Oczekuje ona na akceptację moderatora.";
             return RedirectToAction(nameof(Details), new { id = postacWBazie.Id });
         }
 
-        return View(postacFormularz);
+        return await WidokEdycjiZBledami(postacFormularz, id);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize] // Zwykły użytkownik może anulować tylko oczekujące zgłoszenie.
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UsunPrzypisanieGry(int postacId, int zasobId)
     {
         var relacja = await _context.PostacieZasobow
@@ -270,28 +295,9 @@ public class PostacController : Controller
 
         if (relacja != null)
         {
-            if (User.IsInRole("Admin"))
-            {
-                // Admin może wszystko - usuwamy trwale z bazy
-                _context.PostacieZasobow.Remove(relacja);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Trwale usunięto postać z gry.";
-            }
-            else
-            {
-                // Użytkownik może usunąć TYLKO relację, która jeszcze nie została zatwierdzona (czyli anuluje swój błąd)
-                if (relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
-                {
-                    _context.PostacieZasobow.Remove(relacja);
-                    await _context.SaveChangesAsync();
-                    TempData["SuccessMessage"] = "Anulowano oczekujące zgłoszenie.";
-                }
-                else
-                {
-                    // Użytkownik próbuje usunąć prawomocną postać! Blokujemy trolla.
-                    TempData["ErrorMessage"] = "Tylko administrator może usunąć zweryfikowaną już postać z gry.";
-                }
-            }
+            _context.PostacieZasobow.Remove(relacja);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Usunięto przypisanie postaci do zasobu.";
         }
 
         return RedirectToAction(nameof(Edit), new { id = postacId });
@@ -302,18 +308,41 @@ public class PostacController : Controller
     [Authorize] // Zalogowani użytkownicy mogą zgłaszać przypisania.
     public async Task<IActionResult> DodajPrzypisanieGry(int postacId, int zasobId, string rola)
     {
+        var postac = await _context.Postacie.FindAsync(postacId);
+        bool zasobIstnieje = await _context.ZasobyCyfrowe.AnyAsync(z =>
+            z.Id == zasobId && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony);
+        if (postac == null || !zasobIstnieje ||
+            (!User.IsInRole("Admin") && postac.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony))
+        {
+            TempData["ErrorMessage"] = "Nie można dodać przypisania do wskazanej postaci lub zasobu.";
+            return RedirectToAction(nameof(Edit), new { id = postacId });
+        }
+
+        bool przypisanieIstnieje = await _context.PostacieZasobow
+            .AnyAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
+        if (przypisanieIstnieje)
+        {
+            TempData["ErrorMessage"] = "Ta postać jest już przypisana do wybranego zasobu.";
+            return RedirectToAction(nameof(Edit), new { id = postacId });
+        }
+
         var relacja = new Inzynierka.Models.PostacZasobu
         {
             PostacId = postacId,
             ZasobCyfrowyId = zasobId,
-            Rola = string.IsNullOrEmpty(rola) ? "Main (Główna)" : rola,
+            Rola = PoprawnaRola(rola),
 
             // Jeśli dodaje Admin, od razu leci na stronę główną. Jeśli zwykły user - idzie do poczekalni.
             StatusPrzypisania = User.IsInRole("Admin") ? Inzynierka.Models.StatusZasobu.Zatwierdzony : Inzynierka.Models.StatusZasobu.Oczekujacy
         };
 
         _context.PostacieZasobow.Add(relacja);
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateException)
+        {
+            TempData["ErrorMessage"] = "Nie udało się zapisać przypisania. Mogło zostać dodane w tym samym czasie.";
+            return RedirectToAction(nameof(Edit), new { id = postacId });
+        }
 
         if (User.IsInRole("Admin"))
         {
@@ -363,10 +392,21 @@ public class PostacController : Controller
             return NotFound();
         }
 
+        if (postac.Status != Inzynierka.Models.StatusZasobu.Oczekujacy)
+            return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
+
+        string? oczekujaceZdjecie = postac.SciezkaZdjecia;
+        if (oczekujaceZdjecie?.StartsWith(OczekujaceZdjeciePrefix, StringComparison.Ordinal) == true)
+        {
+            var opublikowane = await _magazynZdjec.OpublikujAsync(oczekujaceZdjecie);
+            postac.SciezkaZdjecia = opublikowane.Sciezka;
+            postac.IdZdjeciaZewnetrznego = opublikowane.PublicId;
+        }
         postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
 
         _context.Update(postac);
         await _context.SaveChangesAsync();
+        await UsunOczekujaceZdjecie(oczekujaceZdjecie);
 
         return RedirectToAction(nameof(Index));
     }
@@ -398,10 +438,16 @@ public class PostacController : Controller
         var postac = await _context.Postacie.FindAsync(id);
         if (postac != null)
         {
+            var oczekujaceZdjecia = await _context.EdycjePostaci
+                .Where(e => e.PostacId == postac.Id)
+                .Select(e => e.ProponowanaSciezkaZdjecia)
+                .ToListAsync();
             _context.Postacie.Remove(postac);
+            await _context.SaveChangesAsync();
+            await UsunZapisaneZdjecie(postac.SciezkaZdjecia, postac.IdZdjeciaZewnetrznego);
+            foreach (var sciezka in oczekujaceZdjecia)
+                await UsunOczekujaceZdjecie(sciezka);
         }
-
-        await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
     // GET: Postac/SzukajAjax
@@ -433,6 +479,10 @@ public class PostacController : Controller
     [Authorize]
     public async Task<IActionResult> PrzypiszIstniejaca(int zasobId)
     {
+        if (!await _context.ZasobyCyfrowe.AnyAsync(z =>
+                z.Id == zasobId && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
+            return NotFound();
+
         // Pobieramy tylko zatwierdzone postacie, żeby użytkownicy nie przypisywali śmieci
         var zatwierdzonePostacie = await _context.Postacie
             .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
@@ -451,7 +501,17 @@ public class PostacController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PrzypiszIstniejaca(int zasobId, int postacId, string rola)
     {
-        // Sprawdzamy czy relacja już nie istnieje, żeby ktoś nie dodał Geralta 2 razy do W3
+        bool celJestDostepny = await _context.Postacie.AnyAsync(p =>
+            p.Id == postacId && p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony) &&
+            await _context.ZasobyCyfrowe.AnyAsync(z =>
+                z.Id == zasobId && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony);
+        if (!celJestDostepny)
+        {
+            TempData["ErrorMessage"] = "Wybrana postać lub zasób nie istnieje albo nie jest zatwierdzony.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        // Kontrola po stronie serwera chroni przed powtórnym wysłaniem formularza.
         bool czyJuzPrzypisana = await _context.PostacieZasobow
             .AnyAsync(pz => pz.ZasobCyfrowyId == zasobId && pz.PostacId == postacId);
 
@@ -461,12 +521,17 @@ public class PostacController : Controller
             {
                 ZasobCyfrowyId = zasobId,
                 PostacId = postacId,
-                Rola = rola
+                Rola = PoprawnaRola(rola)
             };
 
             _context.PostacieZasobow.Add(nowaRelacja);
-            await _context.SaveChangesAsync();
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException)
+            {
+                TempData["ErrorMessage"] = "Nie udało się dodać przypisania.";
+            }
         }
+        else TempData["ErrorMessage"] = "Ta postać jest już przypisana do wybranego zasobu.";
 
         // Wracamy gładko na profil gry
         return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
@@ -476,23 +541,30 @@ public class PostacController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> ZatwierdzWGrze(int postacId, int zasobId)
     {
-        // 1. Zatwierdzamy samą postać (jeśli to była zupełnie nowa postać czekająca na akceptację)
         var postac = await _context.Postacie.FindAsync(postacId);
-        if (postac != null && postac.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
-        {
-            postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
-        }
-
-        // 2. Zatwierdzamy przypisanie (relację) do tej konkretnej gry
+        var zasob = await _context.ZasobyCyfrowe.FindAsync(zasobId);
         var relacja = await _context.PostacieZasobow
             .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
 
-        if (relacja != null && relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+        if (postac == null || zasob == null || relacja == null ||
+            zasob.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony)
         {
-            relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+            TempData["ErrorMessage"] = "Nie można zatwierdzić przypisania, ponieważ postać lub zasób już nie istnieje albo nie jest dostępny.";
+            return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
         }
 
+        // Akceptacja zgłoszenia z poziomu zasobu obejmuje postać i jej przypisanie.
+        string? oczekujaceZdjecie = postac.SciezkaZdjecia;
+        if (oczekujaceZdjecie?.StartsWith(OczekujaceZdjeciePrefix, StringComparison.Ordinal) == true)
+        {
+            var opublikowane = await _magazynZdjec.OpublikujAsync(oczekujaceZdjecie);
+            postac.SciezkaZdjecia = opublikowane.Sciezka;
+            postac.IdZdjeciaZewnetrznego = opublikowane.PublicId;
+        }
+        postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+        relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
         await _context.SaveChangesAsync();
+        await UsunOczekujaceZdjecie(oczekujaceZdjecie);
         TempData["SuccessMessage"] = "Pomyślnie zatwierdzono postać i jej przypisanie do tego zasobu.";
 
         // Wracamy na stronę gry
@@ -510,7 +582,31 @@ public class PostacController : Controller
 
         if (postac == null) return NotFound();
 
+        ViewBag.PodgladZdjecia = postac.SciezkaZdjecia?.StartsWith(OczekujaceZdjeciePrefix) == true
+            ? Url.Action(nameof(PodgladPostaci), new { id = postac.Id })
+            : postac.SciezkaZdjecia;
+
         return View(postac);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> PodgladPostaci(int id)
+    {
+        var postac = await _context.Postacie.FindAsync(id);
+        if (postac == null) return NotFound();
+        var podglad = _magazynZdjec.UtworzPodglad(postac.SciezkaZdjecia);
+        return podglad == null ? NotFound() : Redirect(podglad);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> PodgladEdycji(int id)
+    {
+        var edycja = await _context.EdycjePostaci.FindAsync(id);
+        if (edycja == null) return NotFound();
+        var podglad = _magazynZdjec.UtworzPodglad(edycja.ProponowanaSciezkaZdjecia);
+        return podglad == null ? NotFound() : Redirect(podglad);
     }
     [HttpPost]
     [Authorize(Roles = "Admin")]
@@ -520,16 +616,22 @@ public class PostacController : Controller
         var postac = await _context.Postacie.FindAsync(id);
         if (postac == null) return NotFound();
 
-        // Możemy np. zresetować status do zatwierdzonego (uznać, że zmiany zostały odrzucone, a postać zostaje w starej wersji)
-        // Jeśli to była całkowicie nowa postać i ją odrzucasz całkowicie, od tego masz przycisk Delete. 
-        // Tutaj zakładamy cofnięcie statusu oczekiwania:
-        postac.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+        if (postac.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
+        {
+            // Nowa postać nie ma zatwierdzonej wersji, dlatego odrzucenie usuwa jej zgłoszenie.
+            var oczekujaceZdjecia = await _context.EdycjePostaci
+                .Where(e => e.PostacId == id)
+                .Select(e => e.ProponowanaSciezkaZdjecia)
+                .ToListAsync();
+            string? zdjecie = postac.SciezkaZdjecia;
+            _context.Postacie.Remove(postac);
+            await _context.SaveChangesAsync();
+            await UsunOczekujaceZdjecie(zdjecie);
+            foreach (var sciezka in oczekujaceZdjecia)
+                await UsunOczekujaceZdjecie(sciezka);
+        }
 
-        // Ewentualnie możesz też wyczyścić niezatwierdzony opis/zdjęcie, jeśli trzymasz historię. 
-        // W tej architekturze po prostu zatwierdzamy status, a administrator może też wejść w Edit i poprawić ręcznie.
-
-        await _context.SaveChangesAsync();
-        TempData["SuccessMessage"] = "Odrzucono zgłoszone zmiany postaci.";
+        TempData["SuccessMessage"] = "Odrzucono zgłoszenie. Zatwierdzone dane istniejącej postaci pozostają bez zmian.";
 
         return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
     }
@@ -538,10 +640,13 @@ public class PostacController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ZatwierdzPrzypisanie(int postacId, int zasobId)
     {
+        bool zasobZatwierdzony = await _context.ZasobyCyfrowe.AnyAsync(z =>
+            z.Id == zasobId && z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony);
         var relacja = await _context.PostacieZasobow
             .FirstOrDefaultAsync(pz => pz.PostacId == postacId && pz.ZasobCyfrowyId == zasobId);
 
-        if (relacja != null)
+        if (relacja != null && zasobZatwierdzony &&
+            relacja.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
         {
             relacja.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
             await _context.SaveChangesAsync();
@@ -559,7 +664,8 @@ public class PostacController : Controller
             .Include(e => e.Postac)
             .FirstOrDefaultAsync(e => e.Id == id);
 
-        if (edycja == null || edycja.Postac == null) return NotFound();
+        if (edycja == null || edycja.Postac == null ||
+            edycja.Status != Inzynierka.Models.StatusZasobu.Oczekujacy) return NotFound();
 
         var vm = new Inzynierka.ViewModels.ModeracjaEdycjiPostaciViewModel
         {
@@ -573,6 +679,10 @@ public class PostacController : Controller
             ProponowanaSciezkaZdjecia = edycja.ProponowanaSciezkaZdjecia
         };
 
+        ViewBag.PodgladProponowanegoZdjecia = edycja.ProponowanaSciezkaZdjecia?.StartsWith(OczekujaceZdjeciePrefix) == true
+            ? Url.Action(nameof(PodgladEdycji), new { id = edycja.Id })
+            : edycja.ProponowanaSciezkaZdjecia;
+
         return View(vm);
     }
 
@@ -584,17 +694,38 @@ public class PostacController : Controller
         var edycja = await _context.EdycjePostaci.FindAsync(model.EdycjaId);
         var postac = await _context.Postacie.FindAsync(model.PostacId);
 
-        if (edycja == null || postac == null) return NotFound();
+        if (edycja == null || postac == null ||
+            edycja.Status != Inzynierka.Models.StatusZasobu.Oczekujacy || edycja.PostacId != postac.Id)
+            return NotFound();
 
-        // 1. Zastosowanie zaznaczonych zmian
-        if (model.ZastosujImieINazwisko && !string.IsNullOrWhiteSpace(edycja.ProponowaneImieINazwisko))
+        bool zastosowanoZmiane = false;
+        if (model.ZastosujImieINazwisko && edycja.ProponowaneImieINazwisko != null)
+        {
             postac.ImieINazwisko = edycja.ProponowaneImieINazwisko;
+            zastosowanoZmiane = true;
+        }
 
-        if (model.ZastosujOpis && !string.IsNullOrWhiteSpace(edycja.ProponowanyOpis))
-            postac.Opis = edycja.ProponowanyOpis;
+        if (model.ZastosujOpis && edycja.ProponowanyOpis != null)
+        {
+            postac.Opis = edycja.ProponowanyOpis.Length == 0 ? null : edycja.ProponowanyOpis;
+            zastosowanoZmiane = true;
+        }
 
+        string? stareZdjecie = postac.SciezkaZdjecia;
+        string? stareIdZdjecia = postac.IdZdjeciaZewnetrznego;
         if (model.ZastosujZdjecie && !string.IsNullOrWhiteSpace(edycja.ProponowanaSciezkaZdjecia))
-            postac.SciezkaZdjecia = edycja.ProponowanaSciezkaZdjecia;
+        {
+            var opublikowane = await _magazynZdjec.OpublikujAsync(edycja.ProponowanaSciezkaZdjecia);
+            postac.SciezkaZdjecia = opublikowane.Sciezka;
+            postac.IdZdjeciaZewnetrznego = opublikowane.PublicId;
+            zastosowanoZmiane = true;
+        }
+
+        if (!zastosowanoZmiane)
+        {
+            TempData["ErrorMessage"] = "Zaznacz przynajmniej jedną zmianę do zastosowania.";
+            return RedirectToAction(nameof(Moderuj), new { id = model.EdycjaId });
+        }
 
         // 2. Zamknięcie edycji (Oznaczamy jako zatwierdzona)
         edycja.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
@@ -602,6 +733,9 @@ public class PostacController : Controller
         _context.Update(postac);
         _context.Update(edycja);
         await _context.SaveChangesAsync();
+        await UsunOczekujaceZdjecie(edycja.ProponowanaSciezkaZdjecia);
+        if (stareZdjecie != postac.SciezkaZdjecia)
+            await UsunZapisaneZdjecie(stareZdjecie, stareIdZdjecia);
 
         TempData["SuccessMessage"] = "Zmiany w postaci zostały zastosowane!";
         return RedirectToAction(nameof(Index));
@@ -615,8 +749,10 @@ public class PostacController : Controller
         var edycja = await _context.EdycjePostaci.FindAsync(id);
         if (edycja != null)
         {
+            string? propozycjaZdjecia = edycja.ProponowanaSciezkaZdjecia;
             _context.EdycjePostaci.Remove(edycja);
             await _context.SaveChangesAsync();
+            await UsunOczekujaceZdjecie(propozycjaZdjecia);
             TempData["SuccessMessage"] = "Odrzucono (usunięto) zgłoszoną edycję postaci.";
         }
         return RedirectToAction(nameof(Index));
@@ -648,6 +784,10 @@ public class PostacController : Controller
         }
         else
         {
+            if (!await _context.Postacie.AnyAsync(p =>
+                    p.Id == postacId && p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
+                return Json(new { success = false, message = "Ta postać nie jest dostępna." });
+
             // Jeśli nie ma, to dodajemy
             // Wewnątrz metody ToggleUlubione, w sekcji "else":
             var noweUlubione = new UlubionaPostac
@@ -677,7 +817,10 @@ public class PostacController : Controller
                     .ThenInclude(z => z.Kategoria)
             // POPRAWKA: Dodano warunek sprawdzający czy postać jest zatwierdzona
             .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                        p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
+                        p.PostaciZasobow.Any(pz =>
+                            pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                            pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                            pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .OrderByDescending(p => p.UlubionePostacie.Count)
             .Take(100)
             .ToListAsync();
@@ -703,14 +846,22 @@ public class PostacController : Controller
                     .ThenInclude(z => z.Kategoria)
             // POPRAWKA: To samo zabezpieczenie dla wyszukiwarki Ajax
             .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                        p.PostaciZasobow.Any(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
+                        p.PostaciZasobow.Any(pz =>
+                            pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                            pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                            pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .ToListAsync();
 
         var wynikiZPunktacja = wszystkiePostacie
             .Select(p => new {
                 Postac = p,
                 PunktyImie = ObliczTrafienie(p.ImieINazwisko?.ToLower() ?? "", termLower, slowaFrazy),
-                PunktyGra = p.PostaciZasobow.Max(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
+                PunktyGra = p.PostaciZasobow
+                    .Where(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                                 pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())
+                    .Select(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
+                    .DefaultIfEmpty(0).Max()
             })
             .Select(x => new {
                 x.Postac,
@@ -722,7 +873,10 @@ public class PostacController : Controller
             .Select(x => new {
                 id = x.Postac.Id,
                 tytul = x.Postac.ImieINazwisko,
-                gra = x.Postac.PostaciZasobow.FirstOrDefault(pz => pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())?.ZasobCyfrowy.Tytul,
+                gra = x.Postac.PostaciZasobow.FirstOrDefault(pz =>
+                    pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                    pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                    pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())?.ZasobCyfrowy.Tytul,
                 okladka = x.Postac.SciezkaZdjecia ?? "/images/default_cover.png"
             })
             .ToList();
@@ -828,8 +982,81 @@ public class PostacController : Controller
         }
         return d[n, m];
     }
-    private bool PostacExists(int? id)
+
+    private async Task<string> ZapiszOczekujaceZdjecie(IFormFile plik)
     {
-        return _context.Postacie.Any(e => e.Id == id);
+        if (plik.Length > MaksymalnyRozmiarZdjecia)
+            throw new InvalidDataException("Zdjęcie może mieć maksymalnie 5 MB.");
+
+        await using var strumien = new MemoryStream();
+        await plik.CopyToAsync(strumien);
+        byte[] dane = strumien.ToArray();
+        string? rozszerzenie = RozpoznajRozszerzenieZdjecia(dane);
+        if (rozszerzenie == null)
+            throw new InvalidDataException("Wybierz prawidłowy plik PNG, JPEG, GIF, BMP lub WebP.");
+
+        await using var strumienDanych = new MemoryStream(dane);
+        return await _magazynZdjec.ZapiszOczekujaceAsync(strumienDanych, plik.FileName, rozszerzenie);
     }
+
+    private async Task UsunOczekujaceZdjecie(string? sciezka)
+    {
+        await _magazynZdjec.UsunOczekujaceAsync(sciezka);
+    }
+
+    private async Task UsunZapisaneZdjecie(string? sciezka, string? idZewnetrzny)
+    {
+        if (!string.IsNullOrWhiteSpace(idZewnetrzny))
+        {
+            await _magazynZdjec.UsunOpublikowaneAsync(idZewnetrzny);
+            return;
+        }
+
+        const string prefix = "/images/postacie/";
+        if (string.IsNullOrWhiteSpace(sciezka) || !sciezka.StartsWith(prefix, StringComparison.Ordinal)) return;
+        string nazwa = Path.GetFileName(sciezka[prefix.Length..]);
+        string katalog = Path.Combine(_webHostEnvironment.WebRootPath ?? Path.Combine(_webHostEnvironment.ContentRootPath, "wwwroot"), "images", "postacie");
+        string pelnaSciezka = Path.Combine(katalog, nazwa);
+        if (System.IO.File.Exists(pelnaSciezka)) System.IO.File.Delete(pelnaSciezka);
+    }
+
+    private async Task<IActionResult> WidokEdycjiZBledami(Postac postacFormularz, int id)
+    {
+        bool administrator = User.IsInRole("Admin");
+        var postac = await _context.Postacie
+            .Include(p => p.PostaciZasobow)
+                .ThenInclude(pz => pz.ZasobCyfrowy)
+            .FirstOrDefaultAsync(p => p.Id == id);
+        if (postac == null) return NotFound();
+
+        var przypisaneIds = postac.PostaciZasobow.Select(pz => pz.ZasobCyfrowyId).ToList();
+        ViewBag.DostepneGry = await _context.ZasobyCyfrowe
+            .Where(z => !przypisaneIds.Contains(z.Id) &&
+                (administrator || z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
+            .OrderBy(z => z.Tytul)
+            .ToListAsync();
+        postacFormularz.SciezkaZdjecia = postac.SciezkaZdjecia;
+        postacFormularz.PostaciZasobow = postac.PostaciZasobow;
+        return View("Edit", postacFormularz);
+    }
+
+    private static string PoprawnaRola(string? rola) => rola switch
+    {
+        "Main" or "Main (Główna)" => "Main (Główna)",
+        "Supporting" or "Supporting (Poboczna)" => "Supporting (Poboczna)",
+        "Guest" or "Guest (Gościnna)" => "Guest (Gościnna)",
+        _ => "Main (Główna)"
+    };
+
+    private static string? RozpoznajRozszerzenieZdjecia(byte[] dane)
+    {
+        if (dane.Length >= 8 && dane.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return ".png";
+        if (dane.Length >= 3 && dane[0] == 0xFF && dane[1] == 0xD8 && dane[2] == 0xFF) return ".jpg";
+        if (dane.Length >= 6 && System.Text.Encoding.ASCII.GetString(dane, 0, 3) == "GIF") return ".gif";
+        if (dane.Length >= 2 && dane[0] == (byte)'B' && dane[1] == (byte)'M') return ".bmp";
+        if (dane.Length >= 12 && System.Text.Encoding.ASCII.GetString(dane, 0, 4) == "RIFF" &&
+            System.Text.Encoding.ASCII.GetString(dane, 8, 4) == "WEBP") return ".webp";
+        return null;
+    }
+
 }

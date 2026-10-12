@@ -21,7 +21,7 @@
                     <span class="text-muted small d-block mb-1">Zgłoszone zdjęcie (Avatar):</span>
                     @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
                     {
-                        <img src="@Model.SciezkaZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-warning" style="max-height: 200px; object-fit: cover;" />
+                        <img src="@ViewBag.PodgladZdjecia" alt="@Model.ImieINazwisko" class="img-fluid rounded border border-warning" style="max-height: 200px; object-fit: cover;" />
                     }
                     else
                     {

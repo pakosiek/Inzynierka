@@ -39,6 +39,7 @@ builder.Services.AddRazorPages();
 
 // Rejestracja usługi wysyłającej wiadomości e-mail.
 builder.Services.AddTransient<IEmailSender, EmailSender>();
+builder.Services.AddSingleton<MagazynZdjecCloudinary>();
 
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
@@ -80,6 +81,8 @@ else
 }
 
 app.UseHttpsRedirection();
+// Pliki dodane podczas pracy aplikacji nie są ujęte w manifeście zasobów kompilacji.
+app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication(); // Uwierzytelnianie musi być uruchomione przed autoryzacją.

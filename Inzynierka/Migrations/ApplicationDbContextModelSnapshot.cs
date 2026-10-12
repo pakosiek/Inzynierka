@@ -413,6 +413,9 @@ namespace Inzynierka.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("IdZdjeciaZewnetrznego")
+                        .HasColumnType("text");
+
                     b.Property<string>("ImieINazwisko")
                         .IsRequired()
                         .HasColumnType("text");

@@ -16,6 +16,8 @@ namespace Inzynierka.Models
         [Display(Name = "Zdjęcie postaci")]
         public string? SciezkaZdjecia { get; set; }
 
+        public string? IdZdjeciaZewnetrznego { get; set; }
+
         // Status weryfikacji postaci w systemie
         public StatusZasobu Status { get; set; } = StatusZasobu.Oczekujacy;
 

@@ -4,7 +4,7 @@
     ViewData["Title"] = "Weryfikacja zmian postaci";
 
     bool nazwaZmieniona = !string.IsNullOrWhiteSpace(Model.ProponowaneImieINazwisko) && Model.ProponowaneImieINazwisko != Model.AktualneImieINazwisko;
-    bool opisZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyOpis) && Model.ProponowanyOpis != Model.AktualnyOpis;
+    bool opisZmieniony = Model.ProponowanyOpis != null && Model.ProponowanyOpis != Model.AktualnyOpis;
     bool zdjecieZmienione = !string.IsNullOrWhiteSpace(Model.ProponowanaSciezkaZdjecia) && Model.ProponowanaSciezkaZdjecia != Model.AktualnaSciezkaZdjecia;
 }
 
@@ -75,7 +75,7 @@
                         <div class="col-md-6">
                             <span class="small @(opisZmieniony ? "text-success fw-bold" : "text-muted")">Proponowany nowy opis:</span>
                             <p class="mt-2 @(opisZmieniony ? "text-success" : "text-light text-opacity-50")">
-                                @(string.IsNullOrWhiteSpace(Model.ProponowanyOpis) ? "Brak zmian" : Model.ProponowanyOpis)
+                                @(Model.ProponowanyOpis == null ? "Brak zmian" : string.IsNullOrWhiteSpace(Model.ProponowanyOpis) ? "Opis zostanie wyczyszczony" : Model.ProponowanyOpis)
                             </p>
                         </div>
                     </div>
@@ -116,7 +116,7 @@
                             <p class="small mb-2 @(zdjecieZmienione ? "text-success fw-bold" : "text-muted")">Proponowane nowe zdjęcie:</p>
                             @if (zdjecieZmienione)
                             {
-                                <img src="@Model.ProponowanaSciezkaZdjecia" style="max-height: 200px; max-width: 100%; object-fit: contain; border: 2px solid #198754; padding: 2px;" />
+                                <img src="@ViewBag.PodgladProponowanegoZdjecia" style="max-height: 200px; max-width: 100%; object-fit: contain; border: 2px solid #198754; padding: 2px;" />
                             }
                             else
                             {

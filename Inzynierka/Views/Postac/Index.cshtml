@@ -120,22 +120,8 @@
 
                 <!-- AKCJE -->
                 <td>
-                    @{
-                        // Szukamy, czy dla tej konkretnej postaci istnieje jakaś propozycja zmian
-                        var oczekujaceEdycje = ViewBag.OczekujaceEdycje as IEnumerable<Inzynierka.Models.EdycjaPostaci>;
-                        var edycjaDlaPostaci = oczekujaceEdycje?.FirstOrDefault(e => e.PostacId == item.Id);
-                    }
-
                     @if (User.IsInRole("Admin"))
                     {
-                        <!-- Jeśli ktoś edytował zatwierdzoną postać (Mamy diffa -> MODERUJ) -->
-                        @if (edycjaDlaPostaci != null)
-                        {
-                            <a asp-action="Moderuj" asp-route-id="@edycjaDlaPostaci.Id" class="btn btn-sm btn-info fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;" title="Przejrzyj zgłoszone zmiany (Przed/Po)">Moderuj edycję</a>
-                            <span class="text-muted">|</span>
-                        }
-
-                        <!-- Jeśli to jest całkowicie nowa postać w bazie (Nie ma diffa -> WERYFIKUJ) -->
                         @if (item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
                         {
                             <a asp-action="Weryfikuj" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;" title="Zweryfikuj całkowicie nową postać">Zweryfikuj nową</a>
@@ -147,6 +133,26 @@
                     <a asp-action="Delete" asp-route-id="@item.Id" class="text-decoration-none text-danger">Usuń</a>
                 </td>   
             </tr>
+
+            @if (User.IsInRole("Admin"))
+            {
+                var edycjePostaci = (ViewBag.OczekujaceEdycje as IEnumerable<Inzynierka.Models.EdycjaPostaci>)?
+                    .Where(e => e.PostacId == item.Id) ?? Enumerable.Empty<Inzynierka.Models.EdycjaPostaci>();
+                foreach (var edycja in edycjePostaci)
+                {
+                    <tr class="table-warning text-dark">
+                        <td colspan="6" class="py-2">
+                            <span class="fw-bold">Oczekująca propozycja zmian: @item.ImieINazwisko</span>
+                            <span class="text-muted ms-2">Zgłoszono: @edycja.DataZgloszenia.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                            <a asp-action="Moderuj" asp-route-id="@edycja.Id" class="btn btn-sm btn-info fw-bold ms-3">Przejrzyj propozycję</a>
+                            <form asp-action="OdrzucEdycje" asp-route-id="@edycja.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Czy na pewno odrzucić tę propozycję zmian?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger ms-1">Odrzuć</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
         }
     </tbody>
 </table>

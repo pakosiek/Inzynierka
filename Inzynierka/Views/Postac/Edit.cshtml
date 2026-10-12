@@ -55,23 +55,9 @@
 
                         <!-- Pole typu 'file' do wgrywania nowego zdjęcia -->
                         <input type="file" name="NoweZdjecie" class="form-control bg-dark text-light border-secondary shadow-none" accept="image/*" />
+                        <span class="text-danger">@Html.ValidationMessage("NoweZdjecie")</span>
                         <small class="form-text text-muted">Wybierz nowy plik, aby podmienić obecne zdjęcie.</small>
                     </div>
-
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <div class="form-group mb-4">
-                            <label asp-for="Status" class="control-label text-light mb-1">Status Postaci</label>
-                            <select asp-for="Status" class="form-select bg-dark text-light border-secondary shadow-none">
-                                <option value="Oczekujacy">Oczekujący</option>
-                                <option value="Zatwierdzony">Zatwierdzony</option>
-                            </select>
-                        </div>
-                    }
-                    else
-                    {
-                        <input type="hidden" asp-for="Status" />
-                    }
 
                     <div class="form-group">
                         <input type="submit" value="Zapisz zmiany postaci" class="btn btn-primary w-100 fw-bold shadow-none" />
