@@ -813,6 +813,7 @@ public class PostacController : Controller
 
         var termLower = term.Trim().ToLower();
         var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        bool wszystkieKategorie = string.Equals(kategoria, "ALL", StringComparison.OrdinalIgnoreCase);
 
         var wszystkiePostacie = await _context.Postacie
             .Include(p => p.UlubionePostacie)
@@ -824,7 +825,7 @@ public class PostacController : Controller
                         p.PostaciZasobow.Any(pz =>
                             pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                             pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                            pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
+                            (wszystkieKategorie || pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())))
             .ToListAsync();
 
         var wynikiZPunktacja = wszystkiePostacie
@@ -834,7 +835,7 @@ public class PostacController : Controller
                 PunktyGra = p.PostaciZasobow
                     .Where(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                                  pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                                 pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())
+                                 (wszystkieKategorie || pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
                     .Select(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
                     .DefaultIfEmpty(0).Max()
             })
@@ -851,7 +852,7 @@ public class PostacController : Controller
                 gra = x.Postac.PostaciZasobow.FirstOrDefault(pz =>
                     pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                     pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                    pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())?.ZasobCyfrowy.Tytul,
+                    (wszystkieKategorie || pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))?.ZasobCyfrowy.Tytul,
                 okladka = x.Postac.SciezkaZdjecia ?? "/images/default_cover.png"
             })
             .ToList();

@@ -32,9 +32,9 @@
                             <input id="wyszukajPostac" type="search" class="form-control bg-dark text-light border-secondary shadow-none"
                                    placeholder="Wpisz co najmniej 2 znaki..." autocomplete="off" aria-autocomplete="list" aria-controls="wynikiPostaci" />
                             <input id="postacId" type="hidden" name="postacId" required />
-                            <div id="wynikiPostaci" class="list-group position-absolute w-100 mt-1" role="listbox" style="z-index: 10;"></div>
-                            <div id="wybranaPostac" class="small text-info mt-2" aria-live="polite"></div>
-                            <div id="statusWyszukiwania" class="form-text text-muted">Wyniki obejmują zatwierdzone postacie. Wpisz minimum 2 znaki.</div>
+                            <div id="wynikiPostaci" class="dropdown-menu w-100 bg-dark border border-secondary shadow-lg mt-1 p-0" role="listbox" style="z-index: 1050; max-height: 400px; overflow-y: auto;"></div>
+                            <div id="wybranaPostac" class="mt-2" aria-live="polite"></div>
+                            <div id="statusWyszukiwania" class="form-text text-muted">Wpisz minimum 2 znaki. Wyniki pokażą postać, jej zasób i zdjęcie.</div>
                         </div>
 
                         <div class="d-flex justify-content-between">
@@ -57,18 +57,19 @@
             const selectedLabel = document.getElementById('wybranaPostac');
             const status = document.getElementById('statusWyszukiwania');
             const submitButton = document.getElementById('zapiszPrzypisanie');
-            const searchUrl = '@Url.Action("SzukajAjax", "Postac")';
+            const searchUrl = '@Url.Action("SearchCharacterSuggestions", "Postac")';
             let debounceTimer;
 
             function clearSelection() {
                 selectedId.value = '';
-                selectedLabel.textContent = '';
+                selectedLabel.replaceChildren();
                 submitButton.disabled = true;
             }
 
             searchInput.addEventListener('input', () => {
                 clearSelection();
                 results.replaceChildren();
+                results.style.display = 'none';
                 window.clearTimeout(debounceTimer);
                 const phrase = searchInput.value.trim();
 
@@ -80,7 +81,7 @@
                 status.textContent = 'Wyszukiwanie...';
                 debounceTimer = window.setTimeout(async () => {
                     try {
-                        const response = await fetch(`${searchUrl}?q=${encodeURIComponent(phrase)}`);
+                        const response = await fetch(`${searchUrl}?term=${encodeURIComponent(phrase)}&kategoria=ALL`);
                         if (!response.ok) throw new Error('Nie udało się pobrać wyników.');
                         const characters = await response.json();
 
@@ -96,19 +97,41 @@
                         for (const character of characters) {
                             const option = document.createElement('button');
                             option.type = 'button';
-                            option.className = 'list-group-item list-group-item-action bg-dark text-light border-secondary';
+                            option.className = 'dropdown-item d-flex align-items-center gap-3 p-2 text-light border-bottom border-secondary';
                             option.setAttribute('role', 'option');
-                            option.textContent = character.nazwa;
+                            option.style.whiteSpace = 'normal';
+
+                            const image = document.createElement('img');
+                            image.src = character.okladka || '/images/default_cover.png';
+                            image.alt = character.tytul;
+                            image.className = 'rounded';
+                            image.style.cssText = 'width: 40px; height: 55px; object-fit: cover; flex: 0 0 auto;';
+
+                            const description = document.createElement('span');
+                            description.className = 'd-flex flex-column';
+                            const name = document.createElement('span');
+                            name.className = 'fw-bold';
+                            name.textContent = character.tytul;
+                            const appearsIn = document.createElement('span');
+                            appearsIn.className = 'small text-muted';
+                            appearsIn.textContent = character.gra || 'Brak zatwierdzonego przypisania do zasobu';
+                            description.append(name, appearsIn);
+                            option.append(image, description);
                             option.addEventListener('click', () => {
                                 selectedId.value = character.id;
-                                searchInput.value = character.nazwa;
-                                selectedLabel.textContent = `Wybrana postać: ${character.nazwa}`;
+                                searchInput.value = character.tytul;
+                                const selectedImage = image.cloneNode();
+                                selectedImage.alt = character.tytul;
+                                selectedLabel.replaceChildren(selectedImage, description.cloneNode(true));
+                                selectedLabel.className = 'd-flex align-items-center gap-3 mt-2 text-info';
                                 results.replaceChildren();
+                                results.style.display = 'none';
                                 status.textContent = 'Możesz zapisać przypisanie.';
                                 submitButton.disabled = false;
                             });
                             results.append(option);
                         }
+                        results.style.display = 'block';
                     } catch {
                         status.textContent = 'Wystąpił problem podczas wyszukiwania. Spróbuj ponownie.';
                     }
@@ -117,7 +140,11 @@
 
             document.addEventListener('click', event => {
                 if (!results.contains(event.target) && event.target !== searchInput)
-                    results.replaceChildren();
+                    results.style.display = 'none';
+            });
+
+            searchInput.addEventListener('focus', () => {
+                if (results.childElementCount > 0) results.style.display = 'block';
             });
         })();
     </script>
