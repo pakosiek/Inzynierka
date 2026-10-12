@@ -50,7 +50,7 @@ public sealed class MagazynZdjecCloudinary
 
     public async Task<(string Sciezka, string PublicId)> OpublikujAsync(string zapis)
     {
-        if (!OdczytajOczekujace(zapis, out var publicId, out _))
+        if (!OdczytajOczekujace(zapis, out var publicId, out var format))
             throw new InvalidOperationException("Nieprawidłowy identyfikator oczekującego zdjęcia.");
 
         var wynik = await _klient.Value.RenameAsync(new RenameParams(publicId, $"postacie/zaakceptowane/{Guid.NewGuid():N}")
@@ -60,10 +60,15 @@ public sealed class MagazynZdjecCloudinary
             ToType = "upload"
         });
 
-        if (wynik.Error != null || string.IsNullOrWhiteSpace(wynik.PublicId) || wynik.SecureUrl == null)
+        if (wynik.Error != null || string.IsNullOrWhiteSpace(wynik.PublicId))
             throw new InvalidOperationException(wynik.Error?.Message ?? "Nie udało się opublikować zdjęcia.");
 
-        return (wynik.SecureUrl.ToString(), wynik.PublicId);
+        var sciezka = _klient.Value.Api.UrlImgUp
+            .Type("upload")
+            .Format(format)
+            .BuildUrl(wynik.PublicId);
+
+        return (sciezka, wynik.PublicId);
     }
 
     public async Task UsunOczekujaceAsync(string? zapis)
