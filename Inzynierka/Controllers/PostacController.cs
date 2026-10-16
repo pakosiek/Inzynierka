@@ -14,13 +14,15 @@ public class PostacController : Controller
     private readonly ApplicationDbContext _context;
     private readonly IWebHostEnvironment _webHostEnvironment;
     private readonly MagazynZdjecCloudinary _magazynZdjec;
+    private readonly IndeksWyszukiwaniaPostaci _indeksWyszukiwania;
 
     // Inicjalizuje kontroler zależnościami do bazy, środowiskiem aplikacji i magazynem zdjęć.
-    public PostacController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, MagazynZdjecCloudinary magazynZdjec)
+    public PostacController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, MagazynZdjecCloudinary magazynZdjec, IndeksWyszukiwaniaPostaci indeksWyszukiwania)
     {
         _context = context;
         _webHostEnvironment = webHostEnvironment;
         _magazynZdjec = magazynZdjec;
+        _indeksWyszukiwania = indeksWyszukiwania;
     }
 
     // Wyświetla katalog postaci oraz, dla administratora, zgłoszenia wymagające decyzji.
@@ -198,8 +200,10 @@ public class PostacController : Controller
         // Użytkownik widzi wyłącznie zatwierdzone powiązania; moderatorowi potrzebne są też oczekujące.
         var postac = await _context.Postacie
             .Include(p => p.PostaciZasobow.Where(pz => administrator ||
-                (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)))
+                (pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                 (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony ||
+                  pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy ||
+                  pz.CzyOczekujeNaUsuniecie))))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -343,13 +347,10 @@ public class PostacController : Controller
 
         var fraza = q.Trim().ToLowerInvariant();
         var slowaFrazy = fraza.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var zasoby = await _context.ZasobyCyfrowe
-            .Where(z => z.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                        !przypisaneIds.Contains(z.Id))
-            .Select(z => new { z.Id, z.Tytul, Kategoria = z.Kategoria.Nazwa })
-            .ToListAsync();
+        var zasoby = await _indeksWyszukiwania.PobierzZasobyAsync();
 
         var wyniki = zasoby
+            .Where(z => !przypisaneIds.Contains(z.Id))
             .Select(z => new
             {
                 z.Id,
@@ -425,6 +426,7 @@ public class PostacController : Controller
 
         _context.Update(postac);
         await _context.SaveChangesAsync();
+        _indeksWyszukiwania.UniewaznijPostacie();
         await UsunOczekujaceZdjecie(oczekujaceZdjecie);
         TempData["SuccessMessage"] = "Zaakceptowano postać oraz jej oczekujące przypisania do zatwierdzonych gier.";
 
@@ -470,6 +472,7 @@ public class PostacController : Controller
                 .ToListAsync();
             _context.Postacie.Remove(postac);
             await _context.SaveChangesAsync();
+            _indeksWyszukiwania.UniewaznijPostacie();
             await UsunZapisaneZdjecie(postac.SciezkaZdjecia, postac.IdZdjeciaZewnetrznego);
             foreach (var sciezka in oczekujaceZdjecia)
                 await UsunOczekujaceZdjecie(sciezka);
@@ -654,6 +657,7 @@ public class PostacController : Controller
                 TempData["SuccessMessage"] = "Pomyślnie zatwierdzono przypisanie do zasobu.";
             }
             await _context.SaveChangesAsync();
+            _indeksWyszukiwania.UniewaznijPostacie();
         }
 
         return RedirectToAction(nameof(Weryfikuj), new { id = postacId });
@@ -819,6 +823,7 @@ public class PostacController : Controller
         if (zastosowanoZmianeEdycji)
             _context.Update(edycja);
         await _context.SaveChangesAsync();
+        _indeksWyszukiwania.UniewaznijPostacie();
         if (zastosowanoZmianeEdycji)
         {
             await UsunOczekujaceZdjecie(edycja.ProponowanaSciezkaZdjecia);
@@ -896,6 +901,7 @@ public class PostacController : Controller
         }
 
         await _context.SaveChangesAsync();
+        _indeksWyszukiwania.UniewaznijPostacie();
 
         // Zwracamy wynik w formacie JSON dla naszego skryptu AJAX na stronie
         return Json(new { success = true, isFavorite = czyDodano });
@@ -939,28 +945,17 @@ public class PostacController : Controller
         var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         bool wszystkieKategorie = string.Equals(kategoria, "ALL", StringComparison.OrdinalIgnoreCase);
 
-        var wszystkiePostacie = await _context.Postacie
-            .Include(p => p.UlubionePostacie)
-            .Include(p => p.PostaciZasobow)
-                .ThenInclude(pz => pz.ZasobCyfrowy)
-                    .ThenInclude(z => z.Kategoria)
-            // Podpowiedzi ograniczają się do zatwierdzonych postaci i przypisań.
-            .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                        p.PostaciZasobow.Any(pz =>
-                            pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                            pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                            (wszystkieKategorie || pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())))
-            .ToListAsync();
+        var wszystkiePostacie = await _indeksWyszukiwania.PobierzPostacieAsync();
 
         var wynikiZPunktacja = wszystkiePostacie
+            .Where(p => p.Zasoby.Any(z => wszystkieKategorie ||
+                string.Equals(z.Kategoria, kategoria, StringComparison.OrdinalIgnoreCase)))
             .Select(p => new {
                 Postac = p,
-                PunktyImie = ObliczTrafienie(p.ImieINazwisko?.ToLower() ?? "", termLower, slowaFrazy),
-                PunktyGra = p.PostaciZasobow
-                    .Where(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                                 (wszystkieKategorie || pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
-                    .Select(pz => ObliczTrafienie(pz.ZasobCyfrowy.Tytul?.ToLower() ?? "", termLower, slowaFrazy))
+                PunktyImie = ObliczTrafienie(p.Nazwa.ToLowerInvariant(), termLower, slowaFrazy),
+                PunktyGra = p.Zasoby
+                    .Where(z => wszystkieKategorie || string.Equals(z.Kategoria, kategoria, StringComparison.OrdinalIgnoreCase))
+                    .Select(z => ObliczTrafienie(z.Tytul.ToLowerInvariant(), termLower, slowaFrazy))
                     .DefaultIfEmpty(0).Max()
             })
             .Select(x => new {
@@ -968,15 +963,13 @@ public class PostacController : Controller
                 Wynik = Math.Max(x.PunktyImie, x.PunktyGra)
             })
             .OrderByDescending(x => x.Wynik)
-            .ThenByDescending(x => x.Postac.UlubionePostacie.Count)
+            .ThenByDescending(x => x.Postac.LiczbaUlubionych)
             .Take(5)
             .Select(x => new {
                 id = x.Postac.Id,
-                tytul = x.Postac.ImieINazwisko,
-                gra = x.Postac.PostaciZasobow.FirstOrDefault(pz =>
-                    pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                    pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                    (wszystkieKategorie || pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))?.ZasobCyfrowy.Tytul,
+                tytul = x.Postac.Nazwa,
+                gra = x.Postac.Zasoby.FirstOrDefault(z =>
+                    wszystkieKategorie || string.Equals(z.Kategoria, kategoria, StringComparison.OrdinalIgnoreCase))?.Tytul,
                 okladka = x.Postac.SciezkaZdjecia ?? "/images/default_cover.png"
             })
             .ToList();
@@ -1127,8 +1120,13 @@ public class PostacController : Controller
     // Odtwarza formularz edycji z danymi postaci po nieudanej walidacji.
     private async Task<IActionResult> WidokEdycjiZBledami(Postac postacFormularz, int id)
     {
+        bool administrator = User.IsInRole("Admin");
         var postac = await _context.Postacie
-            .Include(p => p.PostaciZasobow)
+            .Include(p => p.PostaciZasobow.Where(pz => administrator ||
+                (pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                 (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony ||
+                  pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy ||
+                  pz.CzyOczekujeNaUsuniecie))))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
             .FirstOrDefaultAsync(p => p.Id == id);
         if (postac == null) return NotFound();

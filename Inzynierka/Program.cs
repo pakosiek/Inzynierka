@@ -40,6 +40,8 @@ builder.Services.AddRazorPages();
 // Rejestracja usługi wysyłającej wiadomości e-mail.
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 builder.Services.AddSingleton<MagazynZdjecCloudinary>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IndeksWyszukiwaniaPostaci>();
 
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
