@@ -117,7 +117,9 @@
                         var nowaPostac = item.Status == Inzynierka.Models.StatusZasobu.Oczekujacy;
                         var maOczekujacePrzypisania = item.PostaciZasobow?.Any(pz =>
                             pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy || pz.CzyOczekujeNaUsuniecie) == true;
-                        @if (nowaPostac || maOczekujacePrzypisania)
+                        var maOczekujacaEdycje = ((IEnumerable<Inzynierka.Models.EdycjaPostaci>)ViewBag.OczekujaceEdycje)
+                            .Any(e => e.PostacId == item.Id);
+                        @if (nowaPostac || (maOczekujacePrzypisania && !maOczekujacaEdycje))
                         {
                             <a asp-action="Weryfikuj" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-bold text-dark text-decoration-none me-1 px-2 py-0" style="font-size: 0.85rem;">@(nowaPostac ? "Zweryfikuj nową" : "Zweryfikuj zgłoszenia")</a>
                             <span class="text-muted">|</span>

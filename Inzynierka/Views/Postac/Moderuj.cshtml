@@ -21,22 +21,29 @@
                 <div class="card bg-dark border-info">
                     <div class="card-header text-info fw-bold">Przypisania do zasobów oczekujące na decyzję</div>
                     <div class="card-body">
-                        <p class="text-light">Zaznacz przypisania do zatwierdzenia. Decyzje zapiszą się razem z wybranymi zmianami postaci.</p>
+                        <p class="text-light">Dla każdego przypisania wybierz decyzję. Zapisz ją razem z wybranymi zmianami postaci.</p>
                         @foreach (var przypisanie in Model.OczekujacePrzypisania)
                         {
                             <div class="form-check border-bottom border-secondary py-2">
-                                <input class="form-check-input" type="checkbox" name="ZatwierdzPrzypisaniaZasobowIds" value="@przypisanie.ZasobId" id="przypisanie-@przypisanie.ZasobId" />
-                                <label class="form-check-label text-light" for="przypisanie-@przypisanie.ZasobId">
+                                <div class="d-flex flex-wrap align-items-center gap-3">
                                     <strong>@przypisanie.TytulZasobu</strong> <span class="text-muted">(rola: @przypisanie.Rola)</span>
                                     @if (przypisanie.CzyUsuniecie)
                                     {
-                                        <span class="badge bg-warning text-dark ms-2">Propozycja usunięcia — zatwierdzenie usunie przypisanie</span>
+                                        <span class="badge bg-warning text-dark">Propozycja usunięcia</span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-info text-dark ms-2">Propozycja przypisania</span>
+                                        <span class="badge bg-info text-dark">Propozycja przypisania</span>
                                     }
-                                </label>
+                                    <div class="form-check form-check-inline ms-auto mb-0">
+                                        <input class="form-check-input" type="radio" name="DecyzjePrzypisan[@przypisanie.ZasobId]" value="zatwierdz" id="zatwierdz-@przypisanie.ZasobId" />
+                                        <label class="form-check-label text-success" for="zatwierdz-@przypisanie.ZasobId">Zatwierdź</label>
+                                    </div>
+                                    <div class="form-check form-check-inline mb-0">
+                                        <input class="form-check-input" type="radio" name="DecyzjePrzypisan[@przypisanie.ZasobId]" value="odrzuc" id="odrzuc-@przypisanie.ZasobId" />
+                                        <label class="form-check-label text-danger" for="odrzuc-@przypisanie.ZasobId">Odrzuć</label>
+                                    </div>
+                                </div>
                             </div>
                         }
                     </div>

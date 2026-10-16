@@ -733,7 +733,8 @@ public class PostacController : Controller
         }
 
         // Przyjmujemy tylko oczekujące decyzje o przypisaniach tej postaci.
-        var wybraneZasobyIds = model.ZatwierdzPrzypisaniaZasobowIds?.Distinct().ToList() ?? new List<int>();
+        var decyzje = model.DecyzjePrzypisan ?? new Dictionary<int, string>();
+        var wybraneZasobyIds = decyzje.Keys.Distinct().ToList();
         if (wybraneZasobyIds.Count > 0)
         {
             var wybranePrzypisania = await _context.PostacieZasobow
@@ -744,14 +745,27 @@ public class PostacController : Controller
 
             foreach (var przypisanie in wybranePrzypisania)
             {
-                if (przypisanie.CzyOczekujeNaUsuniecie)
+                if (!decyzje.TryGetValue(przypisanie.ZasobCyfrowyId, out var decyzja))
+                    continue;
+
+                if (decyzja == "zatwierdz" && przypisanie.CzyOczekujeNaUsuniecie)
                 {
                     _context.PostacieZasobow.Remove(przypisanie);
                     zastosowanoZmiane = true;
                 }
-                else if (przypisanie.ZasobCyfrowy?.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
+                else if (decyzja == "zatwierdz" && przypisanie.ZasobCyfrowy?.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
                 {
                     przypisanie.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+                    zastosowanoZmiane = true;
+                }
+                else if (decyzja == "odrzuc" && przypisanie.CzyOczekujeNaUsuniecie)
+                {
+                    przypisanie.CzyOczekujeNaUsuniecie = false;
+                    zastosowanoZmiane = true;
+                }
+                else if (decyzja == "odrzuc" && przypisanie.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy)
+                {
+                    _context.PostacieZasobow.Remove(przypisanie);
                     zastosowanoZmiane = true;
                 }
             }

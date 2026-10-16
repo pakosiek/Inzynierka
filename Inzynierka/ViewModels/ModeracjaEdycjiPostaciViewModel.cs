@@ -28,6 +28,6 @@ namespace Inzynierka.ViewModels
         public bool ZastosujZdjecie { get; set; }
 
         public List<OczekujacePrzypisaniePostaciViewModel> OczekujacePrzypisania { get; set; } = new();
-        public List<int> ZatwierdzPrzypisaniaZasobowIds { get; set; } = new();
+        public Dictionary<int, string> DecyzjePrzypisan { get; set; } = new();
     }
 }
