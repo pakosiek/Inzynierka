@@ -277,13 +277,21 @@
                             a.href = `/ZasobCyfrowy/Details/${item.id}`;
                             a.className = "list-group-item list-group-item-action bg-dark text-light border-secondary d-flex align-items-center gap-3 py-2";
 
-                            a.innerHTML = `
-                                <img src="${item.okladka}" alt="" style="width: 40px; height: 55px; object-fit: cover;" class="border border-secondary" />
-                                <div>
-                                    <div class="fw-bold">${item.tytul}</div>
-                                    <small class="text-muted">${item.kategoria}</small>
-                                </div>
-                            `;
+                            const image = document.createElement("img");
+                            image.src = item.okladka || "/images/default_cover.png";
+                            image.alt = "";
+                            image.style.cssText = "width: 40px; height: 55px; object-fit: cover;";
+                            image.className = "border border-secondary";
+
+                            const details = document.createElement("div");
+                            const title = document.createElement("div");
+                            title.className = "fw-bold";
+                            title.textContent = item.tytul ?? "";
+                            const category = document.createElement("small");
+                            category.className = "text-muted";
+                            category.textContent = item.kategoria ?? "";
+                            details.append(title, category);
+                            a.append(image, details);
                             suggestionsBox.appendChild(a);
                         });
 

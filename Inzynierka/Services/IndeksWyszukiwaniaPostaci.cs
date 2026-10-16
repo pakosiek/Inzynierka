@@ -28,7 +28,11 @@ namespace Inzynierka.Services
                 return await _context.ZasobyCyfrowe
                     .AsNoTracking()
                     .Where(z => z.Status == StatusZasobu.Zatwierdzony)
-                    .Select(z => new ZasobWyszukiwania(z.Id, z.Tytul, z.Kategoria.Nazwa))
+                    .Select(z => new ZasobWyszukiwania(
+                        z.Id,
+                        z.Tytul,
+                        z.Kategoria.Nazwa,
+                        z.Oceny.Count(o => o.Wartosc > 0)))
                     .ToListAsync();
             }) ?? Array.Empty<ZasobWyszukiwania>();
         }
@@ -86,9 +90,18 @@ namespace Inzynierka.Services
         {
             _cache.Remove(KluczPostaci);
         }
+
+        public void UniewaznijZasoby()
+        {
+            _cache.Remove(KluczZasobow);
+        }
     }
 
-    public sealed record ZasobWyszukiwania(int Id, string Tytul, string Kategoria);
+    public sealed record ZasobWyszukiwania(
+        int Id,
+        string Tytul,
+        string Kategoria,
+        int LiczbaOcen = 0);
 
     public sealed class PostacWyszukiwania
     {

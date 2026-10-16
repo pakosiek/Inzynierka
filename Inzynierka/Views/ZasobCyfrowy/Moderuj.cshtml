@@ -5,20 +5,20 @@
 
     // --- LOGIKA WYKRYWANIA ZMIAN (NAPRAWIONA) ---
     // 1. Zwykłe teksty (Opis, Tytuł, Okładka)
-    bool opisZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyOpis) && Model.ProponowanyOpis != Model.AktualnyOpis;
+    bool opisZmieniony = Model.ProponowanyOpis != Model.AktualnyOpis;
     bool tytulZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyTytul) && Model.ProponowanyTytul != ViewBag.AktualnyTytul?.ToString();
-    bool tytulyAltZmienione = Model.ProponowaneTytulyAlternatywne != ViewBag.AktualneTytulyAlternatywne?.ToString() && !string.IsNullOrWhiteSpace(Model.ProponowaneTytulyAlternatywne);
+    bool tytulyAltZmienione = Model.ProponowaneTytulyAlternatywne != ViewBag.AktualneTytulyAlternatywne?.ToString();
     bool okladkaZmieniona = !string.IsNullOrWhiteSpace(Model.ProponowanaSciezkaOkladki) && Model.ProponowanaSciezkaOkladki != ViewBag.AktualnaOkladka?.ToString();
 
     // 2. Prawdziwe porównanie zawartości list (Gatunki, Postacie)
     var stareGatunki = (ViewBag.AktualneGatunki as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(g => g).ToList();
     var noweGatunki = (ViewBag.ProponowaneGatunki as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(g => g).ToList();
     // System uzna to za zmianę TYLKO wtedy, gdy listy nie są puste i faktycznie się od siebie różnią
-    bool gatunkiZmienione = noweGatunki.Any() && !stareGatunki.SequenceEqual(noweGatunki);
+    bool gatunkiZmienione = Model.ProponowaneGatunkiIds != null && !stareGatunki.SequenceEqual(noweGatunki);
 
     var starePostacie = (ViewBag.AktualnePostacie as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(p => p).ToList();
     var nowePostacie = (ViewBag.ProponowanePostacie as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(p => p).ToList();
-    bool postacieZmienione = nowePostacie.Any() && !starePostacie.SequenceEqual(nowePostacie);
+    bool postacieZmienione = Model.ProponowanePostacieIds != null && !starePostacie.SequenceEqual(nowePostacie);
 
     // Kolejność zaznaczonych opcji i odstępy po przecinkach nie zmieniają znaczenia cechy.
     string NormalizujWartoscCechy(string? wartosc)
@@ -56,6 +56,14 @@
 <form asp-action="Moderuj" method="post">
     <input type="hidden" asp-for="EdycjaId" />
     <input type="hidden" asp-for="ZasobCyfrowyId" />
+    <input type="hidden" asp-for="StanBiezacyJson" />
+
+    @if (ViewBag.PropozycjaNieaktualna == true)
+    {
+        <div class="alert alert-warning" role="alert">
+            Propozycja nie ma zgodnego stanu bazowego (został zmieniony albo brakuje go w starszym zgłoszeniu). Możesz ją odrzucić i poprosić o ponowne zgłoszenie.
+        </div>
+    }
 
     <div class="row">
         <!-- ========================================== -->
@@ -138,9 +146,16 @@
                             <ul class="mt-2 list-unstyled @(postacieZmienione ? "text-success" : "text-light text-opacity-50")">
                                 @if (postacieZmienione)
                                 {
-                                    foreach (var postac in ViewBag.ProponowanePostacie)
+                                    if (nowePostacie.Any())
                                     {
-                                        <li class="fw-bold">- @postac</li>
+                                        foreach (var postac in ViewBag.ProponowanePostacie)
+                                        {
+                                            <li class="fw-bold">- @postac</li>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <li class="fst-italic">Usunięto wszystkie postacie</li>
                                     }
                                 }
                                 else
@@ -236,9 +251,16 @@
                             <ul class="@(gatunkiZmienione ? "text-success" : "text-light text-opacity-50")">
                                 @if (gatunkiZmienione)
                                 {
-                                    foreach (var gatunek in ViewBag.ProponowaneGatunki)
+                                    if (noweGatunki.Any())
                                     {
-                                        <li>@gatunek</li>
+                                        foreach (var gatunek in ViewBag.ProponowaneGatunki)
+                                        {
+                                            <li>@gatunek</li>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <li class="fst-italic">Usunięto wszystkie gatunki</li>
                                     }
                                 }
                                 else

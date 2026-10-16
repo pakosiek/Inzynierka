@@ -846,14 +846,23 @@ public class PostacController : Controller
     public async Task<IActionResult> OdrzucEdycje(int id)
     {
         var edycja = await _context.EdycjePostaci.FindAsync(id);
-        if (edycja != null)
+        if (edycja == null)
         {
-            string? propozycjaZdjecia = edycja.ProponowanaSciezkaZdjecia;
-            _context.EdycjePostaci.Remove(edycja);
-            await _context.SaveChangesAsync();
-            await UsunOczekujaceZdjecie(propozycjaZdjecia);
-            TempData["SuccessMessage"] = "Odrzucono (usunięto) zgłoszoną edycję postaci.";
+            TempData["ErrorMessage"] = "Nie znaleziono zgłoszonej edycji postaci.";
+            return RedirectToAction(nameof(Index));
         }
+
+        if (edycja.Status != Inzynierka.Models.StatusZasobu.Oczekujacy)
+        {
+            TempData["ErrorMessage"] = "Ta propozycja została już rozpatrzona i nie można jej ponownie odrzucić.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        string? propozycjaZdjecia = edycja.ProponowanaSciezkaZdjecia;
+        _context.EdycjePostaci.Remove(edycja);
+        await _context.SaveChangesAsync();
+        await UsunOczekujaceZdjecie(propozycjaZdjecia);
+        TempData["SuccessMessage"] = "Odrzucono (usunięto) zgłoszoną edycję postaci.";
         return RedirectToAction(nameof(Index));
     }
     // Dodaje postać do ulubionych albo usuwa ją z listy i zwraca wynik dla interfejsu.

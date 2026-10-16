@@ -4,6 +4,9 @@
     {
         public int EdycjaId { get; set; }
         public int ZasobCyfrowyId { get; set; }
+        public string? StanBiezacyJson { get; set; }
+        public string? ProponowaneGatunkiIds { get; set; }
+        public string? ProponowanePostacieIds { get; set; }
 
         public string? AktualnyOpis { get; set; }
         public string? ProponowanyOpis { get; set; }

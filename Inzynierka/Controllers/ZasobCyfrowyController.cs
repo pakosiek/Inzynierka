@@ -1,6 +1,6 @@
-﻿using Humanizer;
 using Inzynierka.Data;
 using Inzynierka.Models;
+using Inzynierka.Services;
 using Inzynierka.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -20,17 +20,17 @@ namespace Inzynierka.Controllers
     public class ZasobCyfrowyController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IndeksWyszukiwaniaPostaci _indeksWyszukiwania;
 
         public ZasobCyfrowyController(
             ApplicationDbContext context,
-            IWebHostEnvironment webHostEnvironment,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            IndeksWyszukiwaniaPostaci indeksWyszukiwania)
         {
             _context = context;
-            _webHostEnvironment = webHostEnvironment;
             _userManager = userManager;
+            _indeksWyszukiwania = indeksWyszukiwania;
         }
 
         // GET: ZasobCyfrowy
@@ -226,6 +226,7 @@ namespace Inzynierka.Controllers
         }
 
         // GET: ZasobCyfrowy/Edit/5
+        [Authorize]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -236,7 +237,7 @@ namespace Inzynierka.Controllers
                 .Include(z => z.PostaciZasobu).ThenInclude(pz => pz.Postac)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
-            if (zasobCyfrowy == null) return NotFound();
+            if (zasobCyfrowy == null || (!User.IsInRole("Admin") && zasobCyfrowy.Status != StatusZasobu.Zatwierdzony)) return NotFound();
 
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
             ViewBag.ZasobyNadrzedneList = new SelectList(_context.ZasobyCyfrowe, "Id", "Tytul", zasobCyfrowy.ZasobNadrzednyId);
@@ -252,7 +253,9 @@ namespace Inzynierka.Controllers
             int[] WybraneGatunki,
             Dictionary<int, string[]> WartosciCech,
             IFormFile? okladka,
-            string? ProponowanePostacieIds)
+            string? ProponowanePostacieIds,
+            bool CzyPrzeslanoGatunki = false,
+            bool CzyPrzeslanoCechy = false)
         {
             if (id != zasobCyfrowy.Id) return NotFound();
 
@@ -279,8 +282,16 @@ namespace Inzynierka.Controllers
             {
                 try
                 {
-                    var zasobWBazie = await _context.ZasobyCyfrowe.FirstOrDefaultAsync(z => z.Id == id);
+                    var zasobWBazie = await _context.ZasobyCyfrowe
+                        .Include(z => z.GatunkiZasobu)
+                        .Include(z => z.CechyZasobu)
+                        .Include(z => z.PostaciZasobu)
+                        .FirstOrDefaultAsync(z => z.Id == id);
                     if (zasobWBazie == null) return NotFound();
+                    if (!User.IsInRole("Admin") && zasobWBazie.Status != StatusZasobu.Zatwierdzony)
+                        return NotFound();
+
+                    var stanBazowyJson = SerializujStanZasobu(zasobWBazie);
 
                     string? proponowanaSciezkaOkladki = null;
                     if (okladka != null && okladka.Length > 0)
@@ -294,12 +305,12 @@ namespace Inzynierka.Controllers
                         }
                     }
 
-                    string? proponowaneGatunki = WybraneGatunki != null && WybraneGatunki.Length > 0
-                        ? string.Join(",", WybraneGatunki)
+                    string? proponowaneGatunki = CzyPrzeslanoGatunki
+                        ? string.Join(",", (WybraneGatunki ?? Array.Empty<int>()).Distinct().OrderBy(x => x))
                         : null;
 
-                    string? proponowaneCechyJson = WartosciCech != null && WartosciCech.Count > 0
-                        ? System.Text.Json.JsonSerializer.Serialize(WartosciCech)
+                    string? proponowaneCechyJson = CzyPrzeslanoCechy
+                        ? System.Text.Json.JsonSerializer.Serialize(WartosciCech ?? new Dictionary<int, string[]>())
                         : null;
 
                     var propozycja = new EdycjaZasobu
@@ -316,7 +327,8 @@ namespace Inzynierka.Controllers
                         ProponowanyTytul = zasobCyfrowy.Tytul,
                         ProponowaneTytulyAlternatywne = zasobCyfrowy.TytulyAlternatywne,
                         ProponowanaSciezkaOkladki = proponowanaSciezkaOkladki,
-                        ProponowaneGatunkiIds = proponowaneGatunki
+                        ProponowaneGatunkiIds = proponowaneGatunki,
+                        BazowyStanJson = stanBazowyJson
                     };
 
                     _context.EdycjeZasobow.Add(propozycja);
@@ -399,15 +411,17 @@ namespace Inzynierka.Controllers
                 .Include(e => e.ZasobCyfrowy).ThenInclude(z => z.GatunkiZasobu).ThenInclude(gz => gz.Gatunek)
                 .FirstOrDefaultAsync(e => e.Id == id);
 
-            if (edycja == null || edycja.ZasobCyfrowy == null)
+            if (edycja == null || edycja.ZasobCyfrowy == null ||
+                edycja.Status != StatusZasobu.Oczekujacy)
                 return NotFound("Nie znaleziono propozycji edycji lub powiązanej gry.");
 
             // 1. Postacie
             ViewBag.AktualnePostacie = edycja.ZasobCyfrowy.PostaciZasobu.Select(pz => pz.Postac.ImieINazwisko).ToList();
             var proponowanePostacie = new List<string>();
-            if (!string.IsNullOrWhiteSpace(edycja.ProponowanePostacieIds))
+            if (edycja.ProponowanePostacieIds != null)
             {
-                var noweIds = edycja.ProponowanePostacieIds.Split(',').Select(int.Parse).ToList();
+                if (!SprobujParsowacId(edycja.ProponowanePostacieIds, out var noweIds))
+                    return BadRequest("Lista proponowanych postaci jest nieprawidłowa.");
                 proponowanePostacie = await _context.Postacie.Where(p => noweIds.Contains(p.Id)).Select(p => p.ImieINazwisko).ToListAsync();
             }
             ViewBag.ProponowanePostacie = proponowanePostacie;
@@ -415,9 +429,10 @@ namespace Inzynierka.Controllers
             // 2. Gatunki
             ViewBag.AktualneGatunki = edycja.ZasobCyfrowy.GatunkiZasobu.Select(gz => gz.Gatunek.Nazwa).ToList();
             var proponowaneGatunki = new List<string>();
-            if (!string.IsNullOrWhiteSpace(edycja.ProponowaneGatunkiIds))
+            if (edycja.ProponowaneGatunkiIds != null)
             {
-                var gatunkiIds = edycja.ProponowaneGatunkiIds.Split(',').Select(int.Parse).ToList();
+                if (!SprobujParsowacId(edycja.ProponowaneGatunkiIds, out var gatunkiIds))
+                    return BadRequest("Lista proponowanych gatunków jest nieprawidłowa.");
                 proponowaneGatunki = await _context.Gatunki.Where(g => gatunkiIds.Contains(g.Id)).Select(g => g.Nazwa).ToListAsync();
             }
             ViewBag.ProponowaneGatunki = proponowaneGatunki;
@@ -431,9 +446,17 @@ namespace Inzynierka.Controllers
             ViewBag.AktualneCechy = aktualneCechy;
 
             var proponowaneCechy = new Dictionary<string, string>();
-            if (!string.IsNullOrWhiteSpace(edycja.ProponowaneCechyJson))
+            if (edycja.ProponowaneCechyJson != null)
             {
-                var nowySlownik = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, string[]>>(edycja.ProponowaneCechyJson);
+                Dictionary<int, string[]>? nowySlownik;
+                try
+                {
+                    nowySlownik = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, string[]>>(edycja.ProponowaneCechyJson);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return BadRequest("Proponowane cechy mają nieprawidłowy format.");
+                }
                 if (nowySlownik != null)
                 {
                     foreach (var kvp in nowySlownik)
@@ -445,7 +468,7 @@ namespace Inzynierka.Controllers
 
                         if (nazwaCechy != null)
                         {
-                            var wartosciCzyste = kvp.Value.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+                            var wartosciCzyste = (kvp.Value ?? Array.Empty<string>()).Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
                             if (wartosciCzyste.Any())
                             {
                                 proponowaneCechy[nazwaCechy] = string.Join(", ", wartosciCzyste);
@@ -465,6 +488,9 @@ namespace Inzynierka.Controllers
             {
                 EdycjaId = edycja.Id,
                 ZasobCyfrowyId = edycja.ZasobCyfrowyId,
+                StanBiezacyJson = SerializujStanZasobu(edycja.ZasobCyfrowy),
+                ProponowaneGatunkiIds = edycja.ProponowaneGatunkiIds,
+                ProponowanePostacieIds = edycja.ProponowanePostacieIds,
                 AktualnyOpis = edycja.ZasobCyfrowy.Opis,
                 ProponowanyOpis = edycja.ProponowanyOpis,
                 ProponowanyTytul = edycja.ProponowanyTytul,
@@ -481,6 +507,8 @@ namespace Inzynierka.Controllers
                 ZastosujGatunki = false,
                 ZastosujCechy = false // Wymagane dodanie w ViewModelu
             };
+            ViewBag.PropozycjaNieaktualna = edycja.BazowyStanJson == null ||
+                !string.Equals(edycja.BazowyStanJson, viewModel.StanBiezacyJson, StringComparison.Ordinal);
 
             return View(viewModel);
         }
@@ -491,82 +519,147 @@ namespace Inzynierka.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Moderuj(ModeracjaEdycjiViewModel model)
         {
-            ModelState.Clear();
-
             var edycja = await _context.EdycjeZasobow.FindAsync(model.EdycjaId);
-
-            // Ważne: Zaciągamy relację CechyZasobu, by muc je wyczyścić i nadpisać
             var zasob = await _context.ZasobyCyfrowe
                 .Include(z => z.PostaciZasobu)
                 .Include(z => z.GatunkiZasobu)
                 .Include(z => z.CechyZasobu)
                 .FirstOrDefaultAsync(z => z.Id == model.ZasobCyfrowyId);
 
-            if (edycja == null || zasob == null) return NotFound();
+            if (edycja == null || zasob == null || edycja.ZasobCyfrowyId != zasob.Id ||
+                edycja.Status != StatusZasobu.Oczekujacy)
+            {
+                TempData["ErrorMessage"] = "Propozycja nie istnieje albo została już rozpatrzona.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var aktualnyStan = SerializujStanZasobu(zasob);
+            if (!string.Equals(model.StanBiezacyJson, aktualnyStan, StringComparison.Ordinal) ||
+                edycja.BazowyStanJson == null ||
+                !string.Equals(edycja.BazowyStanJson, aktualnyStan, StringComparison.Ordinal))
+            {
+                TempData["ErrorMessage"] = "Propozycja nie ma aktualnego stanu bazowego albo dane zasobu zmieniły się od zgłoszenia. Odrzuć ją lub poproś o ponowne zgłoszenie zmian.";
+                return RedirectToAction(nameof(Moderuj), new { id = edycja.Id });
+            }
+
+            if (!(model.ZastosujTytul || model.ZastosujOpis || model.ZastosujOkladke ||
+                  model.ZastosujGatunki || model.ZastosujPostacie || model.ZastosujCechy))
+            {
+                TempData["ErrorMessage"] = "Zaznacz przynajmniej jedną zmianę do zastosowania.";
+                return RedirectToAction(nameof(Moderuj), new { id = edycja.Id });
+            }
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
+                bool zastosowanoZmiane = false;
+
                 if (model.ZastosujTytul)
                 {
-                    if (!string.IsNullOrWhiteSpace(edycja.ProponowanyTytul))
+                    if (string.IsNullOrWhiteSpace(edycja.ProponowanyTytul))
+                        throw new InvalidOperationException("Proponowany tytuł jest pusty.");
+                    if (zasob.Tytul != edycja.ProponowanyTytul || zasob.TytulyAlternatywne != edycja.ProponowaneTytulyAlternatywne)
                     {
                         zasob.Tytul = edycja.ProponowanyTytul;
+                        zasob.TytulyAlternatywne = edycja.ProponowaneTytulyAlternatywne;
+                        zastosowanoZmiane = true;
                     }
-                    zasob.TytulyAlternatywne = edycja.ProponowaneTytulyAlternatywne;
                 }
 
-                if (model.ZastosujOpis && !string.IsNullOrWhiteSpace(edycja.ProponowanyOpis))
+                if (model.ZastosujOpis && edycja.ProponowanyOpis != zasob.Opis)
                 {
                     zasob.Opis = edycja.ProponowanyOpis;
+                    zastosowanoZmiane = true;
                 }
 
-                if (model.ZastosujOkladke && !string.IsNullOrWhiteSpace(edycja.ProponowanaSciezkaOkladki))
+                if (model.ZastosujOkladke && !string.IsNullOrWhiteSpace(edycja.ProponowanaSciezkaOkladki) &&
+                    edycja.ProponowanaSciezkaOkladki != zasob.SciezkaOkladki)
                 {
                     zasob.SciezkaOkladki = edycja.ProponowanaSciezkaOkladki;
+                    zastosowanoZmiane = true;
                 }
 
-                if (model.ZastosujGatunki && !string.IsNullOrWhiteSpace(edycja.ProponowaneGatunkiIds))
+                if (model.ZastosujGatunki && edycja.ProponowaneGatunkiIds != null)
                 {
-                    _context.RemoveRange(zasob.GatunkiZasobu);
-                    var noweGatunkiIds = edycja.ProponowaneGatunkiIds.Split(',').Select(int.Parse);
-                    foreach (var gatunekId in noweGatunkiIds)
+                    if (!SprobujParsowacId(edycja.ProponowaneGatunkiIds, out var noweGatunkiIds))
+                        throw new InvalidOperationException("Lista proponowanych gatunków jest nieprawidłowa.");
+                    var obecneIds = zasob.GatunkiZasobu.Select(g => g.GatunekId).OrderBy(x => x).ToArray();
+                    if (!obecneIds.SequenceEqual(noweGatunkiIds.OrderBy(x => x)))
                     {
-                        zasob.GatunkiZasobu.Add(new GatunekZasobuCyfrowego { GatunekId = gatunekId });
+                        var dozwoloneGatunkiIds = await _context.Gatunki
+                            .Where(g => g.KategoriaId == zasob.KategoriaId && noweGatunkiIds.Contains(g.Id))
+                            .Select(g => g.Id).ToListAsync();
+                        if (dozwoloneGatunkiIds.Count != noweGatunkiIds.Distinct().Count())
+                            throw new InvalidOperationException("Propozycja zawiera nieprawidłowy gatunek zasobu.");
+
+                        _context.RemoveRange(zasob.GatunkiZasobu);
+                        foreach (var gatunekId in noweGatunkiIds)
+                            zasob.GatunkiZasobu.Add(new GatunekZasobuCyfrowego { GatunekId = gatunekId });
+                        zastosowanoZmiane = true;
                     }
                 }
 
-                if (model.ZastosujPostacie && !string.IsNullOrWhiteSpace(edycja.ProponowanePostacieIds))
+                if (model.ZastosujPostacie && edycja.ProponowanePostacieIds != null)
                 {
-                    _context.RemoveRange(zasob.PostaciZasobu);
-                    var noweIds = edycja.ProponowanePostacieIds.Split(',').Select(int.Parse);
-                    foreach (var postacId in noweIds)
+                    if (!SprobujParsowacId(edycja.ProponowanePostacieIds, out var noweIds))
+                        throw new InvalidOperationException("Lista proponowanych postaci jest nieprawidłowa.");
+                    var zatwierdzoneIds = await _context.Postacie
+                        .Where(p => noweIds.Contains(p.Id) && p.Status == StatusZasobu.Zatwierdzony)
+                        .Select(p => p.Id).ToListAsync();
+                    if (zatwierdzoneIds.Count != noweIds.Distinct().Count())
+                        throw new InvalidOperationException("Propozycja zawiera postać, która nie istnieje lub nie jest zatwierdzona.");
+                    var obecneIds = zasob.PostaciZasobu.Select(pz => pz.PostacId).OrderBy(x => x).ToArray();
+                    if (!obecneIds.SequenceEqual(noweIds.OrderBy(x => x)))
                     {
-                        zasob.PostaciZasobu.Add(new PostacZasobu { PostacId = postacId, Rola = "Main" });
+                        _context.RemoveRange(zasob.PostaciZasobu);
+                        foreach (var postacId in noweIds)
+                            zasob.PostaciZasobu.Add(new PostacZasobu { PostacId = postacId, Rola = "Main", StatusPrzypisania = StatusZasobu.Zatwierdzony });
+                        zastosowanoZmiane = true;
                     }
                 }
 
-                // Zapisuje zatwierdzone cechy zasobu.
-                if (model.ZastosujCechy && !string.IsNullOrWhiteSpace(edycja.ProponowaneCechyJson))
+                if (model.ZastosujCechy && edycja.ProponowaneCechyJson != null)
                 {
-                    _context.RemoveRange(zasob.CechyZasobu);
+                    var noweCechy = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, string[]>>(edycja.ProponowaneCechyJson)
+                        ?? new Dictionary<int, string[]>();
+                    var poprawneCechyIds = await _context.CechyKategorii
+                        .Where(c => c.KategoriaId == zasob.KategoriaId && noweCechy.Keys.Contains(c.Id))
+                        .Select(c => c.Id).ToListAsync();
+                    if (poprawneCechyIds.Count != noweCechy.Keys.Distinct().Count())
+                        throw new InvalidOperationException("Propozycja zawiera nieprawidłową cechę zasobu.");
 
-                    var noweCechy = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, string[]>>(edycja.ProponowaneCechyJson);
-                    if (noweCechy != null)
-                    {
-                        foreach (var cecha in noweCechy)
+                    var obecneCechy = zasob.CechyZasobu.ToDictionary(c => c.CechaKategoriiId, c => c.Wartosc);
+                    var proponowaneCechy = noweCechy
+                        .Select(kvp => new
                         {
-                            var czysteWartosci = cecha.Value.Where(v => !string.IsNullOrWhiteSpace(v)).ToArray();
-                            if (czysteWartosci.Length > 0)
+                            Id = kvp.Key,
+                            Wartosc = string.Join(",", (kvp.Value ?? Array.Empty<string>())
+                                .Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+                        })
+                        .Where(c => c.Wartosc.Length > 0)
+                        .ToDictionary(c => c.Id, c => c.Wartosc);
+                    bool cechySieZmieniaja = obecneCechy.Count != proponowaneCechy.Count ||
+                        obecneCechy.Any(kvp => !proponowaneCechy.TryGetValue(kvp.Key, out var value) || value != kvp.Value);
+                    if (cechySieZmieniaja)
+                    {
+                        _context.RemoveRange(zasob.CechyZasobu);
+                        foreach (var cecha in proponowaneCechy)
+                        {
+                            zasob.CechyZasobu.Add(new CechaKategoriiZasobuCyfrowego
                             {
-                                zasob.CechyZasobu.Add(new CechaKategoriiZasobuCyfrowego
-                                {
-                                    CechaKategoriiId = cecha.Key,
-                                    Wartosc = string.Join(",", czysteWartosci)
-                                });
-                            }
+                                CechaKategoriiId = cecha.Key,
+                                Wartosc = cecha.Value
+                            });
                         }
+                        zastosowanoZmiane = true;
                     }
+                }
+
+                if (!zastosowanoZmiane)
+                {
+                    await transaction.RollbackAsync();
+                    TempData["ErrorMessage"] = "Zaznaczone pola nie zawierają zmian do zastosowania.";
+                    return RedirectToAction(nameof(Moderuj), new { id = edycja.Id });
                 }
 
                 edycja.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
@@ -575,12 +668,16 @@ namespace Inzynierka.Controllers
                 _context.Update(edycja);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                _indeksWyszukiwania.UniewaznijZasoby();
+                _indeksWyszukiwania.UniewaznijPostacie();
+                TempData["SuccessMessage"] = "Wybrane zmiany zasobu zostały zastosowane.";
 
                 return RedirectToAction(nameof(Index));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 await transaction.RollbackAsync();
+                TempData["ErrorMessage"] = "Nie udało się zastosować propozycji: " + ex.Message;
                 return RedirectToAction(nameof(Index));
             }
         }
@@ -595,11 +692,17 @@ namespace Inzynierka.Controllers
 
             var zasobCyfrowy = await _context.ZasobyCyfrowe.FindAsync(id);
             if (zasobCyfrowy == null) return NotFound();
+            if (zasobCyfrowy.Status != StatusZasobu.Oczekujacy)
+            {
+                TempData["ErrorMessage"] = "Ten zasób został już rozpatrzony.";
+                return RedirectToAction(nameof(Index));
+            }
 
             zasobCyfrowy.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
 
             _context.Update(zasobCyfrowy);
             await _context.SaveChangesAsync();
+            _indeksWyszukiwania.UniewaznijZasoby();
 
             return RedirectToAction(nameof(Index));
         }
@@ -612,11 +715,21 @@ namespace Inzynierka.Controllers
         {
             var edycja = await _context.EdycjeZasobow.FindAsync(id);
 
-            if (edycja != null)
+            if (edycja == null)
             {
-                _context.EdycjeZasobow.Remove(edycja);
-                await _context.SaveChangesAsync();
+                TempData["ErrorMessage"] = "Nie znaleziono propozycji edycji zasobu.";
+                return RedirectToAction(nameof(Index));
             }
+
+            if (edycja.Status != StatusZasobu.Oczekujacy)
+            {
+                TempData["ErrorMessage"] = "Ta propozycja została już rozpatrzona i nie można jej ponownie odrzucić.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.EdycjeZasobow.Remove(edycja);
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Odrzucono propozycję edycji zasobu.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -647,6 +760,7 @@ namespace Inzynierka.Controllers
 
                 _context.ZasobyCyfrowe.Remove(zasobCyfrowy);
                 await _context.SaveChangesAsync();
+                _indeksWyszukiwania.UniewaznijZasoby();
             }
 
             return RedirectToAction(nameof(Index));
@@ -690,6 +804,7 @@ namespace Inzynierka.Controllers
             }
 
             await _context.SaveChangesAsync();
+            _indeksWyszukiwania.UniewaznijZasoby();
 
             var nowaSrednia = await _context.Oceny
                 .Where(o => o.ZasobCyfrowyId == zasobId && o.Wartosc > 0)
@@ -718,33 +833,38 @@ namespace Inzynierka.Controllers
         [HttpGet]
         public async Task<IActionResult> SearchSuggestions(string term)
         {
-            if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
+            if (string.IsNullOrWhiteSpace(term) || term.Trim().Length < 2 || term.Length > 100)
             {
                 return Json(new List<object>());
             }
 
-            var termLower = term.Trim().ToLower();
+            var termLower = term.Trim().ToLowerInvariant();
             var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var zasoby = await _indeksWyszukiwania.PobierzZasobyAsync();
 
-            // Dociągamy Oceny / Polubienia, żeby w razie remisu punktów sortować po popularności gier
-            var wszystkieZasoby = await _context.ZasobyCyfrowe
-                .Include(z => z.Kategoria)
-                .Include(z => z.Oceny)
-                .ToListAsync();
-
-            var wynikiZPunktacja = wszystkieZasoby
+            var najlepszeWyniki = zasoby
                 .Select(z => new {
                     Zasob = z,
-                    Wynik = ObliczTrafienie(z.Tytul?.ToLower() ?? "", termLower, slowaFrazy)
+                    Wynik = ObliczTrafienie(z.Tytul.ToLowerInvariant(), termLower, slowaFrazy)
                 })
                 .OrderByDescending(x => x.Wynik) // Najpierw najlepsze trafienia i literówki
-                .ThenByDescending(x => x.Zasob.Oceny.Count(o => o.Wartosc > 0)) // W razie remisu - najpopularniejsze gry na górę!
+                .ThenByDescending(x => x.Zasob.LiczbaOcen) // Przy równym dopasowaniu wyżej są popularniejsze zasoby.
                 .Take(5)
+                .ToList();
+
+            var najlepszeIds = najlepszeWyniki.Select(x => x.Zasob.Id).ToArray();
+            var okladki = await _context.ZasobyCyfrowe
+                .AsNoTracking()
+                .Where(z => najlepszeIds.Contains(z.Id) && z.Status == StatusZasobu.Zatwierdzony)
+                .Select(z => new { z.Id, z.SciezkaOkladki })
+                .ToDictionaryAsync(z => z.Id, z => z.SciezkaOkladki);
+
+            var wynikiZPunktacja = najlepszeWyniki
                 .Select(x => new {
                     id = x.Zasob.Id,
                     tytul = x.Zasob.Tytul,
-                    kategoria = x.Zasob.Kategoria != null ? x.Zasob.Kategoria.Nazwa : "Inne",
-                    okladka = x.Zasob.SciezkaOkladki ?? "/images/default_cover.png"
+                    kategoria = x.Zasob.Kategoria,
+                    okladka = okladki.GetValueOrDefault(x.Zasob.Id) ?? "/images/default_cover.png"
                 })
                 .ToList();
 
@@ -1015,9 +1135,48 @@ namespace Inzynierka.Controllers
 
             return Json(new { success = true });
         }
-        private bool ZasobCyfrowyExists(int id)
+        private static bool SprobujParsowacId(string wartosc, out int[] ids)
         {
-            return _context.ZasobyCyfrowe.Any(e => e.Id == id);
+            if (string.IsNullOrWhiteSpace(wartosc))
+            {
+                ids = Array.Empty<int>();
+                return true;
+            }
+
+            var elementy = wartosc.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (!elementy.All(element => int.TryParse(element, out _)))
+            {
+                ids = Array.Empty<int>();
+                return false;
+            }
+
+            ids = elementy.Select(int.Parse).Distinct().ToArray();
+            return true;
+        }
+
+        private static string SerializujStanZasobu(ZasobCyfrowy zasob)
+        {
+            string? hashOkladki = zasob.SciezkaOkladki == null
+                ? null
+                : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(zasob.SciezkaOkladki)));
+
+            var stan = new
+            {
+                zasob.Tytul,
+                zasob.TytulyAlternatywne,
+                zasob.Opis,
+                Okladka = hashOkladki,
+                Gatunki = zasob.GatunkiZasobu.Select(g => g.GatunekId).OrderBy(id => id).ToArray(),
+                Postacie = zasob.PostaciZasobu
+                    .Select(pz => new { pz.PostacId, pz.Rola, pz.StatusPrzypisania, pz.CzyOczekujeNaUsuniecie })
+                    .OrderBy(pz => pz.PostacId).ThenBy(pz => pz.Rola).ToArray(),
+                Cechy = zasob.CechyZasobu
+                    .Select(c => new { c.CechaKategoriiId, c.Wartosc })
+                    .OrderBy(c => c.CechaKategoriiId).ToArray()
+            };
+
+            return System.Text.Json.JsonSerializer.Serialize(stan);
         }
 
         private async Task<bool> CzyTerminPremieryJestPoprawny(

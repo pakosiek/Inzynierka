@@ -17,6 +17,8 @@
             <input type="hidden" asp-for="Status" />
             <input type="hidden" asp-for="UzytkownikId" />
             <input type="hidden" asp-for="KategoriaId" id="UkrytaKategoriaId" />
+            <input type="hidden" name="CzyPrzeslanoGatunki" id="CzyPrzeslanoGatunki" value="false" />
+            <input type="hidden" name="CzyPrzeslanoCechy" id="CzyPrzeslanoCechy" value="false" />
 
             <div class="form-group">
                 <label asp-for="Tytul" class="control-label"></label>
@@ -235,6 +237,7 @@
                     panel.find("[data-termin-rok]").each(function () {
                         aktualizujTerminPremiery($(this).attr("data-termin-rok"));
                     });
+                    $("#CzyPrzeslanoGatunki, #CzyPrzeslanoCechy").val("true");
                     panel.show();
                 }).fail(function(jqXHR, textStatus, errorThrown) {
                     console.error("Błąd API: ", textStatus, errorThrown);
