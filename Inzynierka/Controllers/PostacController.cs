@@ -15,6 +15,7 @@ public class PostacController : Controller
     private readonly IWebHostEnvironment _webHostEnvironment;
     private readonly MagazynZdjecCloudinary _magazynZdjec;
 
+    // Inicjalizuje kontroler zależnościami do bazy, środowiskiem aplikacji i magazynem zdjęć.
     public PostacController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, MagazynZdjecCloudinary magazynZdjec)
     {
         _context = context;
@@ -22,7 +23,7 @@ public class PostacController : Controller
         _magazynZdjec = magazynZdjec;
     }
 
-    // GET: POSTAC
+    // Wyświetla katalog postaci oraz, dla administratora, zgłoszenia wymagające decyzji.
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Index(string sortOrder)
     {
@@ -49,7 +50,7 @@ public class PostacController : Controller
                 .Select(e => e.PostacId)
                 .ToList();
 
-            // Sortujemy: nowa postać, nowe przypisanie LUB nowa propozycja edycji
+            // Sortujemy: nowa postać, nowe przypisanie lub nowa propozycja edycji
             postacie = postacie.Where(p =>
                 p.Status == Inzynierka.Models.StatusZasobu.Oczekujacy ||
                 p.PostaciZasobow.Any(pz => pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy ||
@@ -64,8 +65,7 @@ public class PostacController : Controller
         return View(await postacie.ToListAsync());
     }
 
-    // GET: POSTACS/Details/5
-    // GET: Postac/Details/5
+    // Prezentuje zatwierdzoną postać wraz z jej zatwierdzonymi przypisaniami do zasobów.
     [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
@@ -87,7 +87,7 @@ public class PostacController : Controller
             return NotFound();
         }
 
-        // Dodajemy Include i ThenInclude, żeby dociągnąć powiązane gry!
+        // Dodajemy Include i ThenInclude, żeby dociągnąć powiązane gry
         var postac = await _context.Postacie
             .Where(p => administrator || p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
             .Include(p => p.PostaciZasobow.Where(pz =>
@@ -108,8 +108,7 @@ public class PostacController : Controller
         return View(postac);
     }
 
-    // GET: Postac/Create
-    // Dodaliśmy parametr zasobId, żeby wiedzieć, z jakiej gry tu przyszliśmy
+    // Przygotowuje formularz zgłoszenia nowej postaci, opcjonalnie powiązanej z zasobem.
     [Authorize]
     public IActionResult Create(int? zasobId)
     {
@@ -117,6 +116,7 @@ public class PostacController : Controller
         return View();
     }
 
+    // Waliduje zgłoszenie nowej postaci, zapisuje zdjęcie i przekazuje dane do moderacji.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
@@ -126,7 +126,7 @@ public class PostacController : Controller
     int? zasobId,
     string? rola)
     {
-        // Ignorujemy właściwości, których nie ma w formularzu (inaczej ASP.NET zablokuje zapis)
+        // Ignorujemy właściwości, których nie ma w formularzu
         ModelState.Remove("SciezkaZdjecia");
         ModelState.Remove("PostaciZasobow");
 
@@ -184,7 +184,7 @@ public class PostacController : Controller
         return View(postac);
     }
 
-    // GET: POSTACS/Edit/5
+    // Przygotowuje formularz edycji oraz pobiera zatwierdzone i oczekujące przypisania.
     [Authorize]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -219,6 +219,7 @@ public class PostacController : Controller
         return View(postac);
     }
 
+    // Zapisuje propozycje zmian postaci i przypisań, pozostawiając moderowane dane bez zmian.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
@@ -327,6 +328,7 @@ public class PostacController : Controller
         return await WidokEdycjiZBledami(postacFormularz, id);
     }
 
+    // Wyszukuje zatwierdzone zasoby, do których postać może zostać zgłoszona.
     [HttpGet]
     [Authorize]
     public async Task<IActionResult> SzukajZasobowDoPostaci(int postacId, string q)
@@ -364,7 +366,7 @@ public class PostacController : Controller
         return Json(wyniki);
     }
 
-    // GET: POSTACS/Delete/5
+    // Wyświetla administratorowi potwierdzenie usunięcia postaci.
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -383,7 +385,7 @@ public class PostacController : Controller
         return View(postac);
     }
 
-    // POST: Postac/Zatwierdz/5
+    // Zatwierdza nową postać i jej przypisania do zatwierdzonych zasobów.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
@@ -428,6 +430,7 @@ public class PostacController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+    // Odrzuca oczekujące dodanie lub przywraca aktywność przypisania oczekującego na usunięcie.
     [HttpPost]
     [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
@@ -452,7 +455,7 @@ public class PostacController : Controller
         return RedirectToAction(nameof(Weryfikuj), new { id = postacId });
     }
 
-    // POST: POSTACS/Delete/5
+    // Usuwa postać oraz powiązane pliki zdjęć i propozycje oczekujące na moderację.
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
@@ -473,7 +476,7 @@ public class PostacController : Controller
         }
         return RedirectToAction(nameof(Index));
     }
-    // GET: Postac/SzukajAjax
+    // Zwraca krótką listę zatwierdzonych postaci pasujących do zapytania wyszukiwarki.
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> SzukajAjax(string q)
@@ -497,7 +500,7 @@ public class PostacController : Controller
         return Json(postacie);
     }
 
-    // GET: Wyświetla formularz wyboru istniejącej postaci
+    // Przygotowuje formularz przypisania istniejącej postaci do zatwierdzonego zasobu.
     [HttpGet]
     [Authorize]
     public async Task<IActionResult> PrzypiszIstniejaca(int zasobId)
@@ -516,7 +519,7 @@ public class PostacController : Controller
         return View();
     }
 
-    // POST: Zapisuje relację w bazie
+    // Dodaje zweryfikowane przypisanie istniejącej postaci do zasobu.
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
@@ -554,9 +557,10 @@ public class PostacController : Controller
         }
         else TempData["ErrorMessage"] = "Ta postać jest już przypisana do wybranego zasobu.";
 
-        // Wracamy gładko na profil gry
+        // Po zapisaniu wracamy do szczegółów zasobu, którego dotyczyło przypisanie.
         return RedirectToAction("Details", "ZasobCyfrowy", new { id = zasobId });
     }
+    // Udostępnia administratorowi zgłoszenia postaci i przypisań wraz z podglądem zdjęcia.
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Weryfikuj(int? id)
     {
@@ -576,6 +580,7 @@ public class PostacController : Controller
         return View(postac);
     }
 
+    // Tworzy bezpieczny podgląd zdjęcia oczekującej, nowej postaci.
     [HttpGet]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> PodgladPostaci(int id)
@@ -586,6 +591,7 @@ public class PostacController : Controller
         return podglad == null ? NotFound() : Redirect(podglad);
     }
 
+    // Tworzy podgląd zdjęcia zgłoszonego w propozycji edycji postaci.
     [HttpGet]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> PodgladEdycji(int id)
@@ -595,6 +601,7 @@ public class PostacController : Controller
         var podglad = _magazynZdjec.UtworzPodglad(edycja.ProponowanaSciezkaZdjecia);
         return podglad == null ? NotFound() : Redirect(podglad);
     }
+    // Odrzuca nową postać lub pozostawia zatwierdzoną postać bez zmian po odrzuceniu zgłoszenia.
     [HttpPost]
     [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
@@ -622,6 +629,7 @@ public class PostacController : Controller
 
         return RedirectToAction(nameof(Index), new { sortOrder = "wymaga_akcji" });
     }
+    // Zatwierdza dodanie przypisania albo usuwa przypisanie po akceptacji wniosku o usunięcie.
     [HttpPost]
     [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
@@ -650,6 +658,7 @@ public class PostacController : Controller
 
         return RedirectToAction(nameof(Weryfikuj), new { id = postacId });
     }
+    // Przygotowuje porównanie aktualnych danych z oczekującą propozycją i przypisaniami.
     [HttpGet]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Moderuj(int id) // id to ID z tabeli EdycjaPostaci
@@ -670,7 +679,23 @@ public class PostacController : Controller
             AktualnyOpis = edycja.Postac.Opis,
             ProponowanyOpis = edycja.ProponowanyOpis,
             AktualnaSciezkaZdjecia = edycja.Postac.SciezkaZdjecia,
-            ProponowanaSciezkaZdjecia = edycja.ProponowanaSciezkaZdjecia
+            ProponowanaSciezkaZdjecia = edycja.ProponowanaSciezkaZdjecia,
+            StanBiezacyImieINazwisko = edycja.Postac.ImieINazwisko,
+            StanBiezacyOpis = edycja.Postac.Opis,
+            StanBiezacySciezkaZdjecia = edycja.Postac.SciezkaZdjecia,
+            BazoweImieINazwisko = edycja.BazoweImieINazwisko,
+            BazowyOpis = edycja.BazowyOpis,
+            BazowaSciezkaZdjecia = edycja.BazowaSciezkaZdjecia,
+            CzyStanBazowyZnany = edycja.BazoweImieINazwisko != null,
+            KonfliktNazwy = edycja.BazoweImieINazwisko != null &&
+                edycja.BazoweImieINazwisko != edycja.Postac.ImieINazwisko &&
+                edycja.ProponowaneImieINazwisko != null && edycja.ProponowaneImieINazwisko != edycja.Postac.ImieINazwisko,
+            KonfliktOpisu = edycja.BazoweImieINazwisko != null &&
+                edycja.BazowyOpis != edycja.Postac.Opis && edycja.ProponowanyOpis != null &&
+                (edycja.ProponowanyOpis.Length == 0 ? null : edycja.ProponowanyOpis) != edycja.Postac.Opis,
+            KonfliktZdjecia = edycja.BazoweImieINazwisko != null &&
+                edycja.BazowaSciezkaZdjecia != edycja.Postac.SciezkaZdjecia &&
+                edycja.ProponowanaSciezkaZdjecia != null && edycja.ProponowanaSciezkaZdjecia != edycja.Postac.SciezkaZdjecia
         };
 
         vm.OczekujacePrzypisania = await _context.PostacieZasobow
@@ -693,6 +718,7 @@ public class PostacController : Controller
         return View(vm);
     }
 
+    // Zapisuje wybrane zmiany postaci i decyzje o przypisaniach w ramach moderacji.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
@@ -704,6 +730,15 @@ public class PostacController : Controller
         if (edycja == null || postac == null ||
             edycja.Status != Inzynierka.Models.StatusZasobu.Oczekujacy || edycja.PostacId != postac.Id)
             return NotFound();
+
+        // Przerywa zapis, jeśli stan zmienił się już po wyświetleniu formularza moderatorowi.
+        if (!string.Equals(model.StanBiezacyImieINazwisko, postac.ImieINazwisko, StringComparison.Ordinal) ||
+            !string.Equals(model.StanBiezacyOpis ?? string.Empty, postac.Opis ?? string.Empty, StringComparison.Ordinal) ||
+            !string.Equals(model.StanBiezacySciezkaZdjecia ?? string.Empty, postac.SciezkaZdjecia ?? string.Empty, StringComparison.Ordinal))
+        {
+            TempData["ErrorMessage"] = "Dane postaci zmieniły się od otwarcia formularza. Odśwież porównanie i podejmij decyzję ponownie.";
+            return RedirectToAction(nameof(Moderuj), new { id = model.EdycjaId });
+        }
 
         bool zastosowanoZmiane = false;
         bool zastosowanoZmianeEdycji = false;
@@ -799,6 +834,7 @@ public class PostacController : Controller
             : RedirectToAction(nameof(Moderuj), new { id = edycja.Id });
     }
 
+    // Odrzuca oczekującą edycję i usuwa jej plik tymczasowy, nie zmieniając zatwierdzonych danych.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
@@ -815,6 +851,7 @@ public class PostacController : Controller
         }
         return RedirectToAction(nameof(Index));
     }
+    // Dodaje postać do ulubionych albo usuwa ją z listy i zwraca wynik dla interfejsu.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize] // Tylko zalogowani mogą dodawać do ulubionych
@@ -863,7 +900,7 @@ public class PostacController : Controller
         // Zwracamy wynik w formacie JSON dla naszego skryptu AJAX na stronie
         return Json(new { success = true, isFavorite = czyDodano });
     }
-    // GET: /Postac/Ranking
+    // Wyświetla ranking zatwierdzonych postaci powiązanych z zatwierdzonymi zasobami kategorii.
     public async Task<IActionResult> Ranking(string kategoria = "GRA")
     {
         ViewBag.Kategoria = kategoria.ToUpper();
@@ -876,7 +913,7 @@ public class PostacController : Controller
                 pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
-            // POPRAWKA: Dodano warunek sprawdzający czy postać jest zatwierdzona
+            // Ranking uwzględnia wyłącznie zatwierdzone postacie i zatwierdzone przypisania.
             .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                         p.PostaciZasobow.Any(pz =>
                             pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
@@ -889,6 +926,7 @@ public class PostacController : Controller
         return View(postacie);
     }
 
+    // Zwraca dopasowane postacie dla wyszukiwarki, uwzględniając nazwy i powiązane zasoby.
     [HttpGet]
     public async Task<IActionResult> SearchCharacterSuggestions(string term, string kategoria = "GRA")
     {
@@ -906,7 +944,7 @@ public class PostacController : Controller
             .Include(p => p.PostaciZasobow)
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
-            // POPRAWKA: To samo zabezpieczenie dla wyszukiwarki Ajax
+            // Podpowiedzi ograniczają się do zatwierdzonych postaci i przypisań.
             .Where(p => p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                         p.PostaciZasobow.Any(pz =>
                             pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
@@ -947,6 +985,7 @@ public class PostacController : Controller
     }
 
 
+    // Ocenia zgodność tekstu z zapytaniem, uwzględniając pełne dopasowania, fragmenty i literówki.
     private int ObliczTrafienie(string tekst, string pelnaFraza, string[] slowaFrazy)
     {
         if (string.IsNullOrWhiteSpace(tekst)) return 0;
@@ -1000,7 +1039,7 @@ public class PostacController : Controller
                         }
                         else
                         {
-                            // "PUNKTY POCIESZENIA" - wyłapujemy cokolwiek!
+                            // Przyznaje niewielki wynik za wspólne znaki, gdy nie znaleziono silniejszego dopasowania.
                             int wspolne = st.Intersect(sf).Count();
                             // Dajemy mikro-punkty (od 1 do maksymalnie kilku). 
                             // To nigdy nie wyprzedzi fragmentu (20 pkt) ani literówki (40 pkt), 
@@ -1019,7 +1058,7 @@ public class PostacController : Controller
 
         return punkty;
     }
-    // Metoda pomocnicza obliczająca fizyczną liczbę zmian (literówek) między słowami (Algorytm Levenshteina)
+    // Oblicza minimalną liczbę operacji potrzebnych do przekształcenia jednego słowa w drugie.
     private int ObliczDystans(string a, string b)
     {
         if (string.IsNullOrEmpty(a)) return string.IsNullOrEmpty(b) ? 0 : b.Length;
@@ -1045,6 +1084,7 @@ public class PostacController : Controller
         return d[n, m];
     }
 
+    // Waliduje format i rozmiar pliku, a następnie zapisuje zdjęcie w magazynie oczekujących.
     private async Task<string> ZapiszOczekujaceZdjecie(IFormFile plik)
     {
         if (plik.Length > MaksymalnyRozmiarZdjecia)
@@ -1061,11 +1101,13 @@ public class PostacController : Controller
         return await _magazynZdjec.ZapiszOczekujaceAsync(strumienDanych, plik.FileName, rozszerzenie);
     }
 
+    // Usuwa plik tymczasowy używany przez niezatwierdzone zgłoszenie.
     private async Task UsunOczekujaceZdjecie(string? sciezka)
     {
         await _magazynZdjec.UsunOczekujaceAsync(sciezka);
     }
 
+    // Usuwa opublikowane zdjęcie z magazynu zewnętrznego lub starszego magazynu lokalnego.
     private async Task UsunZapisaneZdjecie(string? sciezka, string? idZewnetrzny)
     {
         if (!string.IsNullOrWhiteSpace(idZewnetrzny))
@@ -1082,6 +1124,7 @@ public class PostacController : Controller
         if (System.IO.File.Exists(pelnaSciezka)) System.IO.File.Delete(pelnaSciezka);
     }
 
+    // Odtwarza formularz edycji z danymi postaci po nieudanej walidacji.
     private async Task<IActionResult> WidokEdycjiZBledami(Postac postacFormularz, int id)
     {
         var postac = await _context.Postacie
@@ -1095,6 +1138,7 @@ public class PostacController : Controller
         return View("Edit", postacFormularz);
     }
 
+    // Tworzy oczekującą propozycję tylko wtedy, gdy użytkownik zmienił co najmniej jedno pole.
     private bool DodajPropozycjeEdycji(Postac postac, Postac formularz, string? proponowaneZdjecie)
     {
         var edycja = new EdycjaPostaci
@@ -1105,7 +1149,10 @@ public class PostacController : Controller
             DataZgloszenia = DateTime.UtcNow,
             ProponowaneImieINazwisko = formularz.ImieINazwisko == postac.ImieINazwisko ? null : formularz.ImieINazwisko,
             ProponowanyOpis = formularz.Opis == postac.Opis ? null : formularz.Opis ?? string.Empty,
-            ProponowanaSciezkaZdjecia = proponowaneZdjecie
+            ProponowanaSciezkaZdjecia = proponowaneZdjecie,
+            BazoweImieINazwisko = postac.ImieINazwisko,
+            BazowyOpis = postac.Opis,
+            BazowaSciezkaZdjecia = postac.SciezkaZdjecia
         };
 
         if (edycja.ProponowaneImieINazwisko == null && edycja.ProponowanyOpis == null && proponowaneZdjecie == null)
@@ -1115,6 +1162,7 @@ public class PostacController : Controller
         return true;
     }
 
+    // Ogranicza rolę przypisania do wartości obsługiwanych przez aplikację.
     private static string PoprawnaRola(string? rola) => rola switch
     {
         "Main" or "Main (Główna)" => "Main (Główna)",
@@ -1123,6 +1171,7 @@ public class PostacController : Controller
         _ => "Main (Główna)"
     };
 
+    // Rozpoznaje format zdjęcia na podstawie sygnatury danych, a nie samej nazwy pliku.
     private static string? RozpoznajRozszerzenieZdjecia(byte[] dane)
     {
         if (dane.Length >= 8 && dane.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return ".png";

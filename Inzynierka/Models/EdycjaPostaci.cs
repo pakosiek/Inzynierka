@@ -20,5 +20,10 @@
         public string? ProponowaneImieINazwisko { get; set; }
         public string? ProponowanyOpis { get; set; }
         public string? ProponowanaSciezkaZdjecia { get; set; }
+
+        // Stan postaci z chwili zgłoszenia służy do wykrywania konfliktów z innymi propozycjami.
+        public string? BazoweImieINazwisko { get; set; }
+        public string? BazowyOpis { get; set; }
+        public string? BazowaSciezkaZdjecia { get; set; }
     }
 }

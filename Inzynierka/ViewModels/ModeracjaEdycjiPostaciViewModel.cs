@@ -22,6 +22,17 @@ namespace Inzynierka.ViewModels
         public string? AktualnaSciezkaZdjecia { get; set; }
         public string? ProponowanaSciezkaZdjecia { get; set; }
 
+        public string? StanBiezacyImieINazwisko { get; set; }
+        public string? StanBiezacyOpis { get; set; }
+        public string? StanBiezacySciezkaZdjecia { get; set; }
+        public string? BazoweImieINazwisko { get; set; }
+        public string? BazowyOpis { get; set; }
+        public string? BazowaSciezkaZdjecia { get; set; }
+        public bool CzyStanBazowyZnany { get; set; }
+        public bool KonfliktNazwy { get; set; }
+        public bool KonfliktOpisu { get; set; }
+        public bool KonfliktZdjecia { get; set; }
+
         // Przełączniki
         public bool ZastosujImieINazwisko { get; set; }
         public bool ZastosujOpis { get; set; }

@@ -156,6 +156,15 @@ namespace Inzynierka.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BazowaSciezkaZdjecia")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BazoweImieINazwisko")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BazowyOpis")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("DataZgloszenia")
                         .HasColumnType("timestamp with time zone");
 
