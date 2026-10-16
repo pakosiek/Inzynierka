@@ -52,6 +52,27 @@ public sealed class MagazynZdjecCloudinary
         return $"{PrefixOczekujacego}{wynik.PublicId}|{wynik.Format}";
     }
 
+    public async Task<(string Sciezka, string PublicId)> ZapiszAwatarAsync(Stream plik, string nazwaPliku, string format)
+    {
+        var wynik = await _klient.Value.UploadAsync(new ImageUploadParams
+        {
+            File = new FileDescription(nazwaPliku, plik),
+            PublicId = $"uzytkownicy/awatary/{Guid.NewGuid():N}",
+            Type = "upload",
+            Format = format.TrimStart('.')
+        });
+
+        if (wynik.Error != null || string.IsNullOrWhiteSpace(wynik.PublicId))
+            throw new InvalidOperationException(wynik.Error?.Message ?? "Nie udało się przesłać awatara.");
+
+        var sciezka = _klient.Value.Api.UrlImgUp
+            .Type("upload")
+            .Format(wynik.Format)
+            .BuildUrl(wynik.PublicId);
+
+        return (sciezka, wynik.PublicId);
+    }
+
     public string? UtworzPodglad(string? zapis)
     {
         if (!OdczytajOczekujace(zapis, out var publicId, out var format))

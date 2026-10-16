@@ -33,12 +33,16 @@
     <!-- PASEK SORTOWANIA I FILTRÓW -->
     <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex justify-content-between align-items-center">
         <div class="text-muted small fw-bold">
-            Znaleziono wpisów: <span class="text-light">@Model.Count()</span>
+            Znaleziono wpisów: <span class="text-light">@ViewBag.LiczbaWpisow</span>
         </div>
 
         <form asp-controller="Profil" asp-action="Lista" method="get" class="d-flex align-items-center gap-2 m-0">
             <!-- Przekazujemy kategorię w ukrytym polu, żeby jej nie zgubić przy zmianie sortowania -->
             <input type="hidden" name="kategoria" value="@ViewBag.Kategoria" />
+            @if (ViewBag.ActiveStatus != null)
+            {
+                <input type="hidden" name="status" value="@ViewBag.ActiveStatus" />
+            }
 
             <label for="sortOrder" class="text-muted small fw-bold text-nowrap m-0">Sortuj według:</label>
             <select name="sortOrder" id="sortOrder" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" style="width: auto; min-width: 200px;" onchange="this.form.submit()">
@@ -54,7 +58,7 @@
         </form>
     </div>
 
-    @if (!Model.Any())
+    @if (!Model.Any() && (int)ViewBag.LiczbaWpisow == 0)
     {
         <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-4 text-center mt-3">
             <p class="text-light fs-5 mb-0">Nie masz jeszcze żadnych wpisów w kategorii @ViewBag.Kategoria.</p>
@@ -62,83 +66,77 @@
     }
     else
     {
-        <div class="row row-cols-1 row-cols-xl-2 g-3">
-            @foreach (var wpis in Model)
-            {
-                <div class="col">
-                    <div class="d-flex bg-dark text-light border border-secondary shadow-sm h-100" style="min-height: 160px;">
-
-                        <!-- LEWA STRONA: Okładka -->
-                        <div style="width: 110px; min-width: 110px; border-right: 1px solid #6c757d;">
-                            @if (!string.IsNullOrEmpty(wpis.ZasobCyfrowy.SciezkaOkladki))
-                            {
-                                <img src="@wpis.ZasobCyfrowy.SciezkaOkladki" alt="Okładka" style="width: 100%; height: 100%; object-fit: cover;" />
-                            }
-                            else
-                            {
-                                <div class="bg-secondary d-flex align-items-center justify-content-center w-100 h-100 small text-light text-opacity-50">
-                                    Brak
-                                </div>
-                            }
-                        </div>
-
-                        <!-- PRAWA STRONA: Zawartość karty -->
-                        <div class="d-flex flex-column flex-grow-1">
-
-                            <div class="p-3 flex-grow-1">
-                                <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.ZasobCyfrowyId" class="text-light text-decoration-none fs-5 fw-bold d-block lh-sm mb-1">
-                                    @wpis.ZasobCyfrowy.Tytul
-                                </a>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center p-2 px-3 bg-black bg-opacity-25 border-top border-secondary" style="font-size: 0.9em;">
-                                <div class="d-flex gap-4">
-
-                                    <span class="text-light fw-bold" title="Twoja ocena">
-                                        <span class="text-warning">★</span> @(wpis.Wartosc > 0 ? wpis.Wartosc.ToString() : "-")
-                                    </span>
-
-                                    <span class="fw-bold">
-                                        @if (wpis.Status == 1)
-                                        {
-                                            <span class="text-primary">W trakcie</span>
-                                        }
-                                        else if (wpis.Status == 2)
-                                        {
-
-                                            <span class="text-success">Ukończone</span>
-                                        }
-                                        else if (wpis.Status == 3)
-                                        {
-
-                                            <span class="text-warning">Wstrzymane</span>
-                                        }
-                                        else if (wpis.Status == 4)
-                                        {
-
-                                            <span class="text-danger">Porzucone</span>
-                                        }
-                                        else if (wpis.Status == 5)
-                                        {
-
-                                            <span class="text-muted">Planowane</span>
-                                        }
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.ZasobCyfrowyId" class="text-light text-decoration-none hover-white" title="Przejdź do strony zasobu by edytować">
-                                        Edytuj
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
+        <div id="listaWpisow" class="row row-cols-1 row-cols-xl-2 g-3"
+             data-endpoint="@Url.Action("Lista", "Profil")"
+             data-kategoria="@ViewBag.Kategoria"
+             data-sort="@ViewBag.CurrentSort"
+             data-status="@ViewBag.ActiveStatus"
+             data-strona="1"
+             data-ma-kolejne="@((bool)ViewBag.CzySaKolejne ? "true" : "false")">
+            @await Html.PartialAsync("_ListaElementy", Model)
         </div>
+        <div id="listaWczytywanie" class="text-center text-muted py-4" style="display: none;">
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Wczytywanie kolejnych wpisów...
+        </div>
+        <div id="listaSentinel" style="height: 1px;"></div>
+        <div id="listaKoniec" class="text-center text-muted py-4" style="display: none;">To już wszystkie wpisy.</div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const lista = document.getElementById('listaWpisow');
+            if (!lista) return;
+
+            const loader = document.getElementById('listaWczytywanie');
+            const sentinel = document.getElementById('listaSentinel');
+            const koniec = document.getElementById('listaKoniec');
+            let strona = Number(lista.dataset.strona) + 1;
+            let maKolejne = lista.dataset.maKolejne === 'true';
+            let trwaWczytywanie = false;
+
+            const wczytajKolejnaStrone = async () => {
+                if (!maKolejne || trwaWczytywanie) return;
+                trwaWczytywanie = true;
+                loader.style.display = 'block';
+
+                try {
+                    const adres = new URL(lista.dataset.endpoint, window.location.origin);
+                    adres.searchParams.set('kategoria', lista.dataset.kategoria);
+                    adres.searchParams.set('sortOrder', lista.dataset.sort || '');
+                    adres.searchParams.set('strona', String(strona));
+                    adres.searchParams.set('fragment', 'true');
+                    if (lista.dataset.status) adres.searchParams.set('status', lista.dataset.status);
+
+                    const odpowiedz = await fetch(adres, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!odpowiedz.ok) throw new Error('Nie udało się pobrać kolejnych wpisów.');
+
+                    const html = await odpowiedz.text();
+                    if (html.trim()) lista.insertAdjacentHTML('beforeend', html);
+                    maKolejne = odpowiedz.headers.get('X-Has-More') === 'true';
+                    strona++;
+                    if (!maKolejne) koniec.style.display = 'block';
+                } catch (blad) {
+                    koniec.textContent = 'Nie udało się wczytać kolejnych wpisów. Odśwież stronę, aby spróbować ponownie.';
+                    koniec.style.display = 'block';
+                    observer.disconnect();
+                } finally {
+                    loader.style.display = 'none';
+                    trwaWczytywanie = false;
+                }
+            };
+
+            const observer = new IntersectionObserver(wpisy => {
+                if (wpisy.some(wpis => wpis.isIntersecting)) wczytajKolejnaStrone();
+            }, { rootMargin: '400px' });
+
+            if (maKolejne) observer.observe(sentinel);
+            else koniec.style.display = 'block';
+        })();
+    </script>
+}
 <style>
     .status-filter-bar {
         display: flex;

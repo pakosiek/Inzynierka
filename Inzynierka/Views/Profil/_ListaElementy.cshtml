@@ -1,0 +1,48 @@
+@model IEnumerable<Inzynierka.Models.Ocena>
+
+@foreach (var wpis in Model)
+{
+    <div class="col">
+        <div class="d-flex bg-dark text-light border border-secondary shadow-sm h-100" style="min-height: 160px;">
+            <div style="width: 110px; min-width: 110px; border-right: 1px solid #6c757d;">
+                @if (!string.IsNullOrEmpty(wpis.ZasobCyfrowy.SciezkaOkladki))
+                {
+                    <img src="@wpis.ZasobCyfrowy.SciezkaOkladki" alt="Okładka" style="width: 100%; height: 100%; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="bg-secondary d-flex align-items-center justify-content-center w-100 h-100 small text-light text-opacity-50">
+                        Brak
+                    </div>
+                }
+            </div>
+            <div class="d-flex flex-column flex-grow-1">
+                <div class="p-3 flex-grow-1">
+                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.ZasobCyfrowyId" class="text-light text-decoration-none fs-5 fw-bold d-block lh-sm mb-1">
+                        @wpis.ZasobCyfrowy.Tytul
+                    </a>
+                </div>
+                <div class="d-flex justify-content-between align-items-center p-2 px-3 bg-black bg-opacity-25 border-top border-secondary" style="font-size: 0.9em;">
+                    <div class="d-flex gap-4">
+                        <span class="text-light fw-bold" title="Twoja ocena">
+                            <span class="text-warning">★</span> @(wpis.Wartosc > 0 ? wpis.Wartosc.ToString() : "-")
+                        </span>
+                        <span class="fw-bold">
+                            @switch (wpis.Status)
+                            {
+                                case 1: <span class="text-primary">W trakcie</span>; break;
+                                case 2: <span class="text-success">Ukończone</span>; break;
+                                case 3: <span class="text-warning">Wstrzymane</span>; break;
+                                case 4: <span class="text-danger">Porzucone</span>; break;
+                                case 5: <span class="text-muted">Planowane</span>; break;
+                            }
+                        </span>
+                    </div>
+                    <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.ZasobCyfrowyId" class="text-light text-decoration-none hover-white" title="Przejdź do strony zasobu, aby edytować wpis">
+                        Edytuj
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+}

@@ -9,6 +9,7 @@ namespace Inzynierka.Models
     {
         public string Pseudonim { get; set; } = null!;
         public string? SciezkaAwatara { get; set; }
+        public string? IdAwataraZewnetrznego { get; set; }
         public bool CzyZablokowany { get; set; }
     }
 }

@@ -4,7 +4,10 @@
     ViewData["Title"] = "Mój Profil";
     var displayName = !string.IsNullOrWhiteSpace(Model.Pseudonim) ? Model.Pseudonim : Model.Email;
 
-    var mojeOceny = ViewBag.MojeOceny as IEnumerable<Inzynierka.Models.Ocena> ?? new List<Inzynierka.Models.Ocena>();
+    var statystykiKategorii = ViewBag.StatystykiKategorii as Dictionary<string, Inzynierka.ViewModels.ProfilStatystykiKategoriiViewModel>
+        ?? new Dictionary<string, Inzynierka.ViewModels.ProfilStatystykiKategoriiViewModel>();
+    var ostatnieAktywnosci = ViewBag.OstatnieAktywnosci as Dictionary<string, List<Inzynierka.Models.Ocena>>
+        ?? new Dictionary<string, List<Inzynierka.Models.Ocena>>();
 
     var tabliceKategorii = new[] { "GRA", "ANIME", "FILM", "SERIAL", "MANGA" };
     var wyswietlaneKategorie = new[] { "Gry", "Anime", "Filmy", "Seriale", "Manga" };
@@ -114,6 +117,15 @@
 </style>
 
 <div class="container mt-5">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
     <div class="row">
 
         <!-- Awatar i dane użytkownika -->
@@ -136,7 +148,7 @@
                     <label for="awatarInput" class="btn btn-outline-info btn-sm w-100 mb-1" style="cursor: pointer;">
                         Zmień zdjęcie
                     </label>
-                    <input type="file" name="awatar" id="awatarInput" class="d-none" onchange="this.form.submit()" accept="image/*" />
+                    <input type="file" name="awatar" id="awatarInput" class="d-none" onchange="this.form.submit()" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp" />
                 </form>
 
                 <h4 class="text-light fw-bold text-break mb-1">@displayName</h4>
@@ -171,16 +183,18 @@
                 @for (int i = 0; i < tabliceKategorii.Length; i++)
                 {
                     var katNazwa = tabliceKategorii[i];
-                    var ocenyDlaKategorii = mojeOceny.Where(o => o.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == katNazwa).ToList();
+                    var statystyka = statystykiKategorii.GetValueOrDefault(katNazwa)
+                        ?? new Inzynierka.ViewModels.ProfilStatystykiKategoriiViewModel();
+                    var ocenyDlaKategorii = ostatnieAktywnosci.GetValueOrDefault(katNazwa) ?? new List<Inzynierka.Models.Ocena>();
 
-                    int countWatching = ocenyDlaKategorii.Count(o => o.Status == 1);
-                    int countCompleted = ocenyDlaKategorii.Count(o => o.Status == 2);
-                    int countOnHold = ocenyDlaKategorii.Count(o => o.Status == 3);
-                    int countDropped = ocenyDlaKategorii.Count(o => o.Status == 4);
-                    int countPlan = ocenyDlaKategorii.Count(o => o.Status == 5);
-                    int total = ocenyDlaKategorii.Count;
+                    int countWatching = statystyka.LiczbaWTrakcie;
+                    int countCompleted = statystyka.LiczbaUkonczonych;
+                    int countOnHold = statystyka.LiczbaWstrzymanych;
+                    int countDropped = statystyka.LiczbaPorzuconych;
+                    int countPlan = statystyka.LiczbaPlanowanych;
+                    int total = statystyka.LiczbaWszystkich;
 
-                    double meanScore = ocenyDlaKategorii.Where(o => o.Wartosc > 0).Select(o => o.Wartosc).DefaultIfEmpty(0).Average();
+                    double meanScore = statystyka.SredniaOcen;
 
                     double pWatching = total > 0 ? (countWatching * 100.0 / total) : 0;
                     double pCompleted = total > 0 ? (countCompleted * 100.0 / total) : 0;
@@ -241,7 +255,7 @@
                                         </div>
                                         <div class="stat-row">
                                             <span class="text-muted">Pozycje ocenione</span>
-                                            <span class="fw-bold">@ocenyDlaKategorii.Count(o => o.Wartosc > 0)</span>
+                                            <span class="fw-bold">@statystyka.LiczbaOcenionych</span>
                                         </div>
                                     </div>
                                 </div>
@@ -254,7 +268,7 @@
                                 </div>
 
                                 @{
-                                    var ostatnieAktualizacje = ocenyDlaKategorii.OrderByDescending(o => o.DataWystawienia).Take(3).ToList();
+                                    var ostatnieAktualizacje = ocenyDlaKategorii;
                                 }
 
                                 @if (ostatnieAktualizacje.Any())
