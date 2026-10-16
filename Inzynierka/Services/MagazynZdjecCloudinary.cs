@@ -3,11 +3,13 @@ using CloudinaryDotNet.Actions;
 
 namespace Inzynierka.Services;
 
+// Obsługuje tymczasowe i opublikowane zdjęcia postaci, okładki oraz awatary w Cloudinary.
 public sealed class MagazynZdjecCloudinary
 {
     private const string PrefixOczekujacego = "oczekujace:";
     private readonly Lazy<Cloudinary> _klient;
 
+    // Przygotowuje leniwie inicjalizowanego klienta na podstawie konfiguracji aplikacji.
     public MagazynZdjecCloudinary(IConfiguration konfiguracja)
     {
         _klient = new Lazy<Cloudinary>(() =>
@@ -20,6 +22,7 @@ public sealed class MagazynZdjecCloudinary
         });
     }
 
+    // Zapisuje zdjęcie postaci jako plik prywatny i zwraca jego identyfikator z formatem.
     public async Task<string> ZapiszOczekujaceAsync(Stream plik, string nazwaPliku, string format)
     {
         var wynik = await _klient.Value.UploadAsync(new ImageUploadParams
@@ -36,6 +39,7 @@ public sealed class MagazynZdjecCloudinary
         return $"{PrefixOczekujacego}{wynik.PublicId}|{wynik.Format}";
     }
 
+    // Zapisuje okładkę oczekującą na moderację jako plik prywatny.
     public async Task<string> ZapiszOczekujacaOkladkeAsync(Stream plik, string nazwaPliku, string format)
     {
         var wynik = await _klient.Value.UploadAsync(new ImageUploadParams
@@ -52,6 +56,7 @@ public sealed class MagazynZdjecCloudinary
         return $"{PrefixOczekujacego}{wynik.PublicId}|{wynik.Format}";
     }
 
+    // Publikuje awatar użytkownika i zwraca adres URL oraz identyfikator Cloudinary.
     public async Task<(string Sciezka, string PublicId)> ZapiszAwatarAsync(Stream plik, string nazwaPliku, string format)
     {
         var wynik = await _klient.Value.UploadAsync(new ImageUploadParams
@@ -73,6 +78,7 @@ public sealed class MagazynZdjecCloudinary
         return (sciezka, wynik.PublicId);
     }
 
+    // Buduje podpisany adres URL podglądu zdjęcia oczekującego na moderację.
     public string? UtworzPodglad(string? zapis)
     {
         if (!OdczytajOczekujace(zapis, out var publicId, out var format))
@@ -85,6 +91,7 @@ public sealed class MagazynZdjecCloudinary
             .BuildUrl(publicId);
     }
 
+    // Przenosi zaakceptowane zdjęcie postaci z zasobu prywatnego do publicznego.
     public async Task<(string Sciezka, string PublicId)> OpublikujAsync(string zapis)
     {
         if (!OdczytajOczekujace(zapis, out var publicId, out var format))
@@ -108,6 +115,7 @@ public sealed class MagazynZdjecCloudinary
         return (sciezka, wynik.PublicId);
     }
 
+    // Przenosi zaakceptowaną okładkę z zasobu prywatnego do publicznego.
     public async Task<(string Sciezka, string PublicId)> OpublikujOkladkeAsync(string zapis)
     {
         if (!OdczytajOczekujace(zapis, out var publicId, out var format))
@@ -131,18 +139,21 @@ public sealed class MagazynZdjecCloudinary
         return (sciezka, wynik.PublicId);
     }
 
+    // Usuwa prywatny plik zgłoszenia, jeśli zapis zawiera prawidłowy identyfikator oczekującego obrazu.
     public async Task UsunOczekujaceAsync(string? zapis)
     {
         if (!OdczytajOczekujace(zapis, out var publicId, out _)) return;
         await UsunAsync(publicId, "authenticated");
     }
 
+    // Usuwa opublikowany obraz wskazany identyfikatorem Cloudinary.
     public async Task UsunOpublikowaneAsync(string? publicId)
     {
         if (string.IsNullOrWhiteSpace(publicId)) return;
         await UsunAsync(publicId, "upload");
     }
 
+    // Odczytuje identyfikator i format ze znacznika zapisanego dla prywatnego obrazu.
     private static bool OdczytajOczekujace(string? zapis, out string publicId, out string format)
     {
         publicId = string.Empty;
@@ -156,6 +167,7 @@ public sealed class MagazynZdjecCloudinary
         return true;
     }
 
+    // Wykonuje usunięcie obrazu z Cloudinary dla wskazanego typu dostępu.
     private async Task UsunAsync(string publicId, string typ)
     {
         var wynik = await _klient.Value.DestroyAsync(new DeletionParams(publicId)

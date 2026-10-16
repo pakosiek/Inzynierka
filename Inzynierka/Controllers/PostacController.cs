@@ -103,6 +103,9 @@ public class PostacController : Controller
             return NotFound();
         }
 
+        ViewBag.OczekujacaEdycja = await _context.EdycjePostaci
+            .AnyAsync(e => e.PostacId == postac.Id && e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy);
+
         ViewBag.PodgladZdjecia = administrator && postac.SciezkaZdjecia?.StartsWith(OczekujaceZdjeciePrefix, StringComparison.Ordinal) == true
             ? Url.Action(nameof(PodgladPostaci), new { id = postac.Id })
             : postac.SciezkaZdjecia;

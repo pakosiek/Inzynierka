@@ -4,11 +4,14 @@
     ViewData["Title"] = "Lista";
 }
 
+@* Wyświetla zapisane cechy kategorii i udostępnia akcje zarządzania nimi. *@
 <h1>Lista</h1>
 
+@* Przenosi administratora do formularza dodawania nowej cechy. *@
 <p>
     <a asp-action="Create">Dodaj nowy</a>
 </p>
+@* Tabela prezentuje nazwę cechy, przypisaną kategorię oraz dostępne działania. *@
 <table class="table">
     <thead>
         <tr>
@@ -22,6 +25,7 @@
         </tr>
     </thead>
     <tbody>
+@* Każdy wiersz odpowiada jednej cesze pobranej przez kontroler. *@
 @foreach (var item in Model) {
         <tr>
             <td>

@@ -1,10 +1,11 @@
-﻿@model Inzynierka.Models.ZasobCyfrowy
+@model Inzynierka.Models.ZasobCyfrowy
 
 @{
     ViewData["Title"] = "Usuń";
     var autor = Model.Uzytkownik;
 }
 
+@* Widok pokazuje dane zasobu przed potwierdzeniem jego usunięcia przez administratora. *@
 <h1>Usuń</h1>
 
 <h3>Czy na pewno chcesz usunąć ten element?</h3>
@@ -65,7 +66,7 @@
             @(Model.ZasobNadrzedny?.Tytul ?? "—")
         </dd>
     </dl>
-    
+
     <form asp-action="Delete">
         <input type="hidden" asp-for="Id" />
         <input type="submit" value="Usuń" class="btn btn-danger" /> |

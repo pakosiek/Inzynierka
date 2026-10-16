@@ -17,6 +17,7 @@
     var statusyKolory = new Dictionary<int, string> { { 1, "#2db039" }, { 2, "#26448f" }, { 3, "#f9d457" }, { 4, "#a12f31" }, { 5, "#c3c3c3" } };
 }
 
+@* Widok profilu łączy dane konta, statystyki aktywności i ulubione postacie. *@
 <style>
     /* Nawigacja zakładek */
     .mal-tabs .nav-link {
@@ -117,18 +118,9 @@
 </style>
 
 <div class="container mt-5">
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
-    }
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
-    }
-
     <div class="row">
 
-        <!-- Awatar i dane użytkownika -->
+        @* Panel prezentuje awatar, nazwę użytkownika i informacje o koncie. *@
         <div class="col-md-4 col-lg-3 mb-4">
             <div class="card bg-dark border-secondary text-center p-4 shadow">
                 <div class="mx-auto mb-3 border border-secondary" style="width: 150px; height: 150px; overflow: hidden; border-radius: 50%;">
@@ -160,7 +152,7 @@
             </div>
         </div>
 
-        <!-- Główny panel statystyk i aktywności -->
+        @* Główna część profilu zawiera statystyki i aktywność w kategoriach. *@
         <div class="col-md-8 col-lg-9">
             <h4 class="text-light fw-bold border-bottom border-secondary pb-2 mb-3">Statystyki i Aktywność</h4>
 
@@ -205,7 +197,7 @@
                     <div class="tab-pane fade @(i == 0 ? "show active" : "")" id="tab-@katNazwa" role="tabpanel">
                         <div class="row">
 
-                            <!-- Lewa kolumna: Wykresy i Liczby -->
+                            @* Zestawienie liczb i wykresów podsumowuje listę użytkownika. *@
                             <div class="col-lg-7 pe-lg-4">
                                 <div class="d-flex justify-content-between align-items-end mb-2">
                                     <div>
@@ -261,7 +253,7 @@
                                 </div>
                             </div>
 
-                            <!-- Prawa kolumna: Ostatnie aktualizacje (Styl MyAnimeList) -->
+                            @* Panel pokazuje ostatnio zmodyfikowane pozycje użytkownika. *@
                             <div class="col-lg-5 mt-3 mt-lg-0 border-start border-secondary ps-lg-4">
                                 <div class="d-flex justify-content-between align-items-end border-bottom border-secondary pb-1 mb-3">
                                     <span class="text-light fw-bold" style="font-size: 0.9rem;">Ostatnie modyfikacje</span>
@@ -316,7 +308,7 @@
         </div>
     </div>
 
-    <!-- Ulubione postacie użytkownika -->
+    @* Ulubione postacie są pogrupowane według kategorii zasobu. *@
     @if (ViewBag.UlubionePostacie != null && ((Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie).Count > 0)
     {
         <div class="row mt-5">

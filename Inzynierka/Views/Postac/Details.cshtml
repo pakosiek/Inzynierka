@@ -7,7 +7,7 @@
 <div class="container mt-4 mb-5">
     <div class="row bg-dark border border-secondary rounded p-4 shadow">
 
-        <!-- KOLUMNA LEWA: ZDJĘCIE -->
+        @* Kolumna prezentuje zdjęcie postaci lub komunikat o jego braku. *@
         <div class="col-md-4 text-center mb-4 mb-md-0">
             @if (!string.IsNullOrEmpty(Model.SciezkaZdjecia))
             {
@@ -15,15 +15,14 @@
             }
             else
             {
-                <!-- Zaślepka, gdy postać nie ma zdjęcia -->
                 <div class="bg-secondary d-flex justify-content-center align-items-center rounded border border-secondary w-100" style="height: 400px;">
                     <span class="text-light fw-bold">Brak zdjęcia</span>
                 </div>
             }
         </div>
-        @if (User.Identity.IsAuthenticated)
+        @if (User?.Identity?.IsAuthenticated == true)
         {
-            // Pobieramy status z ViewBag, który przygotowaliśmy w kontrolerze
+            // Kontroler ustala, czy zalogowany użytkownik dodał postać do ulubionych.
             var isFavorite = ViewBag.IsFavorite != null && (bool)ViewBag.IsFavorite;
 
             @Html.AntiForgeryToken()
@@ -35,7 +34,7 @@
             </div>
         }
 
-        <!-- KOLUMNA PRAWA: INFORMACJE -->
+        @* Kolumna zawiera dane postaci, powiązane zasoby oraz dostępne akcje. *@
         <div class="col-md-8 d-flex flex-column">
 
             @if (ViewBag.OczekujacaEdycja != null)
@@ -45,25 +44,22 @@
                 </div>
             }
 
-            <!-- Imię i Nazwisko jako główny nagłówek -->
             <h1 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">
                 @Model.ImieINazwisko
             </h1>
 
-            <!-- Opis -->
             <h5 class="text-info mb-2">Opis</h5>
             <p class="text-light mb-4" style="line-height: 1.6; word-wrap: break-word; word-break: break-word; white-space: pre-wrap;">
                 @(string.IsNullOrWhiteSpace(Model.Opis) ? "Brak opisu postaci." : Model.Opis)
             </p>
 
-            <!-- Lista przypisanych gier/zasobów -->
+            @* Lista zawiera tylko przypisania zatwierdzone przez administratora. *@
             <h5 class="text-info mb-2">Występuje w:</h5>
             @if (Model.PostaciZasobow != null && Model.PostaciZasobow.Any())
             {
                 <div class="d-flex flex-wrap gap-2 mb-4">
                     @foreach (var pz in Model.PostaciZasobow)
                     {
-                        <!-- Klikalny kafelek prowadzący do danej gry -->
                         <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@pz.ZasobCyfrowyId" class="badge bg-primary text-decoration-none border border-secondary p-2 fs-6">
                             @pz.ZasobCyfrowy.Tytul
                         </a>
@@ -75,7 +71,6 @@
                 <p class="text-muted small fst-italic mb-4">Postać nie została jeszcze przypisana do żadnego dzieła.</p>
             }
 
-            <!-- Wypychamy przyciski na sam dół (mt-auto) -->
             <div class="mt-auto pt-3 border-top border-secondary">
                 <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary fw-bold px-4">Edytuj postać</a>
                 <a href="javascript:history.back()" class="btn btn-outline-secondary ms-2">Powrót</a>
@@ -94,7 +89,7 @@
 
             btn.style.cursor = 'wait';
 
-            // Używamy silnika C# do wygenerowania bezbłędnego adresu URL
+            // Adres akcji jest generowany przez routing ASP.NET Core.
             var url = '@Url.Action("ToggleUlubione", "Postac")' + '?postacId=' + postacId;
 
             fetch(url, {
@@ -106,7 +101,7 @@
             })
             .then(response => {
                 if (!response.ok) {
-                    throw new Error('Błąd HTTP: ' + response.status); // Złapie błędy 404, 400, 401 itp.
+                    throw new Error('Błąd HTTP: ' + response.status);
                 }
                 return response.json();
             })

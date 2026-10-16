@@ -4,15 +4,14 @@
     ViewData["Title"] = $"Ranking postaci - {ViewBag.Kategoria}";
 }
 
-<!-- PASEK NARZĘDZI -->
+@* Ranking pokazuje najpopularniejsze zatwierdzone postacie z wybranej kategorii. *@
+@* Pasek narzędzi udostępnia wyszukiwanie AJAX i lokalne sortowanie wyników. *@
 <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex flex-wrap gap-3 align-items-center">
-    <!-- ZMIANA: Dodano position-relative oraz kontener searchResults -->
     <div class="flex-grow-1 position-relative" style="min-width: 250px;">
         <input type="text" id="searchPostac" class="form-control bg-dark text-light border-secondary shadow-none" placeholder="🔍 Wyszukaj po imieniu postaci lub tytule gry..." autocomplete="off">
 
-        <!-- Rozwijana lista podpowiedzi -->
+        @* Podpowiedzi są uzupełniane przez akcję wyszukiwania postaci. *@
         <div id="searchResults" class="dropdown-menu w-100 bg-dark border border-secondary shadow-lg mt-1" style="display: none; position: absolute; z-index: 1050; max-height: 400px; overflow-y: auto;">
-            <!-- Tutaj wpadną wyniki z JavaScriptu -->
         </div>
     </div>
     <div style="min-width: 200px;">
@@ -24,7 +23,7 @@
         </select>
     </div>
 </div>
-    <!-- TABELA RANKINGOWA -->
+    @* Tabela przedstawia pozycję, zdjęcie, nazwę, zasoby i liczbę ulubionych. *@
     <div class="table-responsive">
         <table class="table table-dark table-hover align-middle border-secondary" style="border-top: 2px solid #6c757d;">
             <thead>
@@ -40,21 +39,20 @@
                 }
                 @foreach (var postac in Model)
                 {
-                    // Pobieramy wszystkie tytuły gier, w których występuje postać
+                    // Zasoby są ograniczone do kategorii rankingu przekazanej przez kontroler.
                     var tytulyGier = string.Join(", ", postac.PostaciZasobow
                         .Where(pz => pz.ZasobCyfrowy?.Kategoria?.Nazwa?.ToUpper() == ViewBag.Kategoria)
                         .Select(pz => pz.ZasobCyfrowy.Tytul));
 
                     var liczbaUlubionych = postac.UlubionePostacie?.Count ?? 0;
 
-                    // Łączymy imię i tytuły gier do jednego atrybutu wyszukiwania (małymi literami)
+                    // Atrybut wyszukiwania umożliwia filtrowanie załadowanych wierszy.
                     var searchString = $"{postac.ImieINazwisko} {tytulyGier}".ToLower();
 
-                    <!-- Dodano data-search do obsługi wyszukiwarki -->
                     <tr class="ranking-row" data-search="@searchString" data-nazwa="@postac.ImieINazwisko.ToLower()" data-ulubione="@liczbaUlubionych">
                         <td class="text-center fs-3 fw-bold text-light rank-number">@miejsce</td>
 
-                        <!-- Okładka -->
+                        @* Brak zdjęcia zastępuje neutralny placeholder. *@
                         <td style="width: 70px;">
                             @if (!string.IsNullOrEmpty(postac.SciezkaZdjecia))
                             {
@@ -68,16 +66,14 @@
                             }
                         </td>
 
-                        <!-- Informacje -->
                         <td>
                             <a asp-controller="Postac" asp-action="Details" asp-route-id="@postac.Id" class="text-primary text-decoration-none fw-bold fs-5 d-block mb-1">
                                 @postac.ImieINazwisko
                             </a>
-                            <!-- Wyświetlanie tytułu gry z bazy -->
                             <span class="text-muted small">@tytulyGier • @liczbaUlubionych dodających</span>
                         </td>
 
-                        <!-- Wynik -->
+                        @* Liczba ulubionych stanowi wynik rankingu. *@
                         <td class="text-center text-light fw-bold fs-5">
                             <span class="text-danger">❤️</span> @liczbaUlubionych
                         </td>
@@ -96,20 +92,20 @@
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // ELEMENTY DO WYSZUKIWARKI AJAX
+            // Pobiera elementy wyszukiwarki oraz kategorię aktualnego rankingu.
             const searchInput = document.getElementById('searchPostac');
             const searchResults = document.getElementById('searchResults');
             const currentCategory = '@ViewBag.Kategoria';
             let timeout = null;
 
-            // ELEMENTY DO SORTOWANIA TABELI TOP 100
+            // Sortowanie dotyczy stu wyników załadowanych przez kontroler.
             const sortSelect = document.getElementById('sortPostac');
             const tbody = document.getElementById('ranking-body');
             const rows = Array.from(document.querySelectorAll('.ranking-row'));
 
-            // 1. WYSZUKIWARKA (AJAX)
+            // Ogranicza częstotliwość zapytań i szuka po wpisaniu co najmniej dwóch znaków.
             searchInput.addEventListener('input', function() {
-                clearTimeout(timeout); // Kasujemy poprzedni timer
+                clearTimeout(timeout);
                 const term = this.value.trim();
 
                 if (term.length < 2) {
@@ -117,7 +113,6 @@
                     return;
                 }
 
-                // Czekamy ułamek sekundy (300ms) po ostatnim wciśnięciu klawisza przed strzałem do bazy
                 timeout = setTimeout(() => {
                     fetch(`/Postac/SearchCharacterSuggestions?term=${encodeURIComponent(term)}&kategoria=${encodeURIComponent(currentCategory)}`)
                         .then(response => response.json())
@@ -129,20 +124,26 @@
                             } else {
                                 data.forEach(item => {
                                     const a = document.createElement('a');
-                                    a.href = `/Postac/Details/${item.id}`; // Link do profilu postaci
+                                    a.href = `/Postac/Details/${item.id}`;
                                     a.className = 'dropdown-item d-flex align-items-center gap-3 p-2 text-light border-bottom border-secondary';
                                     a.style.cursor = 'pointer';
                                     a.style.transition = 'background-color 0.2s';
 
-                                    a.innerHTML = `
-                                        <img src="${item.okladka}" alt="${item.tytul}" style="width: 40px; height: 55px; object-fit: cover; border-radius: 4px;">
-                                        <div>
-                                            <div class="fw-bold fs-6">${item.tytul}</div>
-                                            <div class="small text-muted">${item.gra}</div>
-                                        </div>
-                                    `;
+                                    const image = document.createElement('img');
+                                    image.src = item.okladka || '/images/default_cover.png';
+                                    image.alt = item.tytul ?? '';
+                                    image.style.cssText = 'width: 40px; height: 55px; object-fit: cover; border-radius: 4px;';
 
-                                    // Hover effect (klasa z Bootstrapa)
+                                    const details = document.createElement('div');
+                                    const title = document.createElement('div');
+                                    title.className = 'fw-bold fs-6';
+                                    title.textContent = item.tytul ?? '';
+                                    const resource = document.createElement('div');
+                                    resource.className = 'small text-muted';
+                                    resource.textContent = item.gra ?? '';
+                                    details.append(title, resource);
+                                    a.append(image, details);
+
                                     a.addEventListener('mouseover', () => a.classList.add('bg-secondary', 'bg-opacity-25'));
                                     a.addEventListener('mouseout', () => a.classList.remove('bg-secondary', 'bg-opacity-25'));
 
@@ -155,21 +156,21 @@
                 }, 300);
             });
 
-            // Chowanie listy przy kliknięciu poza nią
+            // Zamyka podpowiedzi po kliknięciu poza wyszukiwarką.
             document.addEventListener('click', function(e) {
                 if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
                     searchResults.style.display = 'none';
                 }
             });
 
-            // Pokazywanie ponowne, jeśli klikniemy w input, a było coś wpisane
+            // Przywraca podpowiedzi po ponownym ustawieniu fokusu na pole wyszukiwania.
             searchInput.addEventListener('focus', function() {
                 if (this.value.trim().length >= 2 && searchResults.innerHTML !== '') {
                     searchResults.style.display = 'block';
                 }
             });
 
-            // 2. SORTOWANIE (Lokalne dla Top 100)
+            // Przestawia wiersze według liczby ulubionych lub nazwy postaci.
             sortSelect.addEventListener('change', function() {
                 const sortBy = sortSelect.value;
 
@@ -185,7 +186,6 @@
                     }
                 });
 
-                // Aktualizacja miejsc i przepięcie elementów
                 rows.forEach((row, index) => {
                     tbody.appendChild(row);
                     row.querySelector('.rank-number').textContent = index + 1;

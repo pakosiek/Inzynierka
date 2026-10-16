@@ -1,5 +1,6 @@
 ﻿@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
 
+@* Widok prezentuje zatwierdzone gry przekazane przez akcję katalogu. *@
 @{
     ViewData["Title"] = "Katalog Gier";
 }
@@ -16,18 +17,17 @@
         }
     </div>
 
-    <!-- row-cols-md-3 sprawia, że na średnich/dużych ekranach będą 3 karty w rzędzie -->
+    @* Karty zawierają okładkę, skrócony opis i odnośnik do szczegółów gry. *@
     <div class="row row-cols-1 row-cols-md-3 g-3">
         @foreach (var item in Model)
         {
             <div class="col">
                 <div class="card bg-dark border-secondary h-100" style="height: 140px;">
                     <div class="row g-0 h-100">
-                        <!-- Lewa strona: okładka -->
+                        @* Okładka jest wyświetlana, jeśli zasób ma przypisany plik. *@
                         <div class="col-4" style="max-width: 100px;">
                             @if (!string.IsNullOrEmpty(item.SciezkaOkladki))
                             {
-                                <!-- object-position: top sprawia, że zdjęcie zawsze zaczyna się od góry -->
                                 <img src="@item.SciezkaOkladki" class="img-fluid h-100 w-100" style="object-fit: cover; object-position: top;" alt="@item.Tytul" />
                             }
                             else
@@ -36,7 +36,7 @@
                             }
                         </div>
 
-                        <!-- Prawa strona: treść -->
+                        @* Tytuł prowadzi do szczegółów, a opis jest skracany na potrzeby karty. *@
                         <div class="col-8">
                             <div class="card-body p-2 d-flex flex-column h-100">
                                 <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.Id"

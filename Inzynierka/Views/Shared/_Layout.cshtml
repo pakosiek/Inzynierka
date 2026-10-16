@@ -13,7 +13,7 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark border-bottom border-secondary box-shadow mb-3 py-2">
             <div class="container-fluid">
-                <!-- LOGO / NAZWA STRONY -->
+                @* Logo prowadzi do strony głównej aplikacji. *@
                 <a class="navbar-brand fw-bold text-primary fs-4" asp-area="" asp-controller="Home" asp-action="Index">
                     MojaBiblioteka
                 </a>
@@ -23,9 +23,8 @@
                 </button>
 
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <!-- LEWA STRONA: ZAKŁADKI KATEGORII -->
+                    @* Menu nawigacyjne udostępnia katalogi poszczególnych kategorii. *@
                     <ul class="navbar-nav me-auto gap-1">
-                        <!-- Kategoria: GRY -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="gryDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Gry
@@ -38,7 +37,6 @@
                             </ul>
                         </li>
 
-                        <!-- Kategoria: ANIME -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="animeDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Anime
@@ -50,7 +48,6 @@
                             </ul>
                         </li>
 
-                        <!-- Kategoria: FILMY -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="filmyDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Filmy
@@ -62,7 +59,6 @@
                             </ul>
                         </li>
 
-                        <!-- Kategoria: SERIALE -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="serialeDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Seriale
@@ -74,7 +70,6 @@
                             </ul>
                         </li>
 
-                        <!-- Kategoria: MANGA -->
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="mangaDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 Manga
@@ -87,13 +82,12 @@
                         </li>
                     </ul>
 
-                    <!-- PRAWA STRONA: ADMIN + KONTO (zgrupowane obok siebie) -->
+                    @* Menu administratora i partial konta znajdują się w prawej części nawigacji. *@
                     <ul class="navbar-nav ms-auto align-items-center gap-2">
 
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
-                                <!-- Zwykły, minimalistyczny link zamiast obramowanego przycisku -->
                                 <a class="nav-link dropdown-toggle mal-nav-link" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     Admin
                                 </a>
@@ -114,7 +108,7 @@
                             </li>
                         }
 
-                        <!-- Wstrzykiwany partial z kontem i przyciskiem Dodaj -->
+                        @* Partial udostępnia menu konta i skrót do dodawania zasobów. *@
                         <partial name="_LoginPartial" />
                     </ul>
 

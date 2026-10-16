@@ -1,5 +1,6 @@
 @model Inzynierka.Models.ZasobCyfrowy
 
+@* Partial wyszukuje zatwierdzony zasób nadrzędny i zapisuje jego identyfikator w formularzu. *@
 <div class="form-group mb-4 position-relative" id="wyborZasobuNadrzednego">
     <label for="szukajZasobuNadrzednego" class="control-label text-light fw-bold">Zasób nadrzędny (dodatek / sequel)</label>
     <input type="hidden" asp-for="ZasobNadrzednyId" id="wybranyZasobNadrzednyId" />
@@ -24,6 +25,7 @@
     <span asp-validation-for="ZasobNadrzednyId" class="text-danger"></span>
 </div>
 
+@* Wyszukiwarka pokazuje dopasowania AJAX i pozwala wyczyścić wybraną relację. *@
 <script>
     (() => {
         const container = document.getElementById('wyborZasobuNadrzednego');

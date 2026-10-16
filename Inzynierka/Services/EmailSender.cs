@@ -5,10 +5,12 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
+// Implementuje wysyłanie wiadomości e-mail przez zewnętrzne API Brevo.
 public class EmailSender : IEmailSender
 {
     private static readonly HttpClient client = new HttpClient();
 
+    // Buduje osobne dla każdego wywołania żądanie e-mail i wysyła je do odbiorcy przez API Brevo.
     public async Task SendEmailAsync(string email, string subject, string htmlMessage)
     {
         // Pobieramy klucz API Brevo ze zmiennych środowiskowych Rendera
@@ -33,10 +35,10 @@ public class EmailSender : IEmailSender
         var jsonPayload = JsonSerializer.Serialize(payload);
         var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
-        client.DefaultRequestHeaders.Clear();
-        client.DefaultRequestHeaders.Add("api-key", apiKey);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+        request.Headers.Add("api-key", apiKey);
 
-        var response = await client.PostAsync(url, content);
+        using var response = await client.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
             var errorResponse = await response.Content.ReadAsStringAsync();

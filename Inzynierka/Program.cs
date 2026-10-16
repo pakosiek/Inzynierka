@@ -9,12 +9,12 @@ using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Authentication;
 
-// Na Renderze włączamy odpytywanie plików, żeby nie przekroczyć limitu inotify.
+// W środowisku hostingu wymusza odpytywanie plików zamiast korzystania z limitowanych powiadomień systemowych.
 Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Pobierz connection string ze środowiska lub z konfiguracji lokalnej.
+// Pobiera połączenie z bazy ze zmiennej środowiskowej albo z lokalnej konfiguracji aplikacji.
 var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
                        ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
@@ -23,12 +23,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// Konfiguracja logowania i kont użytkowników.
+// Rejestruje obsługę kont, ról oraz polskie komunikaty walidacyjne Identity.
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
-    options.SignIn.RequireConfirmedAccount = true; // Konto musi mieć potwierdzony adres e-mail.
-
-
+    options.SignIn.RequireConfirmedAccount = true;
 })
 .AddRoles<IdentityRole>()
 .AddErrorDescriber<PolishIdentityErrorDescriber>()
@@ -37,7 +35,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
-// Rejestracja usługi wysyłającej wiadomości e-mail.
+// Rejestruje usługi aplikacyjne używane przez kontrolery i widoki.
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 builder.Services.AddSingleton<MagazynZdjecCloudinary>();
 builder.Services.AddMemoryCache();
@@ -56,22 +54,7 @@ var app = builder.Build();
 
 app.UseRequestLocalization();
 
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    /*
-    try
-    {
-        await Inzynierka.DataSeed.DataSeeder.InitializeAsync(services);
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"Wystąpił błąd podczas seedowania bazy: {ex.Message}");
-    }
-    */
-}
-
-// Konfiguracja obsługi żądań HTTP.
+// Konfiguruje obsługę błędów zależnie od środowiska uruchomieniowego.
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -83,11 +66,12 @@ else
 }
 
 app.UseHttpsRedirection();
-// Pliki dodane podczas pracy aplikacji nie są ujęte w manifeście zasobów kompilacji.
 app.UseStaticFiles();
 app.UseRouting();
 
-app.UseAuthentication(); // Uwierzytelnianie musi być uruchomione przed autoryzacją.
+// Uwierzytelnia użytkownika przed sprawdzeniem jego uprawnień.
+app.UseAuthentication();
+// Wylogowuje zablokowane konto i kieruje użytkownika do strony logowania.
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path;
@@ -123,7 +107,7 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
-// Utwórz wymagane role i przypisz rolę administratora wskazanemu kontu.
+// Aktualizuje schemat bazy, tworzy wymagane role i nadaje rolę administratora wskazanemu kontu.
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();

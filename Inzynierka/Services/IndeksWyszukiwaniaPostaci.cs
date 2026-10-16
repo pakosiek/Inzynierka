@@ -5,6 +5,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Inzynierka.Services
 {
+    // Przechowuje krótkotrwały, uproszczony indeks zatwierdzonych zasobów i postaci do wyszukiwania.
     public sealed class IndeksWyszukiwaniaPostaci
     {
         private const string KluczZasobow = "wyszukiwanie:zatwierdzone-zasoby";
@@ -14,12 +15,14 @@ namespace Inzynierka.Services
         private readonly ApplicationDbContext _context;
         private readonly IMemoryCache _cache;
 
+        // Łączy dostęp do bazy danych z pamięcią podręczną indeksu wyszukiwania.
         public IndeksWyszukiwaniaPostaci(ApplicationDbContext context, IMemoryCache cache)
         {
             _context = context;
             _cache = cache;
         }
 
+        // Zwraca zatwierdzone zasoby wraz z kategorią i liczbą ocen, korzystając z pamięci podręcznej.
         public async Task<IReadOnlyList<ZasobWyszukiwania>> PobierzZasobyAsync()
         {
             return await _cache.GetOrCreateAsync<IReadOnlyList<ZasobWyszukiwania>>(KluczZasobow, async entry =>
@@ -37,6 +40,7 @@ namespace Inzynierka.Services
             }) ?? Array.Empty<ZasobWyszukiwania>();
         }
 
+        // Zwraca zatwierdzone postacie, ich zatwierdzone przypisania i liczbę polubień.
         public async Task<IReadOnlyList<PostacWyszukiwania>> PobierzPostacieAsync()
         {
             return await _cache.GetOrCreateAsync<IReadOnlyList<PostacWyszukiwania>>(KluczPostaci, async entry =>
@@ -86,23 +90,27 @@ namespace Inzynierka.Services
             }) ?? Array.Empty<PostacWyszukiwania>();
         }
 
+        // Usuwa z pamięci podręcznej indeks postaci po zmianie danych lub przypisań.
         public void UniewaznijPostacie()
         {
             _cache.Remove(KluczPostaci);
         }
 
+        // Usuwa z pamięci podręcznej indeks zasobów po zmianie katalogu.
         public void UniewaznijZasoby()
         {
             _cache.Remove(KluczZasobow);
         }
     }
 
+    // Przechowuje pola zasobu wymagane przez algorytmy wyszukiwania.
     public sealed record ZasobWyszukiwania(
         int Id,
         string Tytul,
         string Kategoria,
         int LiczbaOcen = 0);
 
+    // Przechowuje pola postaci i powiązane zasoby używane do dopasowania wyników.
     public sealed class PostacWyszukiwania
     {
         public int Id { get; set; }

@@ -4,12 +4,14 @@
     ViewData["Title"] = "Dodaj";
 }
 
+@* Formularz pozwala administratorowi zdefiniować cechę i przypisać ją do kategorii. *@
 <h1>Dodaj</h1>
 
 <h4>Cecha kategorii</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
+        @* Dane są wysyłane do akcji Create, która waliduje i zapisuje nową cechę. *@
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
@@ -34,9 +36,11 @@
 </div>
 
 <div>
+    @* Powrót do listy opuszcza formularz bez zapisywania danych. *@
     <a asp-action="Index">Wróć do listy</a>
 </div>
 
+@* Skrypty wspierają walidację formularza po stronie przeglądarki. *@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }

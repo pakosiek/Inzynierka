@@ -1,5 +1,6 @@
 ﻿@model Inzynierka.ViewModels.WyszukiwarkaViewModel
 
+@* Widok obsługuje wyszukiwanie zasobów oraz prezentację dostępnych filtrów. *@
 @{
     ViewData["Title"] = "Katalog " + Model.Kategoria;
 }
@@ -73,12 +74,12 @@
     </form>
 
 
-    <!-- JEŚLI TO STRONA GŁÓWNA KATALOGU (Wyświetlamy filtry i linki) -->
+    @* Bez aktywnego wyszukiwania prezentowane są gatunki, cechy i odnośniki katalogowe. *@
     @if (!Model.CzyWyszukiwano)
     {
         <div class="katalog-kategorii mt-5">
 
-            <!-- 1. GATUNKI -->
+            @* Gatunki prowadzą do wyszukiwania z wybranym filtrem. *@
             <h5 class="text-light border-bottom border-secondary pb-1 mb-3 fw-bold">Gatunki</h5>
             <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2 mb-5">
                 @foreach (var gatunek in Model.DostepneGatunki)
@@ -91,7 +92,7 @@
                 }
             </div>
 
-            <!-- 2. CECHY DYNAMICZNE (Platformy, Deweloperzy, itp.) -->
+            @* Cechy zależne od kategorii są budowane z wartości dostarczonych w modelu. *@
             @foreach (var cecha in Model.DostepneCechy)
             {
                 <div class="d-flex justify-content-between align-items-baseline border-bottom border-secondary pb-1 mb-3">
@@ -110,7 +111,7 @@
                 </div>
             }
 
-            <!-- 3. RANKINGI -->
+            @* Odnośniki prowadzą do rankingów dla bieżącej kategorii. *@
             <h5 class="text-light border-bottom border-secondary pb-1 mb-3 fw-bold mt-5">Rankingi</h5>
             <div class="row row-cols-2 row-cols-md-4 g-2 mb-5">
                 <div class="col"><a asp-action="Top" asp-route-kategoria="@Model.Kategoria" class="text-info text-decoration-none hover-white small">&rsaquo; Najlepiej Oceniane</a></div>
@@ -119,7 +120,7 @@
                 <div class="col"><a href="#" class="text-info text-decoration-none hover-white small">&rsaquo; Najgorętsze premiery</a></div>
             </div>
 
-            <!-- 4. LATA I SEZONY -->
+            @* Sekcja udostępnia nawigację do sezonów anime albo lat wydania. *@
             <div class="d-flex justify-content-between align-items-baseline border-bottom border-secondary pb-1 mb-3 mt-4">
                 <h5 class="text-light fw-bold mb-0">
                     @(Model.Kategoria == "ANIME" ? "Sezony Anime" : "Lata Wydania")
@@ -146,7 +147,7 @@
     }
     else
     {
-        <!-- JEŚLI WYKONANO WYSZUKIWANIE (Wyświetlamy karty wzorowane na MAL) -->
+        @* Po wyszukiwaniu prezentowane są karty zasobów spełniających wybrane kryteria. *@
         <h5 class="text-light border-bottom border-secondary pb-1 mb-3 mt-4">
             Wyniki wyszukiwania <span class="text-muted fs-6 fw-normal">(@Model.Wyniki.Count znalezionych)</span>
         </h5>
@@ -165,14 +166,14 @@
                     <div class="col">
                         <div class="card bg-dark border-secondary h-100 shadow-sm">
 
-                            <!-- Tytuł -->
+                            @* Nagłówek karty otwiera szczegóły zasobu. *@
                             <div class="card-header border-secondary text-center py-2 bg-secondary bg-opacity-10">
                                 <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id" class="text-light fw-bold fs-5 text-decoration-none">
                                     @wpis.Zasob.Tytul
                                 </a>
                             </div>
 
-                            <!-- Gatunki -->
+                            @* Gatunki są pokazane jako etykiety; brak danych ma osobny komunikat. *@
                             <div class="text-center py-1 border-bottom border-secondary" style="background-color: #2b2b2b;">
                                 @if (wpis.Zasob.GatunkiZasobu != null && wpis.Zasob.GatunkiZasobu.Any())
                                 {
@@ -187,7 +188,7 @@
                                 }
                             </div>
 
-                            <!-- Zawartość -->
+                            @* Główna część karty zawiera okładkę, opis i informację o twórcy. *@
                             <div class="d-flex p-2 flex-grow-1">
                                 <div style="width: 120px; min-width: 120px; flex-shrink: 0;">
                                     <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wpis.Zasob.Id">
@@ -223,7 +224,7 @@
                                 </div>
                             </div>
 
-                            <!-- Ocena i akcja -->
+                            @* Stopka pokazuje średnią ocenę społeczności i odnośnik do szczegółów. *@
                             <div class="card-footer border-secondary p-2 px-3 d-flex justify-content-between align-items-center bg-black bg-opacity-25">
                                 <div class="d-flex gap-3">
                                     <span class="text-light fw-bold" style="font-size: 0.85rem;" title="Średnia ocena społeczności (@wpis.LiczbaGlosow ocen)">
@@ -242,7 +243,7 @@
     }
 </div>
 
-<!-- SKRYPT LIVE SEARCH -->
+@* Skrypt pobiera podpowiedzi po wpisaniu co najmniej dwóch znaków i zamyka listę po kliknięciu poza nią. *@
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         const input = document.getElementById("searchInput");

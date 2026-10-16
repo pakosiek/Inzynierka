@@ -4,12 +4,14 @@
     ViewData["Title"] = "Usuń";
 }
 
+@* Pokazuje dane gatunku, aby administrator mógł sprawdzić wybór przed usunięciem. *@
 <h1>Usuń</h1>
 
 <h3>Czy na pewno chcesz usunąć ten element?</h3>
 <div>
     <h4>Gatunek</h4>
     <hr />
+    @* Podsumowanie wyświetla nazwę gatunku i powiązaną kategorię. *@
     <dl class="row">
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.Nazwa)
@@ -21,10 +23,11 @@
             @Html.DisplayNameFor(model => model.Kategoria)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Kategoria.KategoriaId)
+            @Html.DisplayFor(model => model.Kategoria.Nazwa)
         </dd>
     </dl>
     
+    @* Wysłanie formularza potwierdza usunięcie wskazanego rekordu. *@
     <form asp-action="Delete">
         <input type="hidden" asp-for="Id" />
         <input type="submit" value="Usuń" class="btn btn-danger" /> |

@@ -2,6 +2,7 @@
     ViewData["Title"] = "Przypisz postać do zasobu cyfrowego";
 }
 
+@* Formularz przypisuje zatwierdzoną postać do wybranego zasobu i określa jej rolę. *@
 <div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-7">
@@ -10,6 +11,7 @@
                     <i class="bi bi-person-plus"></i> Przypisz postać do zasobu cyfrowego
                 </div>
                 <div class="card-body">
+                    @* Wysłanie przekazuje identyfikatory obu elementów oraz wybraną rolę. *@
                     <form asp-action="PrzypiszIstniejaca" method="post">
                         <input type="hidden" name="zasobId" value="@ViewBag.ZasobId" />
 

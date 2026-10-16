@@ -12,11 +12,11 @@
 
     <div class="row">
         <div class="col-md-6">
-            <!-- PAMIĘTAJ O ENCTYPE przy plikach! -->
+            @* Formularz obsługuje przesłanie zdjęcia razem z danymi nowej postaci. *@
             <form asp-action="Create" enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-                <!-- Przekazujemy ukryte ID zasobu do kontrolera -->
+                @* Identyfikator zasobu pozwala powiązać z nim nowe zgłoszenie postaci. *@
                 @if (zasobId.HasValue)
                 {
                     <input type="hidden" name="zasobId" value="@zasobId" />
@@ -40,7 +40,7 @@
                     <span asp-validation-for="Opis" class="text-danger"></span>
                 </div>
 
-                <!-- Złoty detal: Rola postaci (widoczna tylko jeśli dodajemy ją z poziomu gry) -->
+                @* Rolę można wybrać, gdy formularz otwarto dla konkretnego zasobu. *@
                 @if (zasobId.HasValue)
                 {
                     <div class="form-group mb-4 p-3 border border-secondary rounded bg-dark">

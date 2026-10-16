@@ -1,10 +1,11 @@
 ﻿@model IEnumerable<Inzynierka.ViewModels.ZasobRankingViewModel>
 @using Inzynierka.Models
 
+@* Widok przedstawia ranking zasobów i opcjonalne oceny bieżącego użytkownika. *@
 @{
     ViewData["Title"] = "Top " + ViewBag.Kategoria;
 
-    // Rzutowanie słownika z ocenami usera, jeśli jest zalogowany
+    // Słownik ocen jest opcjonalny i dostępny dla zalogowanego użytkownika.
     var mojeOceny = ViewBag.MojeOceny as Dictionary<int, Ocena>;
 }
 
@@ -14,6 +15,7 @@
         <span class="text-muted small">Najlepiej oceniane pozycje przez społeczność. Zaktualizowano w czasie rzeczywistym.</span>
     </div>
 
+    @* Dla pustego modelu wyświetlany jest komunikat zamiast pustej tabeli. *@
     @if (!Model.Any())
     {
         <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-4 text-center">
@@ -22,6 +24,7 @@
     }
     else
     {
+        @* Tabela zachowuje kolejność rankingu i prowadzi do szczegółów każdej pozycji. *@
         <div class="table-responsive shadow-sm">
             <table class="table table-dark table-hover align-middle border-secondary mb-0">
                 <thead class="table-secondary">
@@ -39,12 +42,12 @@
                     @foreach (var item in Model)
                     {
                         <tr>
-                            <!-- Miejsce w rankingu (Wielka liczba jak na MAL) -->
+                            @* Numer miejsca zwiększa się po każdym wierszu rankingu. *@
                             <td class="text-center">
                                 <span class="fw-bold text-light opacity-75" style="font-size: 2.5rem; line-height: 1;">@rank</span>
                             </td>
 
-                            <!-- Okładka i Tytuł -->
+                            @* Zasób jest opisany przez okładkę, tytuł, kategorię i liczbę głosów. *@
                             <td>
                                 <div class="d-flex align-items-center">
                                     <div class="me-3" style="width: 50px; min-width: 50px; height: 70px;">
@@ -70,12 +73,12 @@
                                 </div>
                             </td>
 
-                            <!-- Globalna Średnia -->
+                            @* Średnia ocena pochodzi z modelu rankingu przygotowanego przez kontroler. *@
                             <td class="text-center fw-bold fs-5 text-light">
                                 <span class="text-warning">★</span> @item.SredniaOcena.ToString("0.00")
                             </td>
 
-                            <!-- Ocena Użytkownika -->
+                            @* Ocena własna jest wyświetlana, jeśli kontroler przekazał ją dla użytkownika. *@
                             <td class="text-center">
                                 @if (mojeOceny != null)
                                 {

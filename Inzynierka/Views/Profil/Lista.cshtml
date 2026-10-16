@@ -3,7 +3,8 @@
 @{
     ViewData["Title"] = "Moja Lista - " + ViewBag.Kategoria;
 }
-<!-- Pasek statusów -->
+@* Widok umożliwia filtrowanie, sortowanie i przeglądanie ocenionych zasobów użytkownika. *@
+@* Pasek statusów ogranicza listę do wybranego etapu realizacji. *@
 <div class="status-filter-bar">
     <a href="@Url.Action("Lista", "Profil", new { kategoria = ViewBag.Kategoria, sortOrder = ViewBag.CurrentSort })"
        class="@(ViewBag.ActiveStatus == null ? "active" : "")">Wszystkie</a>
@@ -30,14 +31,14 @@
         <a asp-controller="Profil" asp-action="Index" class="text-muted text-decoration-none hover-white">Wróć do profilu</a>
     </div>
 
-    <!-- PASEK SORTOWANIA I FILTRÓW -->
+    @* Formularz sortowania zachowuje wybraną kategorię i status. *@
     <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex justify-content-between align-items-center">
         <div class="text-muted small fw-bold">
             Znaleziono wpisów: <span class="text-light">@ViewBag.LiczbaWpisow</span>
         </div>
 
         <form asp-controller="Profil" asp-action="Lista" method="get" class="d-flex align-items-center gap-2 m-0">
-            <!-- Przekazujemy kategorię w ukrytym polu, żeby jej nie zgubić przy zmianie sortowania -->
+            @* Ukryte pole zachowuje kategorię podczas wysłania formularza sortowania. *@
             <input type="hidden" name="kategoria" value="@ViewBag.Kategoria" />
             @if (ViewBag.ActiveStatus != null)
             {

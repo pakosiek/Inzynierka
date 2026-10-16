@@ -23,6 +23,7 @@ namespace Inzynierka.Controllers
         private readonly MagazynZdjecCloudinary _magazynZdjec;
         private readonly ILogger<ProfilController> _logger;
 
+        // Inicjalizuje kontroler usługami użytkownika, bazą danych i magazynem zdjęć.
         public ProfilController(UserManager<ApplicationUser> userManager, ApplicationDbContext context, MagazynZdjecCloudinary magazynZdjec, ILogger<ProfilController> logger)
         {
             _userManager = userManager;
@@ -31,6 +32,7 @@ namespace Inzynierka.Controllers
             _logger = logger;
         }
 
+        // Przygotowuje profil zalogowanego użytkownika, jego statystyki, aktywność i ulubione postacie.
         public async Task<IActionResult> Index()
         {
             var user = await _userManager.GetUserAsync(User);
@@ -38,7 +40,6 @@ namespace Inzynierka.Controllers
 
             ViewBag.IsAdmin = await _userManager.IsInRoleAsync(user, "Admin");
 
-            // Statystyki liczymy w bazie, aby nie pobierać całej historii ocen do pamięci aplikacji.
             var statystyki = await _context.Oceny
                 .AsNoTracking()
                 .Where(o => o.UzytkownikId == user.Id && o.ZasobCyfrowy.Status == StatusZasobu.Zatwierdzony)
@@ -68,7 +69,6 @@ namespace Inzynierka.Controllers
                 });
             ViewBag.StatystykiKategorii = statystyki;
 
-            // Panel aktywności potrzebuje wyłącznie trzech ostatnich wpisów z każdej kategorii.
             var ostatnieAktywnosci = new Dictionary<string, List<Ocena>>();
             foreach (var kategoria in new[] { "GRA", "ANIME", "FILM", "SERIAL", "MANGA" })
             {
@@ -110,7 +110,7 @@ namespace Inzynierka.Controllers
             return View(user);
         }
 
-        // --- DODANA BRAKUJĄCA METODA LISTA ---
+        // Wyświetla listę zasobów użytkownika z filtrowaniem, sortowaniem i stronicowaniem wyników.
         [HttpGet]
         public async Task<IActionResult> Lista(string kategoria, int? status, string sortOrder, int strona = 1, bool fragment = false)
         {
@@ -125,13 +125,11 @@ namespace Inzynierka.Controllers
             if (status.HasValue && (status.Value < 1 || status.Value > 5))
                 status = null;
 
-            // Przekazanie zmiennych do widoku (ViewBag), żeby filtry na froncie wiedziały co jest aktywne
             ViewBag.Kategoria = kategoria;
             ViewBag.CurrentSort = sortOrder;
             ViewBag.ActiveStatus = status;
             ViewBag.OstatnioTekst = "Ostatnio zaktualizowane";
 
-            // Baza zapytania - wyciągamy wpisy danego użytkownika z konkretnej kategorii
             var query = _context.Oceny
                 .Include(o => o.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
@@ -193,6 +191,7 @@ namespace Inzynierka.Controllers
             return View(model);
         }
 
+        // Waliduje i zapisuje nowy awatar użytkownika w Cloudinary, a następnie aktualizuje jego profil.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ZmienAwatar(IFormFile awatar)
@@ -256,6 +255,7 @@ namespace Inzynierka.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Rozpoznaje obsługiwany format obrazu na podstawie sygnatury zapisanych danych.
         private static string? RozpoznajFormatObrazu(byte[] dane)
         {
             if (dane.Length >= 8 && dane.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return ".png";
@@ -267,6 +267,7 @@ namespace Inzynierka.Controllers
             return null;
         }
 
+        // Usuwa awatar z Cloudinary i zapisuje ostrzeżenie w logach, jeśli operacja się nie powiedzie.
         private async Task BezpiecznieUsunAwatar(string? publicId)
         {
             try

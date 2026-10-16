@@ -2,13 +2,16 @@
 
 @using System.Globalization
 
+@* Widok pokazuje zasoby przypisane do wybranego sezonu lub roku. *@
 @{
     ViewData["Title"] = $"{Model.AktualnySezon} — {Model.Kategoria}";
 
+    // Nazwa cechy przechowującej datę zależy od rodzaju katalogu.
     var nazwaCechyDaty = Model.Kategoria == "ANIME"
         ? "Sezon"
         : "Data premiery";
 
+    // Wartości początkowe nawigacji wynikają z wybranego sezonu albo bieżącej daty.
     var dzisiaj = DateTime.Today;
     var domyslnaPoraRoku = dzisiaj.Month switch
     {
@@ -38,6 +41,7 @@
         <span class="text-secondary">@Model.AktualnySezon</span>
     </div>
 
+    @* Nawigacja pozwala przejść do sezonu lub wskazać porę roku i rok. *@
     <nav class="d-flex flex-wrap align-items-center gap-2 border-bottom border-secondary pb-3 mb-4"
          aria-label="Wybór sezonu">
         @foreach (var sezon in Model.NawigacjaSezonow)
@@ -92,6 +96,7 @@
         Premiery z okresu: @Model.AktualnySezon
     </div>
 
+    @* Karty wyników uzupełniają dane o dacie, twórcy i ocenie zasobu. *@
     @if (Model.Wyniki.Any())
     {
         <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">

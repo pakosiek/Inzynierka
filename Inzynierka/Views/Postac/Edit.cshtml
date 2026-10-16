@@ -4,11 +4,13 @@
     ViewData["Title"] = "Edytuj Postać";
 }
 
+@* Formularz zbiera zmiany danych postaci oraz propozycje zmian jej przypisań. *@
 <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
     <h1>Edytuj Postać: <span class="text-primary">@Model.ImieINazwisko</span></h1>
     <a asp-action="Index" class="btn btn-outline-secondary">Wróć do listy</a>
 </div>
 
+@* Jedno wysłanie przekazuje dane podstawowe i zmiany przypisań do moderacji. *@
 <form id="edycjaPostaciForm" asp-action="Edit" method="post" enctype="multipart/form-data">
     <div class="row">
         <div class="col-md-6 mb-4">
@@ -58,6 +60,7 @@
             <div class="card bg-dark border-secondary mb-4">
                 <div class="card-header border-secondary"><h4 class="mb-0 text-light">Występuje w...</h4></div>
                 <div class="card-body">
+                    @* Istniejące przypisania są zachowane lub oznaczane do usunięcia w tym formularzu. *@
                     <ul id="przypisaniaPostaci" class="list-group list-group-flush mb-0">
                         @foreach (var pz in Model.PostaciZasobow ?? new List<Inzynierka.Models.PostacZasobu>())
                         {
@@ -98,6 +101,7 @@
                 </div>
             </div>
 
+            @* Wyszukiwarka dodaje nowe przypisania do formularza bez osobnego zapisu. *@
             <div class="card bg-dark border-secondary">
                 <div class="card-header border-secondary"><h5 class="mb-0 text-light">Dodaj do kolejnego zasobu</h5></div>
                 <div class="card-body">

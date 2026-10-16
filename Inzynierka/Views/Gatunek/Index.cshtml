@@ -4,11 +4,14 @@
     ViewData["Title"] = "Lista";
 }
 
+@* Wyświetla gatunki zapisane w systemie wraz z kategoriami i akcjami zarządzania. *@
 <h1>Lista</h1>
 
+@* Otwiera formularz dodawania nowego gatunku. *@
 <p>
     <a asp-action="Create">Dodaj nowy</a>
 </p>
+@* Tabela prezentuje nazwę gatunku, jego kategorię oraz dostępne działania. *@
 <table class="table">
     <thead>
         <tr>
@@ -22,6 +25,7 @@
         </tr>
     </thead>
     <tbody>
+@* Każdy wiersz odpowiada jednemu gatunkowi zwróconemu przez kontroler. *@
 @foreach (var item in Model) {
         <tr>
             <td>

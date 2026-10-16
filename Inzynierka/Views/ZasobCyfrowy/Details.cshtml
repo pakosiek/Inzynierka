@@ -1,15 +1,16 @@
-﻿@model Inzynierka.Models.ZasobCyfrowy
+@model Inzynierka.Models.ZasobCyfrowy
 
 @{
     ViewData["Title"] = Model.Tytul;
 }
+@* Widok szczegółów łączy dane zasobu, obsługę biblioteki użytkownika, powiązania i dyskusję. *@
 <style>
     .comment-content {
         display: -webkit-box;
-        -webkit-line-clamp: 4; /* Liczba linijek przed ucięciem */
+        -webkit-line-clamp: 4;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        white-space: pre-wrap; /* Zachowuje entery */
+        white-space: pre-wrap;
     }
 
     .comment-content.expanded {
@@ -21,12 +22,11 @@
 </style>
 
 <div class="container mt-4">
+    @* Lewy panel prezentuje okładkę, kategorię i dodatkowe cechy zasobu. *@
     <div class="row">
 
-        <!-- LEWA KOLUMNA: Plakat i Panel Informacyjny (odpowiednik Sidebar'u na MAL) -->
         <div class="col-md-4 col-lg-3">
 
-            <!-- Miejsce na okładkę/plakat -->
             <div class="mb-3 text-center">
                 @if (!string.IsNullOrEmpty(Model.SciezkaOkladki))
                 {
@@ -40,20 +40,17 @@
                 }
             </div>
 
-            <!-- PANEL INFORMACYJNY (Czysty, bez statusów i przycisków) -->
             <div class="card bg-dark border-secondary">
                 <div class="card-header border-secondary fw-bold text-light pb-1 pt-2 border-bottom-0">
                     Informacje
                 </div>
                 <div class="card-body p-3 pt-2" style="font-size: 0.9em;">
 
-                    <!-- Stałe pola z bazy -->
                     <div class="mb-2 border-bottom border-secondary pb-1">
                         <span class="fw-bold text-muted">Typ:</span>
                         <span class="text-light">@Model.Kategoria.Nazwa</span>
                     </div>
 
-                    <!-- Dynamiczne pola (Cechy), wyciągane prosto z tabeli łączącej -->
                     @if (Model.CechyZasobu != null && Model.CechyZasobu.Any())
                     {
                         foreach (var cecha in Model.CechyZasobu)
@@ -68,10 +65,9 @@
             </div>
         </div>
 
-        <!-- PRAWA KOLUMNA: Główna treść (Tytuł, Oceny, Opis, Powiązane) -->
+        @* Główny panel zawiera opis, ocenę, przypisane postacie i powiązane zasoby. *@
         <div class="col-md-8 col-lg-9">
 
-            <!-- Tytuł z dyskretnym przyciskiem edycji -->
             <div class="d-flex justify-content-between align-items-baseline border-bottom border-secondary pb-2 mb-3">
                 <h2 class="text-light mb-0 fw-bold">@Model.Tytul</h2>
                 @if (!string.IsNullOrWhiteSpace(Model.TytulyAlternatywne))
@@ -93,10 +89,9 @@
                 </div>
             </div>
 
-            <!-- PASEK STATYSTYK -->
+            @* Panel pozwala użytkownikowi zapisać status i ocenę oraz pokazuje średnią społeczności. *@
             <div class="bg-secondary bg-opacity-10 border border-secondary rounded p-3 mb-4 d-flex align-items-center flex-wrap gap-4">
 
-                <!-- Wielka ocena po lewej -->
                 <div class="text-center pe-4 me-2 border-end border-secondary p-2" id="score-container" style="transition: all 0.3s ease;">
                     <div class="small text-muted fw-bold bg-primary text-white px-2 py-1 rounded mb-1" style="font-size: 0.70rem;">OCENA</div>
                     <div class="fs-2 fw-bold text-light lh-1" id="srednia-ocen-wyswietlacz">
@@ -104,14 +99,12 @@
                     </div>
                 </div>
 
-                <!-- Pasek akcji użytkownika (Status + Ocena) -->
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     <div class="d-flex align-items-center gap-2">
-                        <!-- TO JEST BRAKUJĄCY ELEMENT, KTÓRY NAPRAWIA BŁĄD W JS -->
+
                         @Html.AntiForgeryToken()
 
-                        <!-- Dropdown Statusu -->
                         <select id="status-dropdown" class="form-select form-select-sm bg-primary text-white border-primary fw-bold shadow-none" style="width: 150px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
                             <option value="1" selected="@(ViewBag.StatusUzytkownika == 1 ? "selected" : null)">W trakcie</option>
                             <option value="2" selected="@(ViewBag.StatusUzytkownika == 2 ? "selected" : null)">Ukończone</option>
@@ -120,7 +113,6 @@
                             <option value="5" selected="@(ViewBag.StatusUzytkownika == 5 ? "selected" : null)">Planowane</option>
                         </select>
 
-                        <!-- Dropdown Oceny -->
                         <select id="ocena-dropdown" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" style="width: 170px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
                             <option value="0" selected="@(ViewBag.OcenaUzytkownika == 0 ? "selected" : null)">Wybierz</option>
                             <option value="10" selected="@(ViewBag.OcenaUzytkownika == 10 ? "selected" : null)">10 - Arcydzieło</option>
@@ -135,12 +127,10 @@
                             <option value="1" selected="@(ViewBag.OcenaUzytkownika == 1 ? "selected" : null)">1 - Beznadziejne</option>
                         </select>
 
-                        <!-- Interaktywny komunikat o zapisie -->
                         <span id="save-status" class="text-success small fw-bold ms-2" style="opacity: 0; transition: opacity 0.3s;">Zapisano ✓</span>
                     </div>
                 }
 
-                <!-- Gatunki -->
                 <div class="ms-auto">
                     <div class="small text-muted mb-1 fw-bold text-end">Gatunki:</div>
                     <div>
@@ -155,7 +145,6 @@
                 </div>
             </div>
 
-            <!-- Synopsis / Opis -->
             <h5 class="border-bottom border-secondary pb-1 text-light">Opis</h5>
             <p class="text-light mb-5" style="line-height: 1.6; word-wrap: break-word; word-break: break-word; white-space: pre-wrap;">
                 @if (!string.IsNullOrWhiteSpace(Model.Opis))
@@ -168,7 +157,6 @@
                 }
             </p>
 
-            <!-- Postacie -->
             <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-1 mt-5 mb-3">
                 <h5 class="text-light mb-0">Postacie</h5>
                 @if (User.Identity?.IsAuthenticated == true)
@@ -184,9 +172,8 @@
                 }
             </div>
 
-            <!-- ZATWIERDZONE POSTACIE (Dla wszystkich) -->
+            @* Publicznie widoczne są wyłącznie zatwierdzone postacie i zatwierdzone przypisania. *@
             @{
-                // Filtrujemy tak, aby postać była zatwierdzona ORAZ jej przypisanie do tej gry było zatwierdzone
                 var zatwierdzonePostacie = Model.PostaciZasobu?.Where(pz =>
                     pz.Postac.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                     pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony).ToList();
@@ -227,13 +214,12 @@
                 <p class="text-muted small mb-5">Brak przypisanych zatwierdzonych postaci.</p>
             }
 
-            <!-- Powiązane zasoby (Relacje dwukierunkowe w stylu MAL) -->
+            @* Sekcja relacji pokazuje zasób nadrzędny i zatwierdzone zasoby podrzędne. *@
             @if (Model.ZasobNadrzedny != null || (ViewBag.ZasobyPodrzedne != null && ((IEnumerable<Inzynierka.Models.ZasobCyfrowy>)ViewBag.ZasobyPodrzedne).Any()))
             {
                 <h5 class="border-bottom border-secondary pb-1 text-light mt-5 mb-3">Powiązane zasoby</h5>
                 <div class="row row-cols-1 row-cols-md-2 g-3 mb-5">
 
-                    <!-- 1. ZASÓB NADRZĘDNY (Prequel / Baza) -->
                     @if (Model.ZasobNadrzedny != null)
                     {
                         <div class="col">
@@ -255,7 +241,6 @@
                         </div>
                     }
 
-                    <!-- 2. ZASOBY PODRZĘDNE (Sequele / Dodatki / Adaptacje) -->
                     @if (ViewBag.ZasobyPodrzedne != null)
                     {
                         foreach (var pod in (IEnumerable<Inzynierka.Models.ZasobCyfrowy>)ViewBag.ZasobyPodrzedne)
@@ -281,8 +266,6 @@
                     }
                 </div>
 
-
-                <!-- Styl dla płynnego podświetlania relacji po najechaniu myszką -->
                 <style>
                                 .transition-hover {
                                     transition: background-color 0.2s ease-in-out;
@@ -293,11 +276,11 @@
                                     }
                 </style>
             }
-            <!-- Sekcja Komentarzy -->
+
+            @* Dyskusja renderuje główne wątki, podgląd odpowiedzi i formularze interakcji. *@
             <div class="mt-5">
                 <h4 class="text-light border-bottom border-secondary pb-2 mb-4">Dyskusja</h4>
 
-                <!-- Główny formularz dodawania komentarza -->
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     <form asp-action="DodajKomentarz" asp-controller="ZasobCyfrowy" method="post" class="mb-5">
@@ -315,14 +298,12 @@
                     </div>
                 }
 
-                <!-- Wyświetlanie listy komentarzy (Rekurencyjne wątki w stylu Twittera) -->
                 <div class="d-flex flex-column gap-4">
+                    @* Funkcja pomocnicza renderuje komentarz oraz jego odpowiedzi w strukturze wątków. *@
                     @if (Model.Komentarze != null && Model.Komentarze.Any())
                     {
-                        // --- DEFINICJA FUNKCJI REKURENCYJNEJ ---
                         async Task RenderWatek(Inzynierka.Models.Komentarz kom, int poziom, int? pominietaOdpowiedzId = null)
                         {
-                            // Im głębiej w drzewie, tym większy margines. Linia wątku z lewej strony (border-start)
                             var marginesKlasa = poziom > 0 ? "ms-4 border-start border-secondary ps-3 mt-3" : "komentarz-watek";
 
                             var nick = kom.Uzytkownik?.Pseudonim ?? kom.Uzytkownik?.UserName ?? "Użytkownik";
@@ -333,7 +314,6 @@
                                 <div class="card bg-dark border-secondary text-light mb-2">
                                     <div class="card-header border-secondary d-flex justify-content-between align-items-center py-2 bg-secondary bg-opacity-10">
 
-                                        <!-- Awatar i Nick -->
                                         <div class="d-flex align-items-center gap-2">
                                             @if (!string.IsNullOrEmpty(awatar))
                                             {
@@ -357,7 +337,7 @@
                                     else
                                     {
                                     <div class="card-body py-3">
-                                        <!-- Tekst z możliwością rozwijania -->
+
                                         <div class="card-text mb-0 comment-content text-break" id="comment-text-@kom.Id">@kom.Tresc</div>
 
                                         @{
@@ -380,7 +360,7 @@
                                             </button>
                                             @if (User.Identity?.IsAuthenticated == true && kom.UzytkownikId != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
                                             {
-                                                <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-3 small fw-bold text-hover-danger" 
+                                                <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-3 small fw-bold text-hover-danger"
                                                         onclick="zglosKomentarz(@kom.Id)" title="Zgłoś naruszenie">
                                                     <i class="bi bi-flag"></i> Zgłoś
                                                 </button>
@@ -393,11 +373,10 @@
                                             }
                                         </div>
 
-                                        <!-- Ukryty formularz odpowiedzi na ten konkretny komentarz -->
                                         <div id="reply-form-@kom.Id" class="mt-3 d-none">
                                             <form asp-action="DodajKomentarz" asp-controller="ZasobCyfrowy" method="post">
                                                 <input type="hidden" name="zasobCyfrowyId" value="@Model.Id" />
-                                                <!-- Przekazujemy ID tego komentarza jako nadrzędne dla nowej odpowiedzi -->
+
                                                 <input type="hidden" name="komentarzNadrzednyId" value="@kom.Id" />
                                                 <div class="d-flex gap-2">
                                                     <input type="text" name="tresc" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="Napisz odpowiedź dla @nick..." required />
@@ -427,12 +406,7 @@
                             }
                             await Task.CompletedTask;
                         }
-                        // --- KONIEC FUNKCJI REKURENCYJNEJ ---
-
-                        // 1. Zaczynamy od głównych wątków dla aktualnej strony
                         var glowneKomentarze = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == null);
-
-                        // 2. Uruchamiamy funkcję dla każdego głównego wątku (Poziom 0)
                         foreach (var kom in glowneKomentarze)
                         {
                             var odpowiedzPodgladowa = Model.Komentarze
@@ -446,8 +420,6 @@
                                 await RenderWatek(odpowiedzPodgladowa, 1);
                             }
                         }
-
-                        // --- PAGINACJA ---
                         if (ViewBag.TotalPages > 1)
                         {
                             <nav class="mt-4">
@@ -475,13 +447,12 @@
 
 @section Scripts {
     <script>
+        // Zapisuje status i ocenę użytkownika bez przeładowania strony.
         function wyslijDaneDoBiblioteki(zasobId) {
             var status = document.getElementById('status-dropdown').value;
             var ocena = document.getElementById('ocena-dropdown').value;
             var saveStatus = document.getElementById('save-status');
             var scoreContainer = document.getElementById('score-container');
-
-            // Zmiana koloru przycisku statusu
             var statusBtn = document.getElementById('status-dropdown');
             if(status !== "0") {
                 statusBtn.classList.remove('bg-primary', 'border-primary');
@@ -490,12 +461,8 @@
                 statusBtn.classList.remove('bg-secondary', 'border-secondary', 'text-light');
                 statusBtn.classList.add('bg-primary', 'border-primary');
             }
-
-            // Pobieramy token zabezpieczający ASP.NET
             var tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
             var token = tokenElement ? tokenElement.value : '';
-
-            // Pokazujemy status "Zapisywanie..."
             saveStatus.innerText = "Zapisywanie...";
             saveStatus.classList.remove('text-success', 'text-danger');
             saveStatus.classList.add('text-info');
@@ -537,13 +504,9 @@
                 }, 2000);
             });
         }
-                // --- Obsługa zwijania/rozwijania komentarzy ---
         document.querySelectorAll('.btn-toggle-comment').forEach(btn => {
-            // Automatycznie ukryj przycisk "Rozwiń", jeśli komentarz jest krótszy niż 4 linijki
             var targetId = btn.getAttribute('data-target');
             var el = document.getElementById(targetId);
-
-            // Prosty sprawdzian, czy treść wykracza poza widoczny box
             if (el.scrollHeight <= el.clientHeight) {
                 btn.style.display = 'none';
             }
@@ -564,8 +527,6 @@
                 }
             });
         });
-
-        // --- Obsługa pokazywania formularza odpowiedzi ---
         function pokazFormularzOdpowiedzi(komId) {
             document.getElementById('reply-form-' + komId).classList.remove('d-none');
         }
@@ -573,6 +534,7 @@
         function ukryjFormularzOdpowiedzi(komId) {
             document.getElementById('reply-form-' + komId).classList.add('d-none');
         }
+        // Buduje element odpowiedzi z tekstu zakodowanego przez textContent.
         function utworzOdpowiedz(data, poziom) {
             var wrapper = document.createElement('div');
             wrapper.className = 'ms-4 border-start border-secondary ps-3 mt-3';
@@ -640,6 +602,7 @@
             return wrapper;
         }
 
+        // Pobiera kolejne odpowiedzi dopiero po rozwinięciu danego wątku.
         document.addEventListener('click', async function (event) {
             var przycisk = event.target.closest('.btn-load-replies');
             if (!przycisk) return;
@@ -684,18 +647,17 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Aktualizacja cyferek w czasie rzeczywistym
                     document.getElementById('likes-count-' + komId).innerText = data.likes;
                     document.getElementById('dislikes-count-' + komId).innerText = data.dislikes;
                 } else if (data.redirect) {
-                    window.location.href = data.redirect; // Przekierowanie do logowania dla gości
+                    window.location.href = data.redirect;
                 }
             })
             .catch(error => console.error('Błąd reakcji:', error));
         }
         function zglosKomentarz(komId) {
             var powod = prompt("Podaj powód zgłoszenia (np. spam, obraźliwy język, spoiler):");
-    
+
             if (powod != null && powod.trim() !== "") {
                 var tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
                 var token = tokenElement ? tokenElement.value : '';

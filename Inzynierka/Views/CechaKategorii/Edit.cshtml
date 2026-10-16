@@ -4,12 +4,14 @@
     ViewData["Title"] = "Edycja";
 }
 
+@* Formularz pozwala zmienić nazwę cechy, jej opcje oraz przypisaną kategorię. *@
 <h1>Edycja</h1>
 
 <h4>Cecha kategorii</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
+        @* Ukryte ID wskazuje rekord, a formularz przesyła edytowane wartości do kontrolera. *@
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="Id" />
@@ -36,9 +38,11 @@
 </div>
 
 <div>
+    @* Powrót do listy opuszcza formularz bez zapisywania zmian. *@
     <a asp-action="Index">Wróć do listy</a>
 </div>
 
+@* Skrypty wspierają walidację formularza po stronie przeglądarki. *@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }

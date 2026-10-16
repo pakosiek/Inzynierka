@@ -1,5 +1,6 @@
 ﻿@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
 
+@* Widok prezentuje zasoby wybranej kategorii w postaci kart katalogowych. *@
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
         <h3 class="text-light m-0">
@@ -14,6 +15,7 @@
         }
     </div>
 
+    @* Każda karta pokazuje okładkę, tytuł, skrócony opis i link do szczegółów zasobu. *@
     <div class="row row-cols-1 row-cols-md-3 g-3">
         @foreach (var item in Model)
         {

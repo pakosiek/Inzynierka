@@ -1,15 +1,17 @@
-﻿@model Inzynierka.Models.ZasobCyfrowy
+@model Inzynierka.Models.ZasobCyfrowy
 
 @{
     ViewData["Title"] = "Edycja";
 }
 
+@* Formularz przygotowuje zmianę zasobu; propozycje edycji istniejących pozycji trafiają do moderacji. *@
 <h1>Edycja</h1>
 
 <h4>Zasób cyfrowy</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
+        @* Dane podstawowe, okładka, gatunki, cechy i relacja nadrzędna są wysyłane razem. *@
         <form asp-action="Edit" enctype="multipart/form-data">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
@@ -39,7 +41,6 @@
             <div class="form-group mb-3">
                 <label class="control-label text-light">Okładka / Plakat</label>
 
-                <!-- Podgląd obecnej okładki -->
                 @if (!string.IsNullOrEmpty(Model.SciezkaOkladki))
                 {
                     <div class="mb-2 p-2 border border-secondary rounded bg-dark d-inline-block mt-2">
@@ -57,11 +58,12 @@
                 <span asp-validation-for="KategoriaId" class="text-danger"></span>
             </div>
 
+            @* Panel przechowuje pola gatunków i cech właściwe dla kategorii zasobu. *@
             <div id="dynamiczny-panel" class="mt-3 mb-3 p-3 border border-secondary rounded bg-dark" style="display: none;">
             </div>
 
             @await Html.PartialAsync("_ZasobNadrzednyPicker", Model)
-            
+
             <div class="form-group">
                 <input type="submit" value="Zapisz" class="btn btn-primary" />
             </div>
@@ -78,11 +80,10 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 
+    @* Skrypt odtwarza wybory z bazy i aktualizuje pola zależne od kategorii. *@
     <script>
         $(document).ready(function () {
             console.log("1. Skrypt startuje...");
-
-            // Pobieranie danych z C# (z zabezpieczeniem przed pustymi listami)
             var wybraneGatunki = @Html.Raw(Model.GatunkiZasobu != null ? Json.Serialize(Model.GatunkiZasobu.Select(g => g.GatunekId)) : "[]");
             var wartosciCechBaza = @Html.Raw(Model.CechyZasobu != null ? Json.Serialize(Model.CechyZasobu.Select(c => new { id = c.CechaKategoriiId, wartosc = c.Wartosc })) : "[]");
             var panel = $("#dynamiczny-panel");
@@ -131,8 +132,6 @@
                     $(this).attr("data-termin-dzien");
                 aktualizujTerminPremiery(id);
             });
-
-            // Bierzemy ID prosto z zablokowanej listy rozwijanej
             var kategoriaId = $("#KategoriaId").val();
             console.log("4. Odczytane KategoriaId z formularza to:", kategoriaId);
 
@@ -143,8 +142,6 @@
                     console.log("6. Sukces! Odebrano dane z API:", data);
                     panel.empty();
                     var html = "";
-
-                    // GATUNKI
                     if (data.gatunki && data.gatunki.length > 0) {
                         html += "<h5 class='mb-2'>Gatunki:</h5><div class='mb-3'>";
                         data.gatunki.forEach(g => {
@@ -158,8 +155,6 @@
                         });
                         html += "</div>";
                     }
-
-                    // CECHY
                     if (data.cechy && data.cechy.length > 0) {
                         html += "<h5 class='mb-2 mt-3'>Cechy szczegółowe:</h5>";
                         data.cechy.forEach(c => {

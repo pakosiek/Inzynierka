@@ -1,9 +1,10 @@
-﻿@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
+@model IEnumerable<Inzynierka.Models.ZasobCyfrowy>
 
 @{
     ViewData["Title"] = "Katalog Zasobów";
 }
 
+@* Katalog administratora prezentuje zasoby i oczekujące propozycje ich edycji. *@
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
     <h2 class="m-0">Katalog Zasobów</h2>
 
@@ -23,6 +24,7 @@
     var oczekujace = ViewBag.OczekujaceEdycje as IEnumerable<Inzynierka.Models.EdycjaZasobu>;
 }
 
+@* Oczekujące edycje są pokazane osobno, aby administrator mógł otworzyć ich porównanie. *@
 @if (oczekujace != null && oczekujace.Any())
 {
     <div class="card bg-dark border-warning mb-5 shadow-sm">
@@ -61,6 +63,7 @@
         </div>
     </div>
 }
+@* Tabela zasobów pokazuje status, autora, kategorię i dostępne operacje. *@
 <table class="table">
     <thead>
         <tr>
@@ -162,15 +165,14 @@
         function toggleOpisZasobu(id) {
             var shortText = document.getElementById('short-' + id);
             var fullText = document.getElementById('full-' + id);
+            // Przełącza opis zasobu między skróconym podglądem a pełną treścią.
             var btn = document.getElementById('btn-' + id);
 
             if (fullText.classList.contains('d-none')) {
-                // Rozwijanie
                 fullText.classList.remove('d-none');
                 shortText.classList.add('d-none');
                 btn.innerText = 'Zwiń';
             } else {
-                // Zwijanie
                 fullText.classList.add('d-none');
                 shortText.classList.remove('d-none');
                 btn.innerText = 'Rozwiń';

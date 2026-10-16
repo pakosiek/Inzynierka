@@ -4,12 +4,14 @@
     ViewData["Title"] = "Edycja";
 }
 
+@* Formularz pozwala zmienić nazwę istniejącej kategorii. *@
 <h1>Edycja</h1>
 
 <h4>Kategoria</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
+        @* Ukryte ID wskazuje kategorię, której nazwę administrator edytuje. *@
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="KategoriaId" />
@@ -26,9 +28,11 @@
 </div>
 
 <div>
+    @* Umożliwia powrót do listy bez zapisywania zmian. *@
     <a asp-action="Index">Wróć do listy</a>
 </div>
 
+@* Dołącza skrypty walidujące formularz po stronie przeglądarki. *@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }
