@@ -1,4 +1,4 @@
-﻿@model Inzynierka.ViewModels.ModeracjaEdycjiPostaciViewModel
+@model Inzynierka.ViewModels.ModeracjaEdycjiPostaciViewModel
 
 @{
     ViewData["Title"] = "Weryfikacja zmian postaci";
@@ -15,6 +15,35 @@
     <input type="hidden" asp-for="PostacId" />
 
     <div class="row">
+        @if (Model.OczekujacePrzypisania.Count > 0)
+        {
+            <div class="col-12 mb-4">
+                <div class="card bg-dark border-info">
+                    <div class="card-header text-info fw-bold">Przypisania do zasobów oczekujące na decyzję</div>
+                    <div class="card-body">
+                        <p class="text-light">Zaznacz przypisania do zatwierdzenia. Decyzje zapiszą się razem z wybranymi zmianami postaci.</p>
+                        @foreach (var przypisanie in Model.OczekujacePrzypisania)
+                        {
+                            <div class="form-check border-bottom border-secondary py-2">
+                                <input class="form-check-input" type="checkbox" name="ZatwierdzPrzypisaniaZasobowIds" value="@przypisanie.ZasobId" id="przypisanie-@przypisanie.ZasobId" />
+                                <label class="form-check-label text-light" for="przypisanie-@przypisanie.ZasobId">
+                                    <strong>@przypisanie.TytulZasobu</strong> <span class="text-muted">(rola: @przypisanie.Rola)</span>
+                                    @if (przypisanie.CzyUsuniecie)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-2">Propozycja usunięcia — zatwierdzenie usunie przypisanie</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info text-dark ms-2">Propozycja przypisania</span>
+                                    }
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
         <!-- SEKCJA IMIĘ I NAZWISKO -->
         <div class="col-12 mb-4">
             <div class="card bg-dark @(nazwaZmieniona ? "border-warning" : "border-secondary")">

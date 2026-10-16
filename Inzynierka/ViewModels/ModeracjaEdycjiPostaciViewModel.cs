@@ -1,5 +1,13 @@
-﻿namespace Inzynierka.ViewModels
+namespace Inzynierka.ViewModels
 {
+    public class OczekujacePrzypisaniePostaciViewModel
+    {
+        public int ZasobId { get; set; }
+        public string TytulZasobu { get; set; } = string.Empty;
+        public string Rola { get; set; } = string.Empty;
+        public bool CzyUsuniecie { get; set; }
+    }
+
     public class ModeracjaEdycjiPostaciViewModel
     {
         public int EdycjaId { get; set; }
@@ -18,5 +26,8 @@
         public bool ZastosujImieINazwisko { get; set; }
         public bool ZastosujOpis { get; set; }
         public bool ZastosujZdjecie { get; set; }
+
+        public List<OczekujacePrzypisaniePostaciViewModel> OczekujacePrzypisania { get; set; } = new();
+        public List<int> ZatwierdzPrzypisaniaZasobowIds { get; set; } = new();
     }
 }

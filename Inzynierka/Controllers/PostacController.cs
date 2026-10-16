@@ -673,6 +673,19 @@ public class PostacController : Controller
             ProponowanaSciezkaZdjecia = edycja.ProponowanaSciezkaZdjecia
         };
 
+        vm.OczekujacePrzypisania = await _context.PostacieZasobow
+            .Where(pz => pz.PostacId == edycja.PostacId &&
+                (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy || pz.CzyOczekujeNaUsuniecie))
+            .OrderBy(pz => pz.ZasobCyfrowy.Tytul)
+            .Select(pz => new Inzynierka.ViewModels.OczekujacePrzypisaniePostaciViewModel
+            {
+                ZasobId = pz.ZasobCyfrowyId,
+                TytulZasobu = pz.ZasobCyfrowy.Tytul,
+                Rola = pz.Rola,
+                CzyUsuniecie = pz.CzyOczekujeNaUsuniecie
+            })
+            .ToListAsync();
+
         ViewBag.PodgladProponowanegoZdjecia = edycja.ProponowanaSciezkaZdjecia?.StartsWith(OczekujaceZdjeciePrefix) == true
             ? Url.Action(nameof(PodgladEdycji), new { id = edycja.Id })
             : edycja.ProponowanaSciezkaZdjecia;
@@ -693,16 +706,19 @@ public class PostacController : Controller
             return NotFound();
 
         bool zastosowanoZmiane = false;
+        bool zastosowanoZmianeEdycji = false;
         if (model.ZastosujImieINazwisko && edycja.ProponowaneImieINazwisko != null)
         {
             postac.ImieINazwisko = edycja.ProponowaneImieINazwisko;
             zastosowanoZmiane = true;
+            zastosowanoZmianeEdycji = true;
         }
 
         if (model.ZastosujOpis && edycja.ProponowanyOpis != null)
         {
             postac.Opis = edycja.ProponowanyOpis.Length == 0 ? null : edycja.ProponowanyOpis;
             zastosowanoZmiane = true;
+            zastosowanoZmianeEdycji = true;
         }
 
         string? stareZdjecie = postac.SciezkaZdjecia;
@@ -713,26 +729,60 @@ public class PostacController : Controller
             postac.SciezkaZdjecia = opublikowane.Sciezka;
             postac.IdZdjeciaZewnetrznego = opublikowane.PublicId;
             zastosowanoZmiane = true;
+            zastosowanoZmianeEdycji = true;
         }
 
+        // Przyjmujemy tylko oczekujące decyzje o przypisaniach tej postaci.
+        var wybraneZasobyIds = model.ZatwierdzPrzypisaniaZasobowIds?.Distinct().ToList() ?? new List<int>();
+        if (wybraneZasobyIds.Count > 0)
+        {
+            var wybranePrzypisania = await _context.PostacieZasobow
+                .Include(pz => pz.ZasobCyfrowy)
+                .Where(pz => pz.PostacId == postac.Id && wybraneZasobyIds.Contains(pz.ZasobCyfrowyId) &&
+                    (pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Oczekujacy || pz.CzyOczekujeNaUsuniecie))
+                .ToListAsync();
+
+            foreach (var przypisanie in wybranePrzypisania)
+            {
+                if (przypisanie.CzyOczekujeNaUsuniecie)
+                {
+                    _context.PostacieZasobow.Remove(przypisanie);
+                    zastosowanoZmiane = true;
+                }
+                else if (przypisanie.ZasobCyfrowy?.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
+                {
+                    przypisanie.StatusPrzypisania = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+                    zastosowanoZmiane = true;
+                }
+            }
+        }
         if (!zastosowanoZmiane)
         {
             TempData["ErrorMessage"] = "Zaznacz przynajmniej jedną zmianę do zastosowania.";
             return RedirectToAction(nameof(Moderuj), new { id = model.EdycjaId });
         }
 
-        // 2. Zamknięcie edycji (Oznaczamy jako zatwierdzona)
-        edycja.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
+        // Zgłoszenie pól postaci zamykamy tylko wtedy, gdy moderator zastosował co najmniej jedno z nich.
+        if (zastosowanoZmianeEdycji)
+            edycja.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
 
         _context.Update(postac);
-        _context.Update(edycja);
+        if (zastosowanoZmianeEdycji)
+            _context.Update(edycja);
         await _context.SaveChangesAsync();
-        await UsunOczekujaceZdjecie(edycja.ProponowanaSciezkaZdjecia);
-        if (stareZdjecie != postac.SciezkaZdjecia)
-            await UsunZapisaneZdjecie(stareZdjecie, stareIdZdjecia);
+        if (zastosowanoZmianeEdycji)
+        {
+            await UsunOczekujaceZdjecie(edycja.ProponowanaSciezkaZdjecia);
+            if (stareZdjecie != postac.SciezkaZdjecia)
+                await UsunZapisaneZdjecie(stareZdjecie, stareIdZdjecia);
+        }
 
-        TempData["SuccessMessage"] = "Zmiany w postaci zostały zastosowane!";
-        return RedirectToAction(nameof(Index));
+        TempData["SuccessMessage"] = zastosowanoZmianeEdycji
+            ? "Wybrane zmiany postaci i przypisania zostały zastosowane."
+            : "Wybrane decyzje o przypisaniach zostały zastosowane. Edycja postaci nadal oczekuje na decyzję.";
+        return zastosowanoZmianeEdycji
+            ? RedirectToAction(nameof(Index))
+            : RedirectToAction(nameof(Moderuj), new { id = edycja.Id });
     }
 
     [HttpPost]
