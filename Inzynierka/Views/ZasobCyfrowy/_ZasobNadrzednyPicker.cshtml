@@ -1,0 +1,114 @@
+@model Inzynierka.Models.ZasobCyfrowy
+
+<div class="form-group mb-4 position-relative" id="wyborZasobuNadrzednego">
+    <label for="szukajZasobuNadrzednego" class="control-label text-light fw-bold">Zasób nadrzędny (dodatek / sequel)</label>
+    <input type="hidden" asp-for="ZasobNadrzednyId" id="wybranyZasobNadrzednyId" />
+    <input type="search" id="szukajZasobuNadrzednego" value="@ViewBag.ZasobNadrzednyTytul" class="form-control bg-dark text-light border-secondary"
+           placeholder="Wpisz co najmniej 2 znaki..." autocomplete="off" />
+    <div id="wynikiZasobowNadrzednych" class="dropdown-menu w-100 bg-dark border border-secondary shadow-lg mt-1 p-0"
+         style="display:none; position:absolute; z-index:1050; max-height:320px; overflow-y:auto;"></div>
+    <div class="d-flex align-items-center gap-2 mt-2">
+        <span id="wybranyZasobNadrzedny" class="small text-info" aria-live="polite">
+            @if (Model.ZasobNadrzednyId.HasValue)
+            {
+                @:Wybrano: @(ViewBag.ZasobNadrzednyTytul ?? "Zasób nadrzędny")
+            }
+            else
+            {
+                @:Brak zasobu nadrzędnego — ten tytuł jest samodzielny.
+            }
+        </span>
+        <button type="button" id="wyczyscZasobNadrzedny" class="btn btn-sm btn-outline-secondary">Wyczyść</button>
+    </div>
+    <small class="form-text text-muted">Wyniki obejmują zatwierdzone zasoby. Wpisz nazwę i wybierz wynik, aby przypisać dodatek do tytułu nadrzędnego.</small>
+    <span asp-validation-for="ZasobNadrzednyId" class="text-danger"></span>
+</div>
+
+<script>
+    (() => {
+        const container = document.getElementById('wyborZasobuNadrzednego');
+        const input = document.getElementById('szukajZasobuNadrzednego');
+        const hiddenId = document.getElementById('wybranyZasobNadrzednyId');
+        const results = document.getElementById('wynikiZasobowNadrzednych');
+        const selectedLabel = document.getElementById('wybranyZasobNadrzedny');
+        const clearButton = document.getElementById('wyczyscZasobNadrzedny');
+        const searchUrl = '@Url.Action("SzukajZasobowNadrzednych", "ZasobCyfrowy", new { zasobId = Model.Id })';
+        let selectedTitle = input.value.trim();
+        let timer;
+
+        function clearSelection(message) {
+            hiddenId.value = '';
+            selectedTitle = '';
+            selectedLabel.textContent = message;
+        }
+
+        input.addEventListener('input', () => {
+            if (input.value.trim() !== selectedTitle) clearSelection('Wybierz wynik albo pozostaw zasób bez nadrzędnego.');
+            results.replaceChildren();
+            results.style.display = 'none';
+            window.clearTimeout(timer);
+            const phrase = input.value.trim();
+            if (phrase.length < 2) return;
+
+            timer = window.setTimeout(async () => {
+                try {
+                    const response = await fetch(`${searchUrl}&q=${encodeURIComponent(phrase)}`);
+                    if (!response.ok) throw new Error();
+                    const resources = await response.json();
+                    if (input.value.trim() !== phrase) return;
+
+                    results.replaceChildren();
+                    for (const resource of resources) {
+                        const option = document.createElement('button');
+                        option.type = 'button';
+                        option.className = 'dropdown-item text-light border-bottom border-secondary py-2 d-flex align-items-center gap-2';
+                        const cover = document.createElement('img');
+                        cover.src = resource.okladka || '/images/default_cover.png';
+                        cover.alt = '';
+                        cover.className = 'rounded border border-secondary';
+                        cover.style.cssText = 'width:38px;height:52px;object-fit:cover;';
+                        const description = document.createElement('span');
+                        description.textContent = `${resource.tytul} · ${resource.kategoria}`;
+                        option.append(cover, description);
+                        option.addEventListener('click', () => {
+                            hiddenId.value = resource.id;
+                            selectedTitle = resource.tytul;
+                            input.value = resource.tytul;
+                            selectedLabel.textContent = `Wybrano: ${resource.tytul} (${resource.kategoria})`;
+                            results.style.display = 'none';
+                        });
+                        results.append(option);
+                    }
+                    if (resources.length === 0) {
+                        const empty = document.createElement('span');
+                        empty.className = 'dropdown-item-text text-muted';
+                        empty.textContent = 'Nie znaleziono zatwierdzonych zasobów.';
+                        results.append(empty);
+                    }
+                    results.style.display = 'block';
+                } catch {
+                    results.replaceChildren();
+                    const error = document.createElement('span');
+                    error.className = 'dropdown-item-text text-danger';
+                    error.textContent = 'Nie udało się pobrać wyników. Spróbuj ponownie.';
+                    results.append(error);
+                    results.style.display = 'block';
+                }
+            }, 300);
+        });
+
+        clearButton.addEventListener('click', () => {
+            input.value = '';
+            results.replaceChildren();
+            results.style.display = 'none';
+            clearSelection('Brak zasobu nadrzędnego — ten tytuł jest samodzielny.');
+        });
+
+        input.addEventListener('focus', () => {
+            if (results.childElementCount > 0) results.style.display = 'block';
+        });
+        document.addEventListener('click', event => {
+            if (!container.contains(event.target)) results.style.display = 'none';
+        });
+    })();
+</script>

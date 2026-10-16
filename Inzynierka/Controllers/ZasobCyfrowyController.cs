@@ -157,13 +157,9 @@ namespace Inzynierka.Controllers
             ViewBag.KategorieList = _context.Kategorie
                 .Select(c => new SelectListItem { Value = c.KategoriaId.ToString(), Text = c.Nazwa })
                 .ToList();
+            ViewBag.ZasobNadrzednyTytul = null;
 
-            ViewBag.ZasobyNadrzedneList = _context.ZasobyCyfrowe
-                .Where(z => z.Status == StatusZasobu.Zatwierdzony)
-                .Select(z => new SelectListItem { Value = z.Id.ToString(), Text = z.Tytul })
-                .ToList();
-
-            return View();
+            return View(new ZasobCyfrowy());
         }
 
         // POST: ZasobCyfrowy/Create
@@ -235,8 +231,7 @@ namespace Inzynierka.Controllers
             }
 
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
-            ViewBag.ZasobyNadrzedneList = new SelectList(_context.ZasobyCyfrowe
-                .Where(z => z.Status == StatusZasobu.Zatwierdzony), "Id", "Tytul", zasobCyfrowy.ZasobNadrzednyId);
+            await UstawWybranyZasobNadrzedny(zasobCyfrowy.ZasobNadrzednyId);
             return View(zasobCyfrowy);
         }
 
@@ -256,8 +251,7 @@ namespace Inzynierka.Controllers
             if (zasobCyfrowy == null || (!User.IsInRole("Admin") && zasobCyfrowy.Status != StatusZasobu.Zatwierdzony)) return NotFound();
 
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
-            ViewBag.ZasobyNadrzedneList = new SelectList(_context.ZasobyCyfrowe
-                .Where(z => z.Status == StatusZasobu.Zatwierdzony && z.Id != zasobCyfrowy.Id), "Id", "Tytul", zasobCyfrowy.ZasobNadrzednyId);
+            ViewBag.ZasobNadrzednyTytul = zasobCyfrowy.ZasobNadrzedny?.Tytul;
             return View(zasobCyfrowy);
         }
 
@@ -370,8 +364,7 @@ namespace Inzynierka.Controllers
             }
 
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
-            ViewBag.ZasobyNadrzedneList = new SelectList(_context.ZasobyCyfrowe
-                .Where(z => z.Status == StatusZasobu.Zatwierdzony && z.Id != id), "Id", "Tytul", zasobCyfrowy.ZasobNadrzednyId);
+            await UstawWybranyZasobNadrzedny(zasobCyfrowy.ZasobNadrzednyId);
             return View(zasobCyfrowy);
         }
 
@@ -580,25 +573,6 @@ namespace Inzynierka.Controllers
             if (!string.Equals(model.StanBiezacyJson, aktualnyStan, StringComparison.Ordinal))
             {
                 TempData["ErrorMessage"] = "Dane zasobu zmieniły się od otwarcia formularza. Odśwież porównanie i podejmij decyzję ponownie.";
-                return RedirectToAction(nameof(Moderuj), new { id = edycja.Id });
-            }
-
-            bool konfliktTytulu = CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "Tytul") ||
-                CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "TytulyAlternatywne");
-            bool konfliktOpisu = CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "Opis");
-            bool konfliktOkladki = CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "Okladka");
-            bool konfliktGatunkow = CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "Gatunki");
-            bool konfliktPostaci = CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "Postacie");
-            bool konfliktCech = CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "Cechy");
-            bool konfliktZasobuNadrzednego = edycja.CzyProponujeZasobNadrzedny &&
-                CzyKonfliktujePole(edycja.BazowyStanJson, aktualnyStan, "ZasobNadrzednyId");
-
-            if ((model.ZastosujTytul && konfliktTytulu) || (model.ZastosujOpis && konfliktOpisu) ||
-                (model.ZastosujOkladke && konfliktOkladki) || (model.ZastosujGatunki && konfliktGatunkow) ||
-                (model.ZastosujPostacie && konfliktPostaci) || (model.ZastosujCechy && konfliktCech) ||
-                (model.ZastosujZasobNadrzedny && konfliktZasobuNadrzednego))
-            {
-                TempData["ErrorMessage"] = "Nie można zastosować pól, które od zgłoszenia zostały zmienione w bazie. Odśwież formularz i wybierz tylko pola bez konfliktu.";
                 return RedirectToAction(nameof(Moderuj), new { id = edycja.Id });
             }
 
@@ -942,6 +916,56 @@ namespace Inzynierka.Controllers
             return Json(wynikiZPunktacja);
         }
 
+        // Wyszukuje zatwierdzone zasoby, które mogą zostać ustawione jako nadrzędne.
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> SzukajZasobowNadrzednych(int zasobId, string q)
+        {
+            if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2 || q.Length > 100)
+                return Json(Array.Empty<object>());
+
+            var fraza = q.Trim().ToLowerInvariant();
+            var slowaFrazy = fraza.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var kandydaci = (await _indeksWyszukiwania.PobierzZasobyAsync())
+                .Where(z => z.Id != zasobId)
+                .Select(z => new
+                {
+                    Zasob = z,
+                    Wynik = ObliczTrafienie(z.Tytul.ToLowerInvariant(), fraza, slowaFrazy)
+                })
+                .OrderByDescending(x => x.Wynik)
+                .ThenBy(x => x.Zasob.Tytul)
+                .Take(20)
+                .ToList();
+
+            var dozwoloneIds = new HashSet<int>();
+            foreach (var kandydat in kandydaci)
+            {
+                if (zasobId <= 0 || await CzyMoznaUstawicZasobNadrzedny(zasobId, kandydat.Zasob.Id))
+                    dozwoloneIds.Add(kandydat.Zasob.Id);
+                if (dozwoloneIds.Count == 10) break;
+            }
+
+            var ids = dozwoloneIds.ToArray();
+            var okladki = await _context.ZasobyCyfrowe.AsNoTracking()
+                .Where(z => ids.Contains(z.Id) && z.Status == StatusZasobu.Zatwierdzony)
+                .Select(z => new { z.Id, z.SciezkaOkladki })
+                .ToDictionaryAsync(z => z.Id, z => z.SciezkaOkladki);
+
+            var wyniki = kandydaci
+                .Where(x => ids.Contains(x.Zasob.Id))
+                .Select(x => new
+                {
+                    id = x.Zasob.Id,
+                    tytul = x.Zasob.Tytul,
+                    kategoria = x.Zasob.Kategoria,
+                    okladka = okladki.GetValueOrDefault(x.Zasob.Id) ?? "/images/default_cover.png"
+                })
+                .ToList();
+
+            return Json(wyniki);
+        }
+
         private int ObliczTrafienie(string tekst, string pelnaFraza, string[] slowaFrazy)
         {
             if (string.IsNullOrWhiteSpace(tekst)) return 0;
@@ -1240,6 +1264,16 @@ namespace Inzynierka.Controllers
             {
                 return true;
             }
+        }
+
+        private async Task UstawWybranyZasobNadrzedny(int? zasobNadrzednyId)
+        {
+            ViewBag.ZasobNadrzednyTytul = zasobNadrzednyId.HasValue
+                ? await _context.ZasobyCyfrowe.AsNoTracking()
+                    .Where(z => z.Id == zasobNadrzednyId.Value)
+                    .Select(z => z.Tytul)
+                    .FirstOrDefaultAsync()
+                : null;
         }
 
         private async Task WalidujSzczegolyZasobu(

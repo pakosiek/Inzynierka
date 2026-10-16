@@ -62,7 +62,7 @@
     @if (ViewBag.PropozycjaNieaktualna == true)
     {
         <div class="alert alert-warning" role="alert">
-            Niektóre dane zmieniły się już po zgłoszeniu. Sekcje z konfliktem są wyłączone; możesz zastosować pozostałe, aktualne propozycje.
+            Niektóre dane zmieniły się już po zgłoszeniu. Możesz nadal zastosować starszą propozycję — nadpisze ona aktualną wartość wyłącznie w wybranych sekcjach.
         </div>
     }
 
@@ -75,13 +75,14 @@
                 <div class="card-header d-flex justify-content-between align-items-center @(opisZmieniony ? "border-warning text-warning" : "border-secondary text-light")">
                     <div>
                         <h5 class="mb-0 d-inline-block fw-bold">1. Porównanie Opisów</h5>
+                        @if (Model.KonfliktOpisu) { <span class="badge bg-warning text-dark ms-2">KONFLIKT — propozycja może nadpisać nowszą wartość</span> }
                         @if (opisZmieniony)
                         {
                             <span class="badge bg-danger ms-2">ZMIENIONO</span>
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOpis" id="checkOpis" disabled="@(Model.KonfliktOpisu ? "disabled" : null)" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOpis" id="checkOpis" style="cursor: pointer;">
                         <label class="form-check-label ms-2 fw-bold" for="checkOpis" style="cursor: pointer;">Zastosuj ten opis</label>
                     </div>
                 </div>
@@ -114,13 +115,14 @@
                 <div class="card-header d-flex justify-content-between align-items-center @(postacieZmienione ? "border-warning text-warning" : "border-secondary text-light")">
                     <div>
                         <h5 class="mb-0 d-inline-block fw-bold">2. Porównanie Postaci</h5>
+                        @if (Model.KonfliktPostaci) { <span class="badge bg-warning text-dark ms-2">KONFLIKT — propozycja może nadpisać nowszą wartość</span> }
                         @if (postacieZmienione)
                         {
                             <span class="badge bg-danger ms-2">ZMIENIONO</span>
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujPostacie" id="zastosujPostacieCheck" disabled="@(Model.KonfliktPostaci ? "disabled" : null)" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujPostacie" id="zastosujPostacieCheck" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="zastosujPostacieCheck" style="cursor: pointer;">Zastosuj te postacie</label>
                     </div>
                 </div>
@@ -178,13 +180,14 @@
                 <div class="card-header d-flex justify-content-between align-items-center @(tytulZmieniony || tytulyAltZmienione ? "border-warning text-warning" : "border-secondary text-light")">
                     <div>
                         <h5 class="mb-0 d-inline-block fw-bold">3. Porównanie Tytułów</h5>
+                        @if (Model.KonfliktTytulu) { <span class="badge bg-warning text-dark ms-2">KONFLIKT — propozycja może nadpisać nowszą wartość</span> }
                         @if (tytulZmieniony || tytulyAltZmienione)
                         {
                             <span class="badge bg-danger ms-2">ZMIENIONO</span>
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujTytul" id="checkTytul" disabled="@(Model.KonfliktTytulu ? "disabled" : null)" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujTytul" id="checkTytul" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkTytul" style="cursor: pointer;">Zastosuj nowe tytuły</label>
                     </div>
                 </div>
@@ -223,13 +226,14 @@
                 <div class="card-header d-flex justify-content-between align-items-center @(gatunkiZmienione ? "border-warning text-warning" : "border-secondary text-light")">
                     <div>
                         <h5 class="mb-0 d-inline-block fw-bold">4. Porównanie Gatunków</h5>
+                        @if (Model.KonfliktGatunkow) { <span class="badge bg-warning text-dark ms-2">KONFLIKT — propozycja może nadpisać nowszą wartość</span> }
                         @if (gatunkiZmienione)
                         {
                             <span class="badge bg-danger ms-2">ZMIENIONO</span>
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujGatunki" id="checkGatunki" disabled="@(Model.KonfliktGatunkow ? "disabled" : null)" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujGatunki" id="checkGatunki" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkGatunki" style="cursor: pointer;">Zastosuj te gatunki</label>
                     </div>
                 </div>
@@ -283,13 +287,14 @@
                 <div class="card-header d-flex justify-content-between align-items-center @(okladkaZmieniona ? "border-warning text-warning" : "border-secondary text-light")">
                     <div>
                         <h5 class="mb-0 d-inline-block fw-bold">5. Porównanie Okładki</h5>
+                        @if (Model.KonfliktOkladki) { <span class="badge bg-warning text-dark ms-2">KONFLIKT — propozycja może nadpisać nowszą wartość</span> }
                         @if (okladkaZmieniona)
                         {
                             <span class="badge bg-danger ms-2">ZMIENIONO</span>
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOkladke" id="checkOkladka" disabled="@(Model.KonfliktOkladki ? "disabled" : null)" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOkladke" id="checkOkladka" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkOkladka" style="cursor: pointer;">Zastosuj nową okładkę</label>
                     </div>
                 </div>
@@ -332,13 +337,14 @@
                 <div class="card-header d-flex justify-content-between align-items-center @(cechyZmienione ? "border-warning text-warning" : "border-secondary text-light")">
                     <div>
                         <h5 class="mb-0 d-inline-block fw-bold">6. Porównanie Cech Szczegółowych</h5>
+                        @if (Model.KonfliktCech) { <span class="badge bg-warning text-dark ms-2">KONFLIKT — propozycja może nadpisać nowszą wartość</span> }
                         @if (cechyZmienione)
                         {
                             <span class="badge bg-danger ms-2">ZMIENIONO</span>
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujCechy" id="checkCechy" disabled="@(Model.KonfliktCech ? "disabled" : null)" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujCechy" id="checkCechy" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkCechy" style="cursor: pointer;">Zastosuj nowe cechy</label>
                     </div>
                 </div>
@@ -392,7 +398,7 @@
                     <div class="card-header d-flex justify-content-between align-items-center text-warning">
                         <strong>Porównanie zasobu nadrzędnego</strong>
                         <div class="form-check form-switch m-0">
-                            <input class="form-check-input" type="checkbox" asp-for="ZastosujZasobNadrzedny" id="checkZasobNadrzedny" disabled="@(Model.KonfliktZasobuNadrzednego ? "disabled" : null)" />
+                            <input class="form-check-input" type="checkbox" asp-for="ZastosujZasobNadrzedny" id="checkZasobNadrzedny" />
                             <label class="form-check-label fw-bold ms-2" for="checkZasobNadrzedny">Zastosuj zmianę</label>
                         </div>
                     </div>
@@ -407,7 +413,7 @@
                         </div>
                         @if (Model.KonfliktZasobuNadrzednego)
                         {
-                            <div class="col-12 mt-2 text-danger small">To pole zostało zmienione w bazie po wysłaniu propozycji.</div>
+                            <div class="col-12 mt-2 text-warning small">To pole zmieniło się w bazie po wysłaniu propozycji. Zaznaczenie opcji nadpisze aktualną wartość propozycją z tego zgłoszenia.</div>
                         }
                     </div>
                 </div>
