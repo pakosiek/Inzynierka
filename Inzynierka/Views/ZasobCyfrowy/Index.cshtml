@@ -128,7 +128,7 @@
                     @(string.IsNullOrWhiteSpace(item.Uzytkownik.Pseudonim) ? item.Uzytkownik.UserName : item.Uzytkownik.Pseudonim)
                 </td>
                 <td>
-                    @Html.DisplayFor(modelItem => item.ZasobNadrzedny.Tytul)
+                    @(item.ZasobNadrzedny?.Tytul ?? "—")
                 </td>
                 <td>
                     @if (item.Status != Inzynierka.Models.StatusZasobu.Zatwierdzony)

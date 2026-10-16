@@ -71,17 +71,17 @@
         <input type="submit" value="Usuń" class="btn btn-danger" /> |
         <a asp-action="Index">Wróć do listy</a>
     </form>
-    @if (autor != null && ViewBag.AutorJestAdministratorem != true)
+    @if (autor is not null && ViewBag.AutorJestAdministratorem != true)
     {
         <div class="mt-3">
-            @if (autor.CzyZablokowany)
+            @if (autor!.CzyZablokowany)
             {
                 <span class="badge bg-danger">Konto autora jest zablokowane</span>
             }
             else
             {
                 <form asp-action="ZablokujTworce" asp-route-id="@Model.Id" method="post" class="d-inline">
-                    <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Zablokować konto użytkownika @(autor.Pseudonim ?? autor.UserName)? Będzie zablokowane do ręcznego odblokowania.');">Zablokuj konto autora</button>
+                    <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Zablokować konto użytkownika @(autor!.Pseudonim ?? autor.UserName)? Będzie zablokowane do ręcznego odblokowania.');">Zablokuj konto autora</button>
                 </form>
             }
         </div>

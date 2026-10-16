@@ -206,6 +206,9 @@ namespace Inzynierka.Migrations
                     b.Property<string>("BazowyStanJson")
                         .HasColumnType("text");
 
+                    b.Property<bool>("CzyProponujeZasobNadrzedny")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("DataZgloszenia")
                         .HasColumnType("timestamp with time zone");
 
@@ -232,6 +235,9 @@ namespace Inzynierka.Migrations
 
                     b.Property<string>("ProponowanyTytul")
                         .HasColumnType("text");
+
+                    b.Property<int?>("ProponowanyZasobNadrzednyId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");

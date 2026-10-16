@@ -9,6 +9,7 @@
     bool tytulZmieniony = !string.IsNullOrWhiteSpace(Model.ProponowanyTytul) && Model.ProponowanyTytul != ViewBag.AktualnyTytul?.ToString();
     bool tytulyAltZmienione = Model.ProponowaneTytulyAlternatywne != ViewBag.AktualneTytulyAlternatywne?.ToString();
     bool okladkaZmieniona = !string.IsNullOrWhiteSpace(Model.ProponowanaSciezkaOkladki) && Model.ProponowanaSciezkaOkladki != ViewBag.AktualnaOkladka?.ToString();
+    bool zasobNadrzednyZmieniony = Model.CzyProponujeZasobNadrzedny;
 
     // 2. Prawdziwe porównanie zawartości list (Gatunki, Postacie)
     var stareGatunki = (ViewBag.AktualneGatunki as IEnumerable<string> ?? Array.Empty<string>()).OrderBy(g => g).ToList();
@@ -61,7 +62,7 @@
     @if (ViewBag.PropozycjaNieaktualna == true)
     {
         <div class="alert alert-warning" role="alert">
-            Propozycja nie ma zgodnego stanu bazowego (został zmieniony albo brakuje go w starszym zgłoszeniu). Możesz ją odrzucić i poprosić o ponowne zgłoszenie.
+            Niektóre dane zmieniły się już po zgłoszeniu. Sekcje z konfliktem są wyłączone; możesz zastosować pozostałe, aktualne propozycje.
         </div>
     }
 
@@ -80,7 +81,7 @@
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOpis" id="checkOpis" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOpis" id="checkOpis" disabled="@(Model.KonfliktOpisu ? "disabled" : null)" style="cursor: pointer;">
                         <label class="form-check-label ms-2 fw-bold" for="checkOpis" style="cursor: pointer;">Zastosuj ten opis</label>
                     </div>
                 </div>
@@ -119,7 +120,7 @@
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujPostacie" id="zastosujPostacieCheck" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujPostacie" id="zastosujPostacieCheck" disabled="@(Model.KonfliktPostaci ? "disabled" : null)" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="zastosujPostacieCheck" style="cursor: pointer;">Zastosuj te postacie</label>
                     </div>
                 </div>
@@ -183,7 +184,7 @@
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujTytul" id="checkTytul" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujTytul" id="checkTytul" disabled="@(Model.KonfliktTytulu ? "disabled" : null)" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkTytul" style="cursor: pointer;">Zastosuj nowe tytuły</label>
                     </div>
                 </div>
@@ -228,7 +229,7 @@
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujGatunki" id="checkGatunki" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujGatunki" id="checkGatunki" disabled="@(Model.KonfliktGatunkow ? "disabled" : null)" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkGatunki" style="cursor: pointer;">Zastosuj te gatunki</label>
                     </div>
                 </div>
@@ -288,7 +289,7 @@
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOkladke" id="checkOkladka" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujOkladke" id="checkOkladka" disabled="@(Model.KonfliktOkladki ? "disabled" : null)" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkOkladka" style="cursor: pointer;">Zastosuj nową okładkę</label>
                     </div>
                 </div>
@@ -337,7 +338,7 @@
                         }
                     </div>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" asp-for="ZastosujCechy" id="checkCechy" style="cursor: pointer;">
+                        <input class="form-check-input" type="checkbox" asp-for="ZastosujCechy" id="checkCechy" disabled="@(Model.KonfliktCech ? "disabled" : null)" style="cursor: pointer;">
                         <label class="form-check-label fw-bold ms-2" for="checkCechy" style="cursor: pointer;">Zastosuj nowe cechy</label>
                     </div>
                 </div>
@@ -383,6 +384,35 @@
                 </div>
             </div>
         </div>
+
+        @if (zasobNadrzednyZmieniony)
+        {
+            <div class="col-12 mb-4">
+                <div class="card bg-dark @(Model.KonfliktZasobuNadrzednego ? "border-danger" : "border-warning")">
+                    <div class="card-header d-flex justify-content-between align-items-center text-warning">
+                        <strong>Porównanie zasobu nadrzędnego</strong>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" asp-for="ZastosujZasobNadrzedny" id="checkZasobNadrzedny" disabled="@(Model.KonfliktZasobuNadrzednego ? "disabled" : null)" />
+                            <label class="form-check-label fw-bold ms-2" for="checkZasobNadrzedny">Zastosuj zmianę</label>
+                        </div>
+                    </div>
+                    <div class="card-body row">
+                        <div class="col-md-6 border-end border-secondary">
+                            <span class="text-muted small">Aktualnie:</span>
+                            <p class="mb-0">@(Model.AktualnyZasobNadrzedny ?? "Brak zasobu nadrzędnego")</p>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-success small">Propozycja:</span>
+                            <p class="mb-0">@(Model.ProponowanyZasobNadrzedny ?? "Usuń zasób nadrzędny")</p>
+                        </div>
+                        @if (Model.KonfliktZasobuNadrzednego)
+                        {
+                            <div class="col-12 mt-2 text-danger small">To pole zostało zmienione w bazie po wysłaniu propozycji.</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
     </div> <!-- KONIEC GŁÓWNEGO ROW -->
     <!-- PRZYCISKI AKCJI -->
     <div class="d-flex gap-2">

@@ -15,6 +15,10 @@
         public string? ProponowanyTytul { get; set; }
         public string? ProponowaneTytulyAlternatywne { get; set; }
         public string? ProponowanaSciezkaOkladki { get; set; }
+        public int? ProponowanyZasobNadrzednyId { get; set; }
+        public bool CzyProponujeZasobNadrzedny { get; set; }
+        public string? AktualnyZasobNadrzedny { get; set; }
+        public string? ProponowanyZasobNadrzedny { get; set; }
 
         // --- CHECKBOXY DECYZYJNE ADMINA ---
         public bool ZastosujOpis { get; set; }
@@ -30,5 +34,14 @@
         public bool ZastosujTytul { get; set; }
         public bool ZastosujOkladke { get; set; }
         public bool ZastosujGatunki { get; set; }
+        public bool ZastosujZasobNadrzedny { get; set; }
+        public bool KonfliktTytulu { get; set; }
+        public bool KonfliktOpisu { get; set; }
+        public bool KonfliktOkladki { get; set; }
+        public bool KonfliktGatunkow { get; set; }
+        public bool KonfliktPostaci { get; set; }
+        public bool KonfliktCech { get; set; }
+        public bool KonfliktZasobuNadrzednego { get; set; }
+        public bool CzyStanBazowyNieznany { get; set; }
     }
 }

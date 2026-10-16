@@ -27,6 +27,8 @@ namespace Inzynierka.Models
         public string? ProponowaneTytulyAlternatywne { get; set; }
         public string? ProponowanaSciezkaOkladki { get; set; }
         public string? ProponowaneGatunkiIds { get; set; }
+        public int? ProponowanyZasobNadrzednyId { get; set; }
+        public bool CzyProponujeZasobNadrzedny { get; set; }
 
         // Migawka danych zasobu przy zgłoszeniu pozwala wykryć nieaktualne propozycje.
         public string? BazowyStanJson { get; set; }

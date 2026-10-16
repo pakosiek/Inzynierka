@@ -86,7 +86,7 @@
                     {
                         <a asp-action="Edit" asp-route-id="@Model.Id" class="text-muted text-decoration-none small ms-3" title="Edytuj ten zasób bezpośrednio">[Edytuj (administrator)]</a>
                     }
-                    else if (User.Identity.IsAuthenticated)
+                    else if (User.Identity?.IsAuthenticated == true)
                     {
                         <a asp-action="Edit" asp-route-id="@Model.Id" class="text-muted text-decoration-none small ms-3" title="Zaproponuj edycję tego zasobu">[Edytuj]</a>
                     }
@@ -105,7 +105,7 @@
                 </div>
 
                 <!-- Pasek akcji użytkownika (Status + Ocena) -->
-                @if (User.Identity.IsAuthenticated)
+                @if (User.Identity?.IsAuthenticated == true)
                 {
                     <div class="d-flex align-items-center gap-2">
                         <!-- TO JEST BRAKUJĄCY ELEMENT, KTÓRY NAPRAWIA BŁĄD W JS -->
@@ -171,7 +171,7 @@
             <!-- Postacie -->
             <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-1 mt-5 mb-3">
                 <h5 class="text-light mb-0">Postacie</h5>
-                @if (User.Identity.IsAuthenticated)
+                @if (User.Identity?.IsAuthenticated == true)
                 {
                     <div class="btn-group shadow-none">
                         <a asp-controller="Postac" asp-action="PrzypiszIstniejaca" asp-route-zasobId="@Model.Id" class="btn btn-sm btn-outline-secondary">
@@ -298,7 +298,7 @@
                 <h4 class="text-light border-bottom border-secondary pb-2 mb-4">Dyskusja</h4>
 
                 <!-- Główny formularz dodawania komentarza -->
-                @if (User.Identity.IsAuthenticated)
+                @if (User.Identity?.IsAuthenticated == true)
                 {
                     <form asp-action="DodajKomentarz" asp-controller="ZasobCyfrowy" method="post" class="mb-5">
                         <input type="hidden" name="zasobCyfrowyId" value="@Model.Id" />
@@ -320,7 +320,7 @@
                     @if (Model.Komentarze != null && Model.Komentarze.Any())
                     {
                         // --- DEFINICJA FUNKCJI REKURENCYJNEJ ---
-                        async Task RenderWatek(Inzynierka.Models.Komentarz kom, int poziom)
+                        async Task RenderWatek(Inzynierka.Models.Komentarz kom, int poziom, int? pominietaOdpowiedzId = null)
                         {
                             // Im głębiej w drzewie, tym większy margines. Linia wątku z lewej strony (border-start)
                             var marginesKlasa = poziom > 0 ? "ms-4 border-start border-secondary ps-3 mt-3" : "komentarz-watek";
@@ -378,14 +378,14 @@
                                             <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-2 small fw-bold btn-toggle-comment" data-target="comment-text-@kom.Id">
                                                 <i class="bi bi-chevron-down"></i> <span class="toggle-text">Rozwiń</span>
                                             </button>
-                                            @if (User.Identity.IsAuthenticated && kom.UzytkownikId != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                            @if (User.Identity?.IsAuthenticated == true && kom.UzytkownikId != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
                                             {
                                                 <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-3 small fw-bold text-hover-danger" 
                                                         onclick="zglosKomentarz(@kom.Id)" title="Zgłoś naruszenie">
                                                     <i class="bi bi-flag"></i> Zgłoś
                                                 </button>
                                             }
-                                            @if (User.Identity.IsAuthenticated)
+                                            @if (User.Identity?.IsAuthenticated == true)
                                             {
                                                 <button type="button" class="btn btn-link text-muted text-decoration-none p-0 ms-auto small fw-bold" onclick="pokazFormularzOdpowiedzi(@kom.Id)">
                                                     <i class="bi bi-reply-fill"></i> Odpowiedz
@@ -409,16 +409,23 @@
                                     </div>
                                                                     }
                                 </div>
-                                @{
-                                    var subOdpowiedzi = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == kom.Id).OrderBy(k => k.DataDodania).ToList();
-                                    foreach (var sub in subOdpowiedzi)
-                                    {
-                                        await RenderWatek(sub, poziom + 1);
-                                    }
-                                }
-                                <!-- KONIEC BLOKU REKURENCJI -->
-
                             </div>
+
+                            var liczbyOdpowiedzi = ViewBag.LiczbyOdpowiedzi as IDictionary<int, int> ?? new Dictionary<int, int>();
+                            int liczbaOdpowiedzi = liczbyOdpowiedzi.TryGetValue(kom.Id, out var liczbaOdpowiedziWatek) ? liczbaOdpowiedziWatek : 0;
+                            var liczbaDoPobrania = Math.Max(0, liczbaOdpowiedzi - (pominietaOdpowiedzId.HasValue ? 1 : 0));
+                            @if (liczbaDoPobrania > 0)
+                            {
+                                <div class="ms-4 ps-3 mt-1 mb-3">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-bold btn-load-replies"
+                                            data-comment-id="@kom.Id" data-exclude-id="@(pominietaOdpowiedzId?.ToString() ?? "")"
+                                            data-target="odpowiedzi-kontener-@kom.Id" data-count="@liczbaDoPobrania">
+                                        <i class="bi bi-chat-text"></i> Pokaż pozostałe odpowiedzi (@liczbaDoPobrania)
+                                    </button>
+                                    <div id="odpowiedzi-kontener-@kom.Id" class="d-none mt-3"></div>
+                                </div>
+                            }
+                            await Task.CompletedTask;
                         }
                         // --- KONIEC FUNKCJI REKURENCYJNEJ ---
 
@@ -428,29 +435,15 @@
                         // 2. Uruchamiamy funkcję dla każdego głównego wątku (Poziom 0)
                         foreach (var kom in glowneKomentarze)
                         {
-                            await RenderWatek(kom, 0);
-
-                            // --- ZWIJANIE ODPOWIEDZI ---
-                            var odpowiedzi = Model.Komentarze.Where(k => k.KomentarzNadrzednyId == kom.Id).OrderBy(k => k.DataDodania).ToList();
-                            if (odpowiedzi.Any())
+                            var odpowiedzPodgladowa = Model.Komentarze
+                                .Where(k => k.KomentarzNadrzednyId == kom.Id)
+                                .OrderByDescending(k => k.Reakcje?.Count(r => r.CzyPozytywna) ?? 0)
+                                .ThenByDescending(k => k.DataDodania)
+                                .FirstOrDefault();
+                            await RenderWatek(kom, 0, odpowiedzPodgladowa?.Id);
+                            if (odpowiedzPodgladowa != null)
                             {
-                                <div class="ms-4 ps-3 mt-1 mb-4">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" onclick="toggleOdpowiedzi(@kom.Id)" id="btn-toggle-odp-@kom.Id" style="font-size: 0.75rem;">
-                                        <i class="bi bi-chat-text"></i> Pokaż odpowiedzi (@odpowiedzi.Count)
-                                    </button>
-
-                                    <!-- Ten div domyślnie ma d-none (jest ukryty) -->
-                                    <div id="odpowiedzi-kontener-@kom.Id" class="d-none mt-3">
-                                        @foreach (var odp in odpowiedzi)
-                                        {
-                                            await RenderWatek(odp, 1);
-                                        }
-                                    </div>
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="mb-4"></div> <!-- Odstęp jeśli nie ma odpowiedzi -->
+                                await RenderWatek(odpowiedzPodgladowa, 1);
                             }
                         }
 
@@ -580,20 +573,102 @@
         function ukryjFormularzOdpowiedzi(komId) {
             document.getElementById('reply-form-' + komId).classList.add('d-none');
         }
-                function toggleOdpowiedzi(komId) {
-            var kontener = document.getElementById('odpowiedzi-kontener-' + komId);
-            var przycisk = document.getElementById('btn-toggle-odp-' + komId);
+        function utworzOdpowiedz(data, poziom) {
+            var wrapper = document.createElement('div');
+            wrapper.className = 'ms-4 border-start border-secondary ps-3 mt-3';
 
-            if (kontener.classList.contains('d-none')) {
-                kontener.classList.remove('d-none');
-                przycisk.innerHTML = '<i class="bi bi-chevron-up"></i> Ukryj odpowiedzi';
-            } else {
-                kontener.classList.add('d-none');
-                // Przywracamy oryginalny tekst z ilością elementów (liczymy divy wewnątrz)
-                var ilosc = kontener.querySelectorAll('.komentarz-watek, .border-start').length;
-                przycisk.innerHTML = '<i class="bi bi-chat-text"></i> Pokaż odpowiedzi (' + ilosc + ')';
+            var karta = document.createElement('div');
+            karta.className = 'card bg-dark border-secondary text-light mb-2';
+            var naglowek = document.createElement('div');
+            naglowek.className = 'card-header border-secondary d-flex justify-content-between py-2 bg-secondary bg-opacity-10';
+            var autor = document.createElement('span');
+            autor.className = 'fw-bold text-info';
+            autor.textContent = data.nick || 'Użytkownik';
+            var dataDodania = document.createElement('small');
+            dataDodania.className = 'text-muted';
+            dataDodania.textContent = new Date(data.dataDodania).toLocaleString();
+            naglowek.append(autor, dataDodania);
+
+            var tresc = document.createElement('div');
+            tresc.className = 'card-body py-3';
+            var tekst = document.createElement('p');
+            tekst.className = 'mb-2 text-break';
+            tekst.textContent = data.czyUkryty ? 'Ten komentarz został ukryty przez moderatora.' : data.tresc;
+            tresc.appendChild(tekst);
+            var reakcje = document.createElement('small');
+            reakcje.className = 'text-muted';
+            reakcje.textContent = `👍 ${data.likes}   👎 ${data.dislikes}`;
+            tresc.appendChild(reakcje);
+
+            if (!data.czyUkryty) {
+                var formularz = document.createElement('form');
+                formularz.action = '/ZasobCyfrowy/DodajKomentarz';
+                formularz.method = 'post';
+                formularz.className = 'd-flex gap-2 mt-3';
+                var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+                formularz.innerHTML = '<input type="hidden" name="__RequestVerificationToken">';
+                formularz.querySelector('input').value = token;
+                var idZasobu = document.createElement('input');
+                idZasobu.type = 'hidden'; idZasobu.name = 'zasobCyfrowyId'; idZasobu.value = '@Model.Id';
+                var idRodzica = document.createElement('input');
+                idRodzica.type = 'hidden'; idRodzica.name = 'komentarzNadrzednyId'; idRodzica.value = data.id;
+                var pole = document.createElement('input');
+                pole.type = 'text'; pole.name = 'tresc'; pole.required = true;
+                pole.className = 'form-control form-control-sm bg-dark text-light border-secondary';
+                pole.placeholder = 'Napisz odpowiedź...';
+                var wyslij = document.createElement('button');
+                wyslij.type = 'submit'; wyslij.className = 'btn btn-sm btn-primary'; wyslij.textContent = 'Odpowiedz';
+                formularz.append(idZasobu, idRodzica, pole, wyslij);
+                tresc.appendChild(formularz);
             }
+
+            karta.append(naglowek, tresc);
+            wrapper.appendChild(karta);
+            if (data.liczbaOdpowiedzi > 0) {
+                var przycisk = document.createElement('button');
+                przycisk.type = 'button';
+                przycisk.className = 'btn btn-sm btn-link text-info btn-load-replies';
+                przycisk.dataset.commentId = data.id;
+                przycisk.dataset.target = `odpowiedzi-ladowane-${data.id}`;
+                przycisk.dataset.count = data.liczbaOdpowiedzi;
+                przycisk.innerHTML = `<i class="bi bi-chat-text"></i> Pokaż odpowiedzi (${data.liczbaOdpowiedzi})`;
+                var kontener = document.createElement('div');
+                kontener.id = przycisk.dataset.target;
+                kontener.className = 'd-none';
+                wrapper.append(przycisk, kontener);
+            }
+            return wrapper;
         }
+
+        document.addEventListener('click', async function (event) {
+            var przycisk = event.target.closest('.btn-load-replies');
+            if (!przycisk) return;
+            var kontener = document.getElementById(przycisk.dataset.target);
+            if (!kontener) return;
+            if (!kontener.classList.contains('d-none')) {
+                kontener.classList.add('d-none');
+                return;
+            }
+            if (przycisk.dataset.loaded !== 'true') {
+                przycisk.disabled = true;
+                try {
+                    var query = new URLSearchParams({ komentarzId: przycisk.dataset.commentId });
+                    if (przycisk.dataset.excludeId) query.set('pominId', przycisk.dataset.excludeId);
+                    var response = await fetch(`/ZasobCyfrowy/PobierzOdpowiedzi?${query}`);
+                    if (!response.ok) throw new Error('Nie udało się pobrać odpowiedzi.');
+                    var odpowiedzi = await response.json();
+                    odpowiedzi.forEach(odpowiedz => kontener.appendChild(utworzOdpowiedz(odpowiedz, 1)));
+                    przycisk.dataset.loaded = 'true';
+                    przycisk.innerHTML = '<i class="bi bi-chevron-up"></i> Ukryj odpowiedzi';
+                } catch (error) {
+                    przycisk.textContent = 'Błąd pobierania — spróbuj ponownie';
+                    console.error(error);
+                } finally {
+                    przycisk.disabled = false;
+                }
+            }
+            kontener.classList.remove('d-none');
+        });
                 function dodajReakcje(komId, czyPozytywna) {
             var tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
             var token = tokenElement ? tokenElement.value : '';
