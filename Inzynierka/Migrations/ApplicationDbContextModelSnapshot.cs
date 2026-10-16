@@ -561,6 +561,9 @@ namespace Inzynierka.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("IdOkladkiZewnetrznej")
+                        .HasColumnType("text");
+
                     b.Property<int>("KategoriaId")
                         .HasColumnType("integer");
 

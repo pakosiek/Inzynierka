@@ -44,11 +44,11 @@
                 {
                     <div class="mb-2 p-2 border border-secondary rounded bg-dark d-inline-block mt-2">
                         <p class="text-muted small mb-1">Obecna okładka:</p>
-                        <img src="@Model.SciezkaOkladki" class="img-fluid rounded border border-secondary" style="max-height: 120px;" alt="Obecna okładka" />
+                        <img src="@ViewBag.PodgladBiezacejOkladki" class="img-fluid rounded border border-secondary" style="max-height: 120px;" alt="Obecna okładka" />
                     </div>
                 }
 
-                <input type="file" name="okladka" class="form-control bg-dark text-light border-secondary mt-2" accept="image/*" />
+                <input type="file" name="okladka" class="form-control bg-dark text-light border-secondary mt-2" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp" />
                 <small class="text-muted">Zostaw puste, jeśli nie chcesz zmieniać obecnego obrazka.</small>
             </div>
             <div class="form-group">

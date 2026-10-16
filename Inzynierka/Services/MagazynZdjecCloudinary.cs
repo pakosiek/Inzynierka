@@ -36,6 +36,22 @@ public sealed class MagazynZdjecCloudinary
         return $"{PrefixOczekujacego}{wynik.PublicId}|{wynik.Format}";
     }
 
+    public async Task<string> ZapiszOczekujacaOkladkeAsync(Stream plik, string nazwaPliku, string format)
+    {
+        var wynik = await _klient.Value.UploadAsync(new ImageUploadParams
+        {
+            File = new FileDescription(nazwaPliku, plik),
+            PublicId = $"zasoby/oczekujace/{Guid.NewGuid():N}",
+            Type = "authenticated",
+            Format = format.TrimStart('.')
+        });
+
+        if (wynik.Error != null || string.IsNullOrWhiteSpace(wynik.PublicId))
+            throw new InvalidOperationException(wynik.Error?.Message ?? "Nie udało się przesłać okładki.");
+
+        return $"{PrefixOczekujacego}{wynik.PublicId}|{wynik.Format}";
+    }
+
     public string? UtworzPodglad(string? zapis)
     {
         if (!OdczytajOczekujace(zapis, out var publicId, out var format))
@@ -62,6 +78,29 @@ public sealed class MagazynZdjecCloudinary
 
         if (wynik.Error != null || string.IsNullOrWhiteSpace(wynik.PublicId))
             throw new InvalidOperationException(wynik.Error?.Message ?? "Nie udało się opublikować zdjęcia.");
+
+        var sciezka = _klient.Value.Api.UrlImgUp
+            .Type("upload")
+            .Format(format)
+            .BuildUrl(wynik.PublicId);
+
+        return (sciezka, wynik.PublicId);
+    }
+
+    public async Task<(string Sciezka, string PublicId)> OpublikujOkladkeAsync(string zapis)
+    {
+        if (!OdczytajOczekujace(zapis, out var publicId, out var format))
+            throw new InvalidOperationException("Nieprawidłowy identyfikator oczekującej okładki.");
+
+        var wynik = await _klient.Value.RenameAsync(new RenameParams(publicId, $"zasoby/zaakceptowane/{Guid.NewGuid():N}")
+        {
+            ResourceType = ResourceType.Image,
+            Type = "authenticated",
+            ToType = "upload"
+        });
+
+        if (wynik.Error != null || string.IsNullOrWhiteSpace(wynik.PublicId))
+            throw new InvalidOperationException(wynik.Error?.Message ?? "Nie udało się opublikować okładki.");
 
         var sciezka = _klient.Value.Api.UrlImgUp
             .Type("upload")

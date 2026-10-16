@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,15 +23,21 @@ namespace Inzynierka.Controllers
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IndeksWyszukiwaniaPostaci _indeksWyszukiwania;
+        private readonly MagazynZdjecCloudinary _magazynZdjec;
+        private readonly ILogger<ZasobCyfrowyController> _logger;
 
         public ZasobCyfrowyController(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
-            IndeksWyszukiwaniaPostaci indeksWyszukiwania)
+            IndeksWyszukiwaniaPostaci indeksWyszukiwania,
+            MagazynZdjecCloudinary magazynZdjec,
+            ILogger<ZasobCyfrowyController> logger)
         {
             _context = context;
             _userManager = userManager;
             _indeksWyszukiwania = indeksWyszukiwania;
+            _magazynZdjec = magazynZdjec;
+            _logger = logger;
         }
 
         // GET: ZasobCyfrowy
@@ -72,6 +79,8 @@ namespace Inzynierka.Controllers
             if (zasobCyfrowy == null ||
                 (zasobCyfrowy.Status != StatusZasobu.Zatwierdzony && !User.IsInRole("Admin")))
                 return NotFound();
+
+            ViewBag.PodgladOkladki = UtworzPodgladOkladki(zasobCyfrowy.SciezkaOkladki);
 
             // --- PAGINACJA KOMENTARZY ---
             int limitKomentarzy = 5;
@@ -188,16 +197,25 @@ namespace Inzynierka.Controllers
 
             if (ModelState.IsValid)
             {
-                if (okladka != null && okladka.Length > 0)
+                string? oczekujacaOkladka = null;
+                if (okladka is { Length: > 0 })
                 {
-                    using (var memoryStream = new MemoryStream())
+                    try
                     {
-                        await okladka.CopyToAsync(memoryStream);
-                        var bytes = memoryStream.ToArray();
-                        var base64 = Convert.ToBase64String(bytes);
-                        // Zapisujemy plik w formacie Data URL w kolumnie SciezkaOkladki
-                        zasobCyfrowy.SciezkaOkladki = $"data:{okladka.ContentType};base64,{base64}";
+                        oczekujacaOkladka = await ZapiszOczekujacaOkladke(okladka);
+                        zasobCyfrowy.SciezkaOkladki = oczekujacaOkladka;
                     }
+                    catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
+                    {
+                        ModelState.AddModelError("okladka", ex.Message);
+                    }
+                }
+
+                if (!ModelState.IsValid)
+                {
+                    ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
+                    await UstawWybranyZasobNadrzedny(zasobCyfrowy.ZasobNadrzednyId);
+                    return View(zasobCyfrowy);
                 }
 
                 if (WybraneGatunki != null && WybraneGatunki.Length > 0)
@@ -225,7 +243,15 @@ namespace Inzynierka.Controllers
                 }
 
                 _context.Add(zasobCyfrowy);
-                await _context.SaveChangesAsync();
+                try
+                {
+                    await _context.SaveChangesAsync();
+                }
+                catch
+                {
+                    await BezpiecznieUsunOczekujacaOkladke(oczekujacaOkladka);
+                    throw;
+                }
                 TempData["SuccessMessage"] = "Zgłoszenie nowej gry zostało wysłane i oczekuje na zatwierdzenie przez administratora.";
                 return RedirectToAction("Index", "Home");
             }
@@ -252,6 +278,7 @@ namespace Inzynierka.Controllers
 
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
             ViewBag.ZasobNadrzednyTytul = zasobCyfrowy.ZasobNadrzedny?.Tytul;
+            ViewBag.PodgladBiezacejOkladki = UtworzPodgladOkladki(zasobCyfrowy.SciezkaOkladki);
             return View(zasobCyfrowy);
         }
 
@@ -264,7 +291,6 @@ namespace Inzynierka.Controllers
             int[] WybraneGatunki,
             Dictionary<int, string[]> WartosciCech,
             IFormFile? okladka,
-            string? ProponowanePostacieIds,
             bool CzyPrzeslanoGatunki = false,
             bool CzyPrzeslanoCechy = false)
         {
@@ -288,6 +314,7 @@ namespace Inzynierka.Controllers
 
             if (ModelState.IsValid)
             {
+                string? oczekujacaOkladka = null;
                 try
                 {
                     var zasobWBazie = await _context.ZasobyCyfrowe
@@ -309,16 +336,9 @@ namespace Inzynierka.Controllers
                         return RedirectToAction(nameof(Edit), new { id });
                     }
 
-                    string? proponowanaSciezkaOkladki = null;
-                    if (okladka != null && okladka.Length > 0)
+                    if (okladka is { Length: > 0 })
                     {
-                        using (var memoryStream = new MemoryStream())
-                        {
-                            await okladka.CopyToAsync(memoryStream);
-                            byte[] imageBytes = memoryStream.ToArray();
-                            string base64String = Convert.ToBase64String(imageBytes);
-                            proponowanaSciezkaOkladki = $"data:{okladka.ContentType};base64,{base64String}";
-                        }
+                        oczekujacaOkladka = await ZapiszOczekujacaOkladke(okladka);
                     }
 
                     string? proponowaneGatunki = CzyPrzeslanoGatunki
@@ -338,11 +358,10 @@ namespace Inzynierka.Controllers
                         DataZgloszenia = DateTime.UtcNow,
 
                         ProponowanyOpis = zasobCyfrowy.Opis,
-                        ProponowanePostacieIds = ProponowanePostacieIds,
                         ProponowaneCechyJson = proponowaneCechyJson,
                         ProponowanyTytul = zasobCyfrowy.Tytul,
                         ProponowaneTytulyAlternatywne = zasobCyfrowy.TytulyAlternatywne,
-                        ProponowanaSciezkaOkladki = proponowanaSciezkaOkladki,
+                        ProponowanaSciezkaOkladki = oczekujacaOkladka,
                         ProponowaneGatunkiIds = proponowaneGatunki,
                         CzyProponujeZasobNadrzedny = proponujeZasobNadrzedny,
                         ProponowanyZasobNadrzednyId = proponujeZasobNadrzedny ? zasobCyfrowy.ZasobNadrzednyId : null,
@@ -356,6 +375,8 @@ namespace Inzynierka.Controllers
                 }
                 catch (Exception ex)
                 {
+                    if (oczekujacaOkladka != null)
+                        await BezpiecznieUsunOczekujacaOkladke(oczekujacaOkladka);
                     // Koniec z cichym połykaniem błędów! Teraz od razu zobaczysz, co poszło nie tak.
                     TempData["ErrorMessage"] = "Wystąpił błąd podczas zapisu: " + (ex.InnerException?.Message ?? ex.Message);
                 }
@@ -365,6 +386,13 @@ namespace Inzynierka.Controllers
 
             ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
             await UstawWybranyZasobNadrzedny(zasobCyfrowy.ZasobNadrzednyId);
+            var okladkaZBazy = await _context.ZasobyCyfrowe.AsNoTracking()
+                .Where(z => z.Id == id)
+                .Select(z => new { z.SciezkaOkladki, z.IdOkladkiZewnetrznej })
+                .FirstOrDefaultAsync();
+            zasobCyfrowy.SciezkaOkladki = okladkaZBazy?.SciezkaOkladki;
+            zasobCyfrowy.IdOkladkiZewnetrznej = okladkaZBazy?.IdOkladkiZewnetrznej;
+            ViewBag.PodgladBiezacejOkladki = UtworzPodgladOkladki(zasobCyfrowy.SciezkaOkladki);
             return View(zasobCyfrowy);
         }
 
@@ -502,6 +530,8 @@ namespace Inzynierka.Controllers
             ViewBag.AktualnyTytul = edycja.ZasobCyfrowy.Tytul;
             ViewBag.AktualneTytulyAlternatywne = edycja.ZasobCyfrowy.TytulyAlternatywne;
             ViewBag.AktualnaOkladka = edycja.ZasobCyfrowy.SciezkaOkladki;
+            ViewBag.AktualnaOkladkaPodglad = UtworzPodgladOkladki(edycja.ZasobCyfrowy.SciezkaOkladki);
+            ViewBag.ProponowanaOkladkaPodglad = UtworzPodgladOkladki(edycja.ProponowanaSciezkaOkladki);
 
             var viewModel = new ModeracjaEdycjiViewModel
             {
@@ -584,6 +614,10 @@ namespace Inzynierka.Controllers
             }
 
             using var transaction = await _context.Database.BeginTransactionAsync();
+            var staraSciezkaOkladki = zasob.SciezkaOkladki;
+            var stareIdOkladki = zasob.IdOkladkiZewnetrznej;
+            string? nowyIdOkladki = null;
+            bool transakcjaZatwierdzona = false;
             try
             {
                 bool zastosowanoZmiane = false;
@@ -609,7 +643,19 @@ namespace Inzynierka.Controllers
                 if (model.ZastosujOkladke && !string.IsNullOrWhiteSpace(edycja.ProponowanaSciezkaOkladki) &&
                     edycja.ProponowanaSciezkaOkladki != zasob.SciezkaOkladki)
                 {
-                    zasob.SciezkaOkladki = edycja.ProponowanaSciezkaOkladki;
+                    if (edycja.ProponowanaSciezkaOkladki.StartsWith("oczekujace:zasoby/", StringComparison.Ordinal))
+                    {
+                        var opublikowanaOkladka = await _magazynZdjec.OpublikujOkladkeAsync(edycja.ProponowanaSciezkaOkladki);
+                        zasob.SciezkaOkladki = opublikowanaOkladka.Sciezka;
+                        zasob.IdOkladkiZewnetrznej = opublikowanaOkladka.PublicId;
+                        nowyIdOkladki = opublikowanaOkladka.PublicId;
+                    }
+                    else
+                    {
+                        // Zachowuje obsługę starszych propozycji zapisanych jako URL lub Data URL.
+                        zasob.SciezkaOkladki = edycja.ProponowanaSciezkaOkladki;
+                        zasob.IdOkladkiZewnetrznej = null;
+                    }
                     zastosowanoZmiane = true;
                 }
 
@@ -645,9 +691,23 @@ namespace Inzynierka.Controllers
                     var obecneIds = zasob.PostaciZasobu.Select(pz => pz.PostacId).OrderBy(x => x).ToArray();
                     if (!obecneIds.SequenceEqual(noweIds.OrderBy(x => x)))
                     {
-                        _context.RemoveRange(zasob.PostaciZasobu);
-                        foreach (var postacId in noweIds)
-                            zasob.PostaciZasobu.Add(new PostacZasobu { PostacId = postacId, Rola = "Main", StatusPrzypisania = StatusZasobu.Zatwierdzony });
+                        var noweIdSet = noweIds.ToHashSet();
+                        var doUsuniecia = zasob.PostaciZasobu
+                            .Where(pz => !noweIdSet.Contains(pz.PostacId))
+                            .ToList();
+                        _context.RemoveRange(doUsuniecia);
+
+                        var istniejaceIdSet = zasob.PostaciZasobu
+                            .Where(pz => noweIdSet.Contains(pz.PostacId))
+                            .Select(pz => pz.PostacId)
+                            .ToHashSet();
+                        foreach (var postacId in noweIds.Where(postacId => !istniejaceIdSet.Contains(postacId)))
+                            zasob.PostaciZasobu.Add(new PostacZasobu
+                            {
+                                PostacId = postacId,
+                                Rola = "Main (Główna)",
+                                StatusPrzypisania = StatusZasobu.Zatwierdzony
+                            });
                         zastosowanoZmiane = true;
                     }
                 }
@@ -712,8 +772,12 @@ namespace Inzynierka.Controllers
                 _context.Update(edycja);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                transakcjaZatwierdzona = true;
+                await BezpiecznieUsunOczekujacaOkladke(edycja.ProponowanaSciezkaOkladki);
                 _indeksWyszukiwania.UniewaznijZasoby();
                 _indeksWyszukiwania.UniewaznijPostacie();
+                if (!string.IsNullOrWhiteSpace(stareIdOkladki) && stareIdOkladki != nowyIdOkladki)
+                    await BezpiecznieUsunOpublikowanaOkladke(stareIdOkladki);
                 TempData["SuccessMessage"] = "Wybrane zmiany zasobu zostały zastosowane.";
 
                 return RedirectToAction(nameof(Index));
@@ -721,6 +785,8 @@ namespace Inzynierka.Controllers
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
+                if (!transakcjaZatwierdzona && !string.IsNullOrWhiteSpace(nowyIdOkladki))
+                    await BezpiecznieUsunOpublikowanaOkladke(nowyIdOkladki);
                 TempData["ErrorMessage"] = "Nie udało się zastosować propozycji: " + ex.Message;
                 return RedirectToAction(nameof(Index));
             }
@@ -742,12 +808,37 @@ namespace Inzynierka.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            string? oczekujacaOkladka = null;
+            string? opublikowanaOkladkaId = null;
+            if (zasobCyfrowy.SciezkaOkladki?.StartsWith("oczekujace:zasoby/", StringComparison.Ordinal) == true)
+            {
+                oczekujacaOkladka = zasobCyfrowy.SciezkaOkladki;
+                var opublikowanaOkladka = await _magazynZdjec.OpublikujOkladkeAsync(oczekujacaOkladka);
+                zasobCyfrowy.SciezkaOkladki = opublikowanaOkladka.Sciezka;
+                zasobCyfrowy.IdOkladkiZewnetrznej = opublikowanaOkladka.PublicId;
+                opublikowanaOkladkaId = opublikowanaOkladka.PublicId;
+            }
+
             zasobCyfrowy.Status = Inzynierka.Models.StatusZasobu.Zatwierdzony;
 
-            _context.Update(zasobCyfrowy);
-            await _context.SaveChangesAsync();
-            _indeksWyszukiwania.UniewaznijZasoby();
+            try
+            {
+                _context.Update(zasobCyfrowy);
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                if (opublikowanaOkladkaId != null)
+                    await BezpiecznieUsunOpublikowanaOkladke(opublikowanaOkladkaId);
+                throw;
+            }
 
+            if (oczekujacaOkladka != null)
+                await BezpiecznieUsunOczekujacaOkladke(oczekujacaOkladka);
+            _indeksWyszukiwania.UniewaznijZasoby();
+            _indeksWyszukiwania.UniewaznijPostacie();
+
+            TempData["SuccessMessage"] = "Zasób został zatwierdzony.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -771,8 +862,10 @@ namespace Inzynierka.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            var proponowanaOkladka = edycja.ProponowanaSciezkaOkladki;
             _context.EdycjeZasobow.Remove(edycja);
             await _context.SaveChangesAsync();
+            await BezpiecznieUsunOczekujacaOkladke(proponowanaOkladka);
             TempData["SuccessMessage"] = "Odrzucono propozycję edycji zasobu.";
             return RedirectToAction(nameof(Index));
         }
@@ -790,6 +883,13 @@ namespace Inzynierka.Controllers
 
             if (zasobCyfrowy != null)
             {
+                var proponowaneOkladki = await _context.EdycjeZasobow
+                    .Where(e => e.ZasobCyfrowyId == id && e.ProponowanaSciezkaOkladki != null)
+                    .Select(e => e.ProponowanaSciezkaOkladki)
+                    .ToListAsync();
+                var biezacaSciezkaOkladki = zasobCyfrowy.SciezkaOkladki;
+                var biezaceIdOkladki = zasobCyfrowy.IdOkladkiZewnetrznej;
+
                 _context.GatunkiZasobow.RemoveRange(zasobCyfrowy.GatunkiZasobu);
                 _context.CechyZasobow.RemoveRange(zasobCyfrowy.CechyZasobu);
 
@@ -804,7 +904,14 @@ namespace Inzynierka.Controllers
 
                 _context.ZasobyCyfrowe.Remove(zasobCyfrowy);
                 await _context.SaveChangesAsync();
+                if (biezacaSciezkaOkladki?.StartsWith("oczekujace:", StringComparison.Ordinal) == true)
+                    await BezpiecznieUsunOczekujacaOkladke(biezacaSciezkaOkladki);
+                else if (!string.IsNullOrWhiteSpace(biezaceIdOkladki))
+                    await BezpiecznieUsunOpublikowanaOkladke(biezaceIdOkladki);
+                foreach (var proponowanaOkladka in proponowaneOkladki)
+                    await BezpiecznieUsunOczekujacaOkladke(proponowanaOkladka);
                 _indeksWyszukiwania.UniewaznijZasoby();
+                _indeksWyszukiwania.UniewaznijPostacie();
             }
 
             return RedirectToAction(nameof(Index));
@@ -1274,6 +1381,67 @@ namespace Inzynierka.Controllers
                     .Select(z => z.Tytul)
                     .FirstOrDefaultAsync()
                 : null;
+        }
+
+        private async Task<string> ZapiszOczekujacaOkladke(IFormFile plik)
+        {
+            const long maksymalnyRozmiar = 5 * 1024 * 1024;
+            if (plik.Length > maksymalnyRozmiar)
+                throw new InvalidDataException("Okładka może mieć maksymalnie 5 MB.");
+
+            await using var strumien = new MemoryStream();
+            await plik.CopyToAsync(strumien);
+            var dane = strumien.ToArray();
+            var rozszerzenie = RozpoznajRozszerzenieObrazu(dane);
+            if (rozszerzenie == null)
+                throw new InvalidDataException("Wybierz prawidłowy plik PNG, JPEG, GIF, BMP lub WebP.");
+
+            await using var daneDoWyslania = new MemoryStream(dane);
+            return await _magazynZdjec.ZapiszOczekujacaOkladkeAsync(daneDoWyslania, plik.FileName, rozszerzenie);
+        }
+
+        private string? UtworzPodgladOkladki(string? zapis)
+        {
+            if (string.IsNullOrWhiteSpace(zapis)) return null;
+            return zapis.StartsWith("oczekujace:", StringComparison.Ordinal)
+                ? _magazynZdjec.UtworzPodglad(zapis) ?? "/images/default_cover.png"
+                : zapis;
+        }
+
+        // Sprzątanie magazynu zewnętrznego nie może cofnąć ani zgłosić błędu po zapisaniu decyzji w bazie.
+        private async Task BezpiecznieUsunOczekujacaOkladke(string? zapis)
+        {
+            try
+            {
+                await _magazynZdjec.UsunOczekujaceAsync(zapis);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Nie udało się usunąć oczekującej okładki {Zapis}.", zapis);
+            }
+        }
+
+        private async Task BezpiecznieUsunOpublikowanaOkladke(string? publicId)
+        {
+            try
+            {
+                await _magazynZdjec.UsunOpublikowaneAsync(publicId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Nie udało się usunąć opublikowanej okładki {PublicId}.", publicId);
+            }
+        }
+
+        private static string? RozpoznajRozszerzenieObrazu(byte[] dane)
+        {
+            if (dane.Length >= 8 && dane.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return ".png";
+            if (dane.Length >= 3 && dane[0] == 0xFF && dane[1] == 0xD8 && dane[2] == 0xFF) return ".jpg";
+            if (dane.Length >= 6 && System.Text.Encoding.ASCII.GetString(dane, 0, 3) == "GIF") return ".gif";
+            if (dane.Length >= 2 && dane[0] == (byte)'B' && dane[1] == (byte)'M') return ".bmp";
+            if (dane.Length >= 12 && System.Text.Encoding.ASCII.GetString(dane, 0, 4) == "RIFF" &&
+                System.Text.Encoding.ASCII.GetString(dane, 8, 4) == "WEBP") return ".webp";
+            return null;
         }
 
         private async Task WalidujSzczegolyZasobu(

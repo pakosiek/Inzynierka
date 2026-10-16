@@ -30,7 +30,7 @@
             <div class="mb-3 text-center">
                 @if (!string.IsNullOrEmpty(Model.SciezkaOkladki))
                 {
-                    <img src="@Model.SciezkaOkladki" alt="Okładka zasobu @Model.Tytul" class="img-fluid rounded shadow border border-secondary" style="width: 100%; object-fit: cover; max-height: 500px;" />
+                    <img src="@ViewBag.PodgladOkladki" alt="Okładka zasobu @Model.Tytul" class="img-fluid rounded shadow border border-secondary" style="width: 100%; object-fit: cover; max-height: 500px;" />
                 }
                 else
                 {

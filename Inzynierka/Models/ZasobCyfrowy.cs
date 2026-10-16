@@ -22,6 +22,7 @@ namespace Inzynierka.Models
 
         [Display(Name = "Okładka")]
         public string? SciezkaOkladki { get; set; }
+        public string? IdOkladkiZewnetrznej { get; set; }
 
         // Status moderacji zasobu. Domyślnie nowo dodany zasób wymaga weryfikacji.
         public StatusZasobu Status { get; set; } = StatusZasobu.Oczekujacy;
