@@ -9,9 +9,9 @@
     var ostatnieAktywnosci = ViewBag.OstatnieAktywnosci as Dictionary<string, List<Inzynierka.Models.Ocena>>
         ?? new Dictionary<string, List<Inzynierka.Models.Ocena>>();
 
-    var tabliceKategorii = new[] { "GRA", "ANIME", "FILM", "SERIAL", "MANGA", "KSIAZKA" };
-    var wyswietlaneKategorie = new[] { "Gry", "Anime", "Filmy", "Seriale", "Manga", "Książki" };
-    var odmienioneKategorie = new[] { "Gier", "Anime", "Filmów", "Seriali", "Mang", "Książek" };
+    var tabliceKategorii = new[] { "GRA", "FILM", "SERIAL", "KSIAZKA" };
+    var wyswietlaneKategorie = new[] { "Gry", "Filmy", "Seriale", "Książki" };
+    var odmienioneKategorie = new[] { "Gier", "Filmów", "Seriali", "Książek" };
 
     var statusyNazwy = new Dictionary<int, string> { { 1, "W trakcie" }, { 2, "Ukończone" }, { 3, "Wstrzymane" }, { 4, "Porzucone" }, { 5, "Planowane" } };
     var statusyKolory = new Dictionary<int, string> { { 1, "#2db039" }, { 2, "#26448f" }, { 3, "#f9d457" }, { 4, "#a12f31" }, { 5, "#c3c3c3" } };

@@ -13,6 +13,39 @@ namespace Inzynierka.DataSeed
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
+            var legacyCategories = await context.Kategorie
+                .Where(k => k.Nazwa == "ANIME" || k.Nazwa == "MANGA")
+                .ToListAsync();
+            var legacyCategoryIds = legacyCategories.Select(k => k.KategoriaId).ToArray();
+
+            if (legacyCategoryIds.Length > 0 &&
+                !await context.ZasobyCyfrowe.AnyAsync(z => legacyCategoryIds.Contains(z.KategoriaId)))
+            {
+                var genreIds = await context.Gatunki
+                    .Where(g => legacyCategoryIds.Contains(g.KategoriaId))
+                    .Select(g => g.Id)
+                    .ToArrayAsync();
+                var attributeIds = await context.CechyKategorii
+                    .Where(c => legacyCategoryIds.Contains(c.KategoriaId))
+                    .Select(c => c.Id)
+                    .ToArrayAsync();
+
+                var haveAssignments = await context.GatunkiZasobow
+                    .AnyAsync(g => genreIds.Contains(g.GatunekId)) ||
+                    await context.CechyZasobow
+                        .AnyAsync(c => attributeIds.Contains(c.CechaKategoriiId));
+
+                if (!haveAssignments)
+                {
+                    context.CechyKategorii.RemoveRange(
+                        context.CechyKategorii.Where(c => attributeIds.Contains(c.Id)));
+                    context.Gatunki.RemoveRange(
+                        context.Gatunki.Where(g => genreIds.Contains(g.Id)));
+                    context.Kategorie.RemoveRange(legacyCategories);
+                    await context.SaveChangesAsync();
+                }
+            }
+
             string[] nazwyKategorii = { "FILM", "SERIAL", "KSIAZKA" };
             (string Kategoria, string Nazwa)[] gatunki = { };
             (string Kategoria, string Nazwa, string? DozwoloneWartosci)[] cechy =

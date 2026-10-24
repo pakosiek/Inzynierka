@@ -20,6 +20,11 @@ namespace Inzynierka.Controllers
 {
     public class ZasobCyfrowyController : Controller
     {
+        private static readonly HashSet<string> KategorieAktywne = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "GRA", "FILM", "SERIAL", "KSIAZKA"
+        };
+
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IndeksWyszukiwaniaPostaci _indeksWyszukiwania;
@@ -163,9 +168,7 @@ namespace Inzynierka.Controllers
         [Authorize]
         public IActionResult Create()
         {
-            ViewBag.KategorieList = _context.Kategorie
-                .Select(c => new SelectListItem { Value = c.KategoriaId.ToString(), Text = c.Nazwa })
-                .ToList();
+            ViewBag.KategorieList = PobierzKategorieDoDodawania();
             ViewBag.ZasobNadrzednyTytul = null;
 
             return View(new ZasobCyfrowy());
@@ -213,7 +216,7 @@ namespace Inzynierka.Controllers
 
                 if (!ModelState.IsValid)
                 {
-                    ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
+                    ViewBag.KategorieList = PobierzKategorieDoDodawania();
                     await UstawWybranyZasobNadrzedny(zasobCyfrowy.ZasobNadrzednyId);
                     return View(zasobCyfrowy);
                 }
@@ -256,7 +259,7 @@ namespace Inzynierka.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            ViewBag.KategorieList = new SelectList(_context.Kategorie, "KategoriaId", "Nazwa", zasobCyfrowy.KategoriaId);
+            ViewBag.KategorieList = PobierzKategorieDoDodawania();
             await UstawWybranyZasobNadrzedny(zasobCyfrowy.ZasobNadrzednyId);
             return View(zasobCyfrowy);
         }
@@ -1451,15 +1454,34 @@ namespace Inzynierka.Controllers
             return null;
         }
 
+        private List<SelectListItem> PobierzKategorieDoDodawania()
+        {
+            return _context.Kategorie
+                .AsNoTracking()
+                .ToList()
+                .Where(k => KategorieAktywne.Contains(k.Nazwa))
+                .Select(k => new SelectListItem
+                {
+                    Value = k.KategoriaId.ToString(),
+                    Text = k.Nazwa
+                })
+                .ToList();
+        }
+
         private async Task WalidujSzczegolyZasobu(
             ZasobCyfrowy zasob,
             int[]? wybraneGatunki,
             Dictionary<int, string[]>? wartosciCech,
             int? edytowanyZasobId = null)
         {
-            if (!await _context.Kategorie.AnyAsync(k => k.KategoriaId == zasob.KategoriaId))
+            var nazwaKategorii = await _context.Kategorie
+                .Where(k => k.KategoriaId == zasob.KategoriaId)
+                .Select(k => k.Nazwa)
+                .FirstOrDefaultAsync();
+            if (nazwaKategorii == null ||
+                (!KategorieAktywne.Contains(nazwaKategorii) && !edytowanyZasobId.HasValue))
             {
-                ModelState.AddModelError(nameof(zasob.KategoriaId), "Wybrana kategoria nie istnieje.");
+                ModelState.AddModelError(nameof(zasob.KategoriaId), "Wybrana kategoria nie jest już dostępna do dodawania zasobów.");
                 return;
             }
 

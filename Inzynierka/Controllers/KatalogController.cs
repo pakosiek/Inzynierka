@@ -10,6 +10,11 @@ namespace Inzynierka.Controllers
     // Przygotowuje rankingi, zestawienia sezonowe oraz wyniki wyszukiwania zasobów.
     public class KatalogController : Controller
     {
+        private static readonly HashSet<string> KategoriePubliczne = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "GRA", "FILM", "SERIAL", "KSIAZKA"
+        };
+
         private readonly ApplicationDbContext _context;
 
         public KatalogController(ApplicationDbContext context)
@@ -20,7 +25,7 @@ namespace Inzynierka.Controllers
         // Wyświetla najwyżej oceniane zasoby z wybranej kategorii.
         public async Task<IActionResult> Top(string kategoria)
         {
-            if (string.IsNullOrEmpty(kategoria))
+            if (string.IsNullOrEmpty(kategoria) || !KategoriePubliczne.Contains(kategoria))
             {
                 return RedirectToAction("Index", "Home");
             }
@@ -69,14 +74,14 @@ namespace Inzynierka.Controllers
             string? rok,
             string? poraRoku)
         {
-            if (string.IsNullOrWhiteSpace(kategoria))
+            if (string.IsNullOrWhiteSpace(kategoria) || !KategoriePubliczne.Contains(kategoria))
             {
                 return RedirectToAction("Index", "Home");
             }
 
             var kat = await _context.Kategorie
                 .FirstOrDefaultAsync(k => k.Nazwa.ToUpper() == kategoria.ToUpper());
-            if (kat == null)
+            if (kat == null || !KategoriePubliczne.Contains(kat.Nazwa))
             {
                 return NotFound();
             }
@@ -174,7 +179,6 @@ namespace Inzynierka.Controllers
             var nazwaCechyTworcow = kat.Nazwa.ToUpper() switch
             {
                 "GRA" => "Deweloper",
-                "ANIME" => "Studio",
                 "FILM" => "Reżyser",
                 "KSIAZKA" => "Autor",
                 _ => "Twórca"
@@ -263,7 +267,7 @@ namespace Inzynierka.Controllers
             string wybranaCechaWartosc,
             string sortowanie)
         {
-            if (string.IsNullOrEmpty(kategoria))
+            if (string.IsNullOrEmpty(kategoria) || !KategoriePubliczne.Contains(kategoria))
             {
                 return RedirectToAction("Index", "Home");
             }
@@ -272,7 +276,7 @@ namespace Inzynierka.Controllers
                 .FirstOrDefaultAsync(k =>
                     k.Nazwa.ToUpper() == kategoria.ToUpper());
 
-            if (kat == null)
+            if (kat == null || !KategoriePubliczne.Contains(kat.Nazwa))
             {
                 return NotFound();
             }
@@ -289,7 +293,6 @@ namespace Inzynierka.Controllers
             var nazwaCechyTworcow = kategoria.ToUpper() switch
             {
                 "GRA" => "Deweloper",
-                "ANIME" => "Studio",
                 "FILM" => "Reżyser",
                 "KSIAZKA" => "Autor",
                 _ => "Twórca"
