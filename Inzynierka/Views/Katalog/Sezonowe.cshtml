@@ -1,4 +1,4 @@
-﻿@model Inzynierka.ViewModels.SezonoweViewModel
+@model Inzynierka.ViewModels.SezonoweViewModel
 
 @using System.Globalization
 
@@ -7,9 +7,7 @@
     ViewData["Title"] = $"{Model.AktualnySezon} — {Model.Kategoria}";
 
     // Nazwa cechy przechowującej datę zależy od rodzaju katalogu.
-    var nazwaCechyDaty = Model.Kategoria == "ANIME"
-        ? "Sezon"
-        : "Data premiery";
+    var nazwaCechyDaty = "Data premiery";
 
     // Wartości początkowe nawigacji wynikają z wybranego sezonu albo bieżącej daty.
     var dzisiaj = DateTime.Today;
@@ -76,7 +74,7 @@
                 }
             </select>
             <select class="form-select form-select-sm bg-dark text-light border-secondary w-auto" id="rok" name="rok" aria-label="Rok sezonu">
-                @for (var rok = DateTime.Today.Year + 5; rok >= 1950; rok--)
+                @for (var rok = DateTime.Today.Year + 5; rok >= Model.NajwczesniejszyRok; rok--)
                 {
                     if (rok == rokDoSkoku)
                     {

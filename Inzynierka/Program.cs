@@ -1,5 +1,6 @@
 using Inzynierka;
 using Inzynierka.Data;
+using Inzynierka.DataSeed;
 using Inzynierka.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -51,6 +52,9 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 });
 
 var app = builder.Build();
+
+// Uzupełnia słownik kategorii i podstawowe cechy, jeśli nie zostały wcześniej dodane.
+await DataSeeder.InitializeAsync(app.Services);
 
 app.UseRequestLocalization();
 

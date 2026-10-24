@@ -252,7 +252,7 @@ namespace Inzynierka.Controllers
                     await BezpiecznieUsunOczekujacaOkladke(oczekujacaOkladka);
                     throw;
                 }
-                TempData["SuccessMessage"] = "Zgłoszenie nowej gry zostało wysłane i oczekuje na zatwierdzenie przez administratora.";
+                TempData["SuccessMessage"] = "Zgłoszenie nowego zasobu zostało wysłane i oczekuje na zatwierdzenie przez administratora.";
                 return RedirectToAction("Index", "Home");
             }
 
@@ -460,7 +460,7 @@ namespace Inzynierka.Controllers
 
             if (edycja == null || edycja.ZasobCyfrowy == null ||
                 edycja.Status != StatusZasobu.Oczekujacy)
-                return NotFound("Nie znaleziono propozycji edycji lub powiązanej gry.");
+                return NotFound("Nie znaleziono propozycji edycji lub powiązanego zasobu.");
 
             // 1. Postacie
             ViewBag.AktualnePostacie = edycja.ZasobCyfrowy.PostaciZasobu.Select(pz => pz.Postac.ImieINazwisko).ToList();
@@ -969,6 +969,14 @@ namespace Inzynierka.Controllers
         [HttpGet]
         public async Task<IActionResult> PobierzGatunkiICechy(int kategoriaId)
         {
+            var kategoriaIstnieje = await _context.Kategorie
+                .Where(k => k.KategoriaId == kategoriaId)
+                .AnyAsync();
+            if (!kategoriaIstnieje)
+            {
+                return NotFound();
+            }
+
             var gatunki = await _context.Gatunki
                 .Where(g => g.KategoriaId == kategoriaId)
                 .Select(g => new { id = g.Id, nazwa = g.Nazwa })
@@ -981,7 +989,6 @@ namespace Inzynierka.Controllers
 
             return Json(new { gatunki, cechy });
         }
-
         [HttpGet]
         public async Task<IActionResult> SearchSuggestions(string term)
         {
@@ -1571,7 +1578,6 @@ namespace Inzynierka.Controllers
                 .Where(c => c.KategoriaId == kategoriaId && c.Nazwa == "Data premiery")
                 .Select(c => c.Id)
                 .FirstOrDefaultAsync();
-
             if (idCechyDaty == 0 || !wartosciCech.TryGetValue(idCechyDaty, out var terminy))
             {
                 return true;

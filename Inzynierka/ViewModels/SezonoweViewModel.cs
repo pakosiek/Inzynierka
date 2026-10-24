@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Inzynierka.ViewModels
 {
@@ -10,6 +10,9 @@ namespace Inzynierka.ViewModels
 
         // Sezon, którego dotyczą aktualnie wyświetlane wyniki.
         public string AktualnySezon { get; set; }
+
+        // Najwcześniejszy rok premiery znaleziony w zatwierdzonych zasobach tej kategorii.
+        public int NajwczesniejszyRok { get; set; }
 
         // Dostępne sezony, pomiędzy którymi może przełączać się użytkownik.
         public List<string> NawigacjaSezonow { get; set; } = new List<string>();

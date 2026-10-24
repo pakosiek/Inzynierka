@@ -80,6 +80,17 @@
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="MANGA">Nowości Wydawnicze</a></li>
                             </ul>
                         </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="ksiazkiDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Książki
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow" aria-labelledby="ksiazkiDropdown">
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="KSIAZKA">Wyszukiwarka książek</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="KSIAZKA">Top książki</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="KSIAZKA">Nowości wydawnicze</a></li>
+                            </ul>
+                        </li>
                     </ul>
 
                     @* Menu administratora i partial konta znajdują się w prawej części nawigacji. *@

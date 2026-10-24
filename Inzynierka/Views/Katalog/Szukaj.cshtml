@@ -1,4 +1,4 @@
-﻿@model Inzynierka.ViewModels.WyszukiwarkaViewModel
+@model Inzynierka.ViewModels.WyszukiwarkaViewModel
 
 @* Widok obsługuje wyszukiwanie zasobów oraz prezentację dostępnych filtrów. *@
 @{
@@ -120,27 +120,18 @@
                 <div class="col"><a href="#" class="text-info text-decoration-none hover-white small">&rsaquo; Najgorętsze premiery</a></div>
             </div>
 
-            @* Sekcja udostępnia nawigację do sezonów anime albo lat wydania. *@
+            @* Te same odnośniki sezonowe są używane dla wszystkich kategorii z datami premier. *@
             <div class="d-flex justify-content-between align-items-baseline border-bottom border-secondary pb-1 mb-3 mt-4">
-                <h5 class="text-light fw-bold mb-0">
-                    @(Model.Kategoria == "ANIME" ? "Sezony Anime" : "Lata Wydania")
-                </h5>
+                <h5 class="text-light fw-bold mb-0">Premiery sezonowe</h5>
                 <a href="#" class="text-muted small text-decoration-none hover-white">Zobacz starsze &raquo;</a>
             </div>
             <div class="row row-cols-2 row-cols-md-4 g-3 mb-5">
-                @if (Model.Kategoria == "ANIME")
+                @{ var rokBiezacy = DateTime.Today.Year; }
+                @foreach (var sezonLinku in new[] { $"Zima {rokBiezacy + 1}", $"Jesień {rokBiezacy}", $"Lato {rokBiezacy}", $"Wiosna {rokBiezacy}" })
                 {
-                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Zima 2027" class="text-info text-decoration-none hover-white small">&rsaquo; Zima 2027</a></div>
-                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Jesień 2026" class="text-info text-decoration-none hover-white small">&rsaquo; Jesień 2026</a></div>
-                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Lato 2026" class="text-info text-decoration-none hover-white small">&rsaquo; Lato 2026</a></div>
-                    <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="Wiosna 2026" class="text-info text-decoration-none hover-white small">&rsaquo; Wiosna 2026</a></div>
-                }
-                else
-                {
-                    for (int rok = 2026; rok >= 2023; rok--)
-                    {
-                        <div class="col"><a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-rok="@rok" class="text-info text-decoration-none hover-white small">&rsaquo; Rok @rok</a></div>
-                    }
+                    <div class="col">
+                        <a asp-action="Sezonowe" asp-route-kategoria="@Model.Kategoria" asp-route-sezon="@sezonLinku" class="text-info text-decoration-none hover-white small">&rsaquo; @sezonLinku</a>
+                    </div>
                 }
             </div>
         </div>
@@ -211,7 +202,7 @@
                                     </p>
 
                                     <div class="mt-auto small text-muted pb-1">
-                                        <strong>@(Model.Kategoria == "GRA" ? "Deweloper" : (Model.Kategoria == "ANIME" ? "Studio" : "Twórca")): </strong>
+                                        <strong>@Model.NazwaCechyTworcow: </strong>
                                         @if (wpis.Zasob.CechyZasobu != null && wpis.Zasob.CechyZasobu.Any(cz => cz.CechaKategorii.Nazwa == Model.NazwaCechyTworcow))
                                         {
                                             <span class="text-info">@string.Join(", ", wpis.Zasob.CechyZasobu.Where(cz => cz.CechaKategorii.Nazwa == Model.NazwaCechyTworcow).Select(cz => cz.Wartosc))</span>

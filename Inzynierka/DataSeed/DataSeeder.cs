@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Inzynierka.DataSeed
 {
-    // klasa tworzaca przykladowe zasobycyfrowe, oceny do nich kategorie cechy itd.
+    // Uzupełnia brakujące kategorie, gatunki i cechy skonfigurowane poniżej.
     public static class DataSeeder
     {
         public static async Task InitializeAsync(IServiceProvider serviceProvider)
@@ -13,9 +13,17 @@ namespace Inzynierka.DataSeed
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-            string[] nazwyKategorii = { };
+            string[] nazwyKategorii = { "FILM", "SERIAL", "KSIAZKA" };
             (string Kategoria, string Nazwa)[] gatunki = { };
-            (string Kategoria, string Nazwa, string? DozwoloneWartosci)[] cechy = { };
+            (string Kategoria, string Nazwa, string? DozwoloneWartosci)[] cechy =
+            {
+                ("FILM", "Data premiery", null),
+                ("FILM", "Reżyser", null),
+                ("SERIAL", "Data premiery", null),
+                ("SERIAL", "Twórca", null),
+                ("KSIAZKA", "Data premiery", null),
+                ("KSIAZKA", "Autor", null)
+            };
 
             var istniejaceKategorie = await context.Kategorie.ToListAsync();
             var nazwyIstniejacychKategorii = new HashSet<string>(

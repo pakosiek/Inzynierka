@@ -1,4 +1,4 @@
-﻿using Inzynierka.Data;
+using Inzynierka.Data;
 using Inzynierka.Models;
 using Inzynierka.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -75,139 +75,98 @@ namespace Inzynierka.Controllers
             }
 
             var kat = await _context.Kategorie
-                .FirstOrDefaultAsync(k =>
-                    k.Nazwa.ToUpper() == kategoria.ToUpper());
-
+                .FirstOrDefaultAsync(k => k.Nazwa.ToUpper() == kategoria.ToUpper());
             if (kat == null)
             {
                 return NotFound();
             }
 
             var dzisiaj = DateTime.Today;
+            var maksymalnyRok = dzisiaj.Year + 5;
+            var nazwyPorRoku = new[] { "Zima", "Wiosna", "Lato", "Jesień" };
+            var maksymalnyIndeksSezonu = maksymalnyRok * 4 + 3;
+            var zapisaneDaty = await _context.CechyZasobow
+                .Where(cz => cz.CechaKategorii.Nazwa == "Data premiery" &&
+                    cz.ZasobCyfrowy.KategoriaId == kat.KategoriaId &&
+                    cz.ZasobCyfrowy.Status == StatusZasobu.Zatwierdzony)
+                .Select(cz => cz.Wartosc)
+                .Distinct()
+                .ToListAsync();
 
-            // Zima obejmuje grudzień poprzedniego roku oraz styczeń i luty wskazanego roku.
+            // Dolna granica wynika z najwcześniejszej zatwierdzonej daty premiery.
+            var najwczesniejszyIndeksSezonu = zapisaneDaty
+                .Select(PobierzIndeksSezonu)
+                .Where(indeks => indeks.HasValue)
+                .Select(indeks => indeks!.Value)
+                .DefaultIfEmpty(dzisiaj.Year * 4)
+                .Min();
+            najwczesniejszyIndeksSezonu = Math.Min(najwczesniejszyIndeksSezonu, maksymalnyIndeksSezonu);
+            var pierwszyRok = najwczesniejszyIndeksSezonu / 4;
+
             var nazwaDomyslnegoSezonu = dzisiaj.Month switch
             {
-                12 => "Zima",
-                1 or 2 => "Zima",
+                12 or 1 or 2 => "Zima",
                 >= 3 and <= 5 => "Wiosna",
                 >= 6 and <= 8 => "Lato",
                 _ => "Jesień"
             };
-
-            var rokDomyslnegoSezonu = dzisiaj.Month == 12
-                ? dzisiaj.Year + 1
-                : dzisiaj.Year;
+            var rokDomyslnegoSezonu = dzisiaj.Month == 12 ? dzisiaj.Year + 1 : dzisiaj.Year;
+            var czyPozniej = string.Equals(sezon?.Trim(), "Później", StringComparison.OrdinalIgnoreCase);
 
             if (!string.IsNullOrWhiteSpace(poraRoku))
             {
-                var dozwolonePoryRoku = new[] { "Zima", "Wiosna", "Lato", "Jesień" };
-                if (!dozwolonePoryRoku.Contains(poraRoku) ||
-                    !int.TryParse(rok, out var wybranyRok) ||
-                    wybranyRok < 1950 || wybranyRok > dzisiaj.Year + 5)
+                if (!nazwyPorRoku.Contains(poraRoku) || !int.TryParse(rok, out var wybranyRok))
                 {
                     return BadRequest();
                 }
 
-                sezon = $"{poraRoku} {wybranyRok}";
+                sezon = $"{poraRoku} {Math.Clamp(wybranyRok, pierwszyRok, maksymalnyRok)}";
+                czyPozniej = false;
             }
-
-            var czyPozniej = string.Equals(
-                sezon?.Trim(),
-                "Później",
-                StringComparison.OrdinalIgnoreCase);
-
-            if (string.IsNullOrWhiteSpace(sezon) || czyPozniej)
+            else if (string.IsNullOrWhiteSpace(sezon) && int.TryParse(rok, out var rokZeStaregoLinku))
             {
-                // Parametr „rok” pozostaje obsługiwany dla odnośników utworzonych wcześniej.
-                if (int.TryParse(rok, out var rokZeStaregoLinku))
-                {
-                    rokDomyslnegoSezonu = rokZeStaregoLinku;
-                }
-
-                if (!czyPozniej)
-                {
-                    sezon = $"{nazwaDomyslnegoSezonu} {rokDomyslnegoSezonu}";
-                }
+                sezon = $"{nazwaDomyslnegoSezonu} {Math.Clamp(rokZeStaregoLinku, pierwszyRok, maksymalnyRok)}";
+            }
+            else if (string.IsNullOrWhiteSpace(sezon))
+            {
+                sezon = $"{nazwaDomyslnegoSezonu} {rokDomyslnegoSezonu}";
             }
 
             sezon = sezon!.Trim();
             var sezonDoNawigacji = czyPozniej
                 ? $"{nazwaDomyslnegoSezonu} {rokDomyslnegoSezonu}"
                 : sezon;
-
-            var czesciSezonu = sezonDoNawigacji.Split(
-                ' ',
-                StringSplitOptions.RemoveEmptyEntries);
-
-            if (czesciSezonu.Length != 2 ||
+            var czesciSezonu = sezonDoNawigacji.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (czesciSezonu.Length != 2 || !nazwyPorRoku.Contains(czesciSezonu[0]) ||
                 !int.TryParse(czesciSezonu[1], out var rokSezonu))
             {
                 return BadRequest();
             }
 
-            var nazwaSezonu = czesciSezonu[0];
+            // Ogranicza sezon również wtedy, gdy użytkownik ręcznie zmieni parametr adresu URL.
+            var indeksWybranegoSezonu = rokSezonu * 4 + Array.IndexOf(nazwyPorRoku, czesciSezonu[0]);
+            indeksWybranegoSezonu = Math.Clamp(indeksWybranegoSezonu, najwczesniejszyIndeksSezonu, maksymalnyIndeksSezonu);
+            rokSezonu = indeksWybranegoSezonu / 4;
+            var nazwaSezonu = nazwyPorRoku[indeksWybranegoSezonu % 4];
+            sezonDoNawigacji = $"{nazwaSezonu} {rokSezonu}";
 
-            // Prefiksy miesięcy pozwalają filtrować daty zapisane jako RRRR-MM-DD.
             var miesiace = nazwaSezonu switch
             {
-                "Zima" => new[]
-                {
-                    $"{rokSezonu - 1}-12",
-                    $"{rokSezonu}-01",
-                    $"{rokSezonu}-02"
-                },
-                "Wiosna" => new[]
-                {
-                    $"{rokSezonu}-03",
-                    $"{rokSezonu}-04",
-                    $"{rokSezonu}-05"
-                },
-                "Lato" => new[]
-                {
-                    $"{rokSezonu}-06",
-                    $"{rokSezonu}-07",
-                    $"{rokSezonu}-08"
-                },
-                "Jesień" => new[]
-                {
-                    $"{rokSezonu}-09",
-                    $"{rokSezonu}-10",
-                    $"{rokSezonu}-11"
-                },
-                _ => Array.Empty<string>()
+                "Zima" => new[] { $"{rokSezonu - 1}-12", $"{rokSezonu}-01", $"{rokSezonu}-02" },
+                "Wiosna" => new[] { $"{rokSezonu}-03", $"{rokSezonu}-04", $"{rokSezonu}-05" },
+                "Lato" => new[] { $"{rokSezonu}-06", $"{rokSezonu}-07", $"{rokSezonu}-08" },
+                _ => new[] { $"{rokSezonu}-09", $"{rokSezonu}-10", $"{rokSezonu}-11" }
             };
 
-            if (miesiace.Length == 0)
-            {
-                return BadRequest();
-            }
-
-            // Nawigacja obejmuje cztery kolejne sezony, także gdy przechodzą na następny rok.
+            // Nawigacja pokazuje tylko sezony od najstarszej premiery do limitu pięciu lat.
             var wszystkieSezony = Enumerable
-                .Range(rokSezonu - 1, 3)
-                .SelectMany(rok => new[] { "Zima", "Wiosna", "Lato", "Jesień" }
-                    .Select(nazwa => $"{nazwa} {rok}"))
+                .Range(najwczesniejszyIndeksSezonu, maksymalnyIndeksSezonu - najwczesniejszyIndeksSezonu + 1)
+                .Select(indeks => $"{nazwyPorRoku[indeks % 4]} {indeks / 4}")
                 .ToList();
-
             var indeksSezonu = wszystkieSezony.IndexOf(sezonDoNawigacji);
-
-            if (indeksSezonu < 0)
-            {
-                return BadRequest();
-            }
-
-            var poczatekZakladek = Math.Clamp(
-                indeksSezonu - 1,
-                0,
-                wszystkieSezony.Count - 4);
-
-            var dostepneZakladki = wszystkieSezony
-                .Skip(poczatekZakladek)
-                .Take(4)
-                .ToList();
-
-            if (!kat.Nazwa.Equals("ANIME", StringComparison.OrdinalIgnoreCase))
+            var poczatekZakladek = Math.Clamp(indeksSezonu - 1, 0, Math.Max(0, wszystkieSezony.Count - 4));
+            var dostepneZakladki = wszystkieSezony.Skip(poczatekZakladek).Take(4).ToList();
+            if (!dostepneZakladki.Contains("Później"))
             {
                 dostepneZakladki.Add("Później");
             }
@@ -217,71 +176,45 @@ namespace Inzynierka.Controllers
                 "GRA" => "Deweloper",
                 "ANIME" => "Studio",
                 "FILM" => "Reżyser",
+                "KSIAZKA" => "Autor",
                 _ => "Twórca"
             };
 
-            // Wczytane relacje są potrzebne widokowi do prezentacji gatunków, cech i ocen.
             var query = _context.ZasobyCyfrowe
-                .Include(z => z.GatunkiZasobu)
-                    .ThenInclude(gz => gz.Gatunek)
-                .Include(z => z.CechyZasobu)
-                    .ThenInclude(cz => cz.CechaKategorii)
+                .Include(z => z.GatunkiZasobu).ThenInclude(gz => gz.Gatunek)
+                .Include(z => z.CechyZasobu).ThenInclude(cz => cz.CechaKategorii)
                 .Include(z => z.Oceny)
-                .Where(z =>
-                    z.KategoriaId == kat.KategoriaId &&
-                    z.Status == StatusZasobu.Zatwierdzony);
-
-            if (czyPozniej && kat.Nazwa.Equals("ANIME", StringComparison.OrdinalIgnoreCase))
-            {
-                return BadRequest();
-            }
+                .Where(z => z.KategoriaId == kat.KategoriaId && z.Status == StatusZasobu.Zatwierdzony);
 
             if (czyPozniej)
             {
-                // „Później” zbiera pozycje bez ustalonego miesiąca: sam rok albo TBA.
+                var pierwszyRokPoZakresie = (maksymalnyRok + 1).ToString();
                 query = query.Where(z => z.CechyZasobu.Any(cz =>
                     cz.CechaKategorii.Nazwa == "Data premiery" &&
-                    (cz.Wartosc == "TBA" || cz.Wartosc.Length == 4)));
-            }
-            else if (kat.Nazwa.Equals(
-                "ANIME",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                // Wpisy anime mają sezon zapisany jako tekst, np. „Jesień 2026”.
-                query = query.Where(z => z.CechyZasobu.Any(cz =>
-                    cz.CechaKategorii.Nazwa == "Sezon" &&
-                    cz.Wartosc.Contains(sezon)));
+                    (cz.Wartosc == "TBA" || cz.Wartosc.Length == 4 ||
+                     cz.Wartosc.CompareTo(pierwszyRokPoZakresie) >= 0)));
             }
             else
             {
-                // Pozostałe kategorie są przypisywane do sezonu na podstawie miesiąca premiery.
                 query = query.Where(z => z.CechyZasobu.Any(cz =>
                     cz.CechaKategorii.Nazwa == "Data premiery" &&
-                    (
-                        cz.Wartosc.StartsWith(miesiace[0]) ||
-                        cz.Wartosc.StartsWith(miesiace[1]) ||
-                        cz.Wartosc.StartsWith(miesiace[2])
-                    )));
+                    (cz.Wartosc.StartsWith(miesiace[0]) || cz.Wartosc.StartsWith(miesiace[1]) || cz.Wartosc.StartsWith(miesiace[2]))));
             }
 
-            // Popularniejsze pozycje są wyświetlane wcześniej.
             var pobraneZasoby = await query
-                .OrderByDescending(z =>
-                    z.Oceny.Count(o => o.Wartosc > 0))
+                .OrderByDescending(z => z.Oceny.Count(o => o.Wartosc > 0))
                 .ToListAsync();
-
             var viewModel = new SezonoweViewModel
             {
                 Kategoria = kat.Nazwa.ToUpper(),
-                AktualnySezon = czyPozniej ? "Później" : sezon,
+                AktualnySezon = czyPozniej ? "Później" : sezonDoNawigacji,
                 NawigacjaSezonow = dostepneZakladki,
+                NajwczesniejszyRok = pierwszyRok,
                 NazwaCechyTworcow = nazwaCechyTworcow,
                 Wyniki = pobraneZasoby.Select(z => new ZasobRankingViewModel
                 {
                     Zasob = z,
-                    SredniaOcena = z.Oceny
-                        .Where(o => o.Wartosc > 0)
-                        .Average(o => (double?)o.Wartosc) ?? 0.0,
+                    SredniaOcena = z.Oceny.Where(o => o.Wartosc > 0).Average(o => (double?)o.Wartosc) ?? 0.0,
                     LiczbaGlosow = z.Oceny.Count(o => o.Wartosc > 0)
                 }).ToList()
             };
@@ -289,6 +222,38 @@ namespace Inzynierka.Controllers
             return View(viewModel);
         }
 
+        // Zamienia datę premiery albo starszy zapis sezonu na indeks chronologiczny.
+        private static int? PobierzIndeksSezonu(string wartosc)
+        {
+            if (wartosc == "TBA")
+            {
+                return null;
+            }
+
+            var czesci = wartosc.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (wartosc.Length >= 4 && int.TryParse(wartosc[..4], out var rokDaty))
+            {
+                var miesiac = wartosc.Length >= 7 && int.TryParse(wartosc.Substring(5, 2), out var zapisanyMiesiac)
+                    ? zapisanyMiesiac
+                    : 1;
+                var indeksPory = miesiac switch
+                {
+                    1 or 2 or 12 => 0,
+                    >= 3 and <= 5 => 1,
+                    >= 6 and <= 8 => 2,
+                    >= 9 and <= 11 => 3,
+                    _ => -1
+                };
+                if (indeksPory >= 0)
+                {
+                    if (miesiac == 12) rokDaty++;
+                    return rokDaty * 4 + indeksPory;
+                }
+            }
+
+
+            return null;
+        }
         // Przygotowuje filtry albo zwraca wyniki wyszukiwania w wybranej kategorii.
         public async Task<IActionResult> Szukaj(
             string kategoria,
@@ -326,6 +291,7 @@ namespace Inzynierka.Controllers
                 "GRA" => "Deweloper",
                 "ANIME" => "Studio",
                 "FILM" => "Reżyser",
+                "KSIAZKA" => "Autor",
                 _ => "Twórca"
             };
 
