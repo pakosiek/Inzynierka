@@ -37,6 +37,7 @@ namespace Inzynierka.Controllers
                 })
                 .Where(x => x.LiczbaGlosow > 0)
                 .OrderByDescending(x => x.SredniaOcen)
+                .ThenByDescending(x => x.LiczbaGlosow)
                 .Take(5)
                 .ToListAsync();
 

@@ -49,7 +49,7 @@
             }
         </div>
 
-        @* Prawa kolumna wyświetla ranking ocenionych zasobów przekazany przez kontroler. *@
+        @* Prawa kolumna wyświetla ranking ocenionych zasobów z kategoriami. *@
         <div class="col-lg-4">
             <h4 class="mb-3 border-bottom border-secondary pb-2 text-light">Najwyżej oceniane</h4>
 
@@ -62,12 +62,15 @@
                     @foreach (var item in ViewBag.NajwyzejOceniane)
                     {
                         <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@item.Zasob.Id"
-                           class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-3 text-decoration-none">
-                            <div class="text-truncate pe-2">
-                                <span class="fw-bold me-3 text-warning">@(miejsce++)</span>
-                                @item.Zasob.Tytul
+                           class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center py-2 text-decoration-none">
+                            <div class="d-flex align-items-center text-truncate pe-2">
+                                <span class="fw-bold me-3 text-warning fs-5">@(miejsce++)</span>
+                                <div class="text-truncate">
+                                    <div class="fw-semibold text-light text-truncate">@item.Zasob.Tytul</div>
+                                    <small class="text-muted d-block fs-7">@(item.Zasob.Kategoria?.Nazwa ?? "Brak kategorii")</small>
+                                </div>
                             </div>
-                            <span class="badge bg-primary rounded-pill px-2 py-1">@item.SredniaOcen.ToString("0.0")</span>
+                            <span class="badge bg-primary rounded-pill px-2 py-1 ms-2">@item.SredniaOcen.ToString("0.0")</span>
                         </a>
                     }
                 }
@@ -77,6 +80,5 @@
                 }
             </div>
         </div>
-
     </div>
 </div>
