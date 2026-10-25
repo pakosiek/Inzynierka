@@ -47,15 +47,85 @@ namespace Inzynierka.DataSeed
             }
 
             string[] nazwyKategorii = { "FILM", "SERIAL", "KSIAZKA" };
-            (string Kategoria, string Nazwa)[] gatunki = { };
+            (string Kategoria, string Nazwa)[] gatunki =
+            {
+                ("FILM", "Akcja"),
+                ("FILM", "Animacja"),
+                ("FILM", "Biograficzny"),
+                ("FILM", "Dramat"),
+                ("FILM", "Familijny"),
+                ("FILM", "Fantasy"),
+                ("FILM", "Historyczny"),
+                ("FILM", "Horror"),
+                ("FILM", "Komedia"),
+                ("FILM", "Kryminał"),
+                ("FILM", "Melodramat"),
+                ("FILM", "Musical"),
+                ("FILM", "Przygodowy"),
+                ("FILM", "Romans"),
+                ("FILM", "Sci-Fi"),
+                ("FILM", "Thriller"),
+                ("FILM", "Wojenny"),
+                ("FILM", "Western"),
+
+                ("SERIAL", "Akcja"),
+                ("SERIAL", "Animacja"),
+                ("SERIAL", "Dokumentalny"),
+                ("SERIAL", "Dramat"),
+                ("SERIAL", "Fantasy"),
+                ("SERIAL", "Historyczny"),
+                ("SERIAL", "Horror"),
+                ("SERIAL", "Komedia"),
+                ("SERIAL", "Kryminał"),
+                ("SERIAL", "Przygodowy"),
+                ("SERIAL", "Reality show"),
+                ("SERIAL", "Romans"),
+                ("SERIAL", "Sci-Fi"),
+                ("SERIAL", "Thriller"),
+
+                ("KSIAZKA", "Biografia"),
+                ("KSIAZKA", "Dramat"),
+                ("KSIAZKA", "Esej"),
+                ("KSIAZKA", "Fantasy"),
+                ("KSIAZKA", "Historyczna"),
+                ("KSIAZKA", "Horror"),
+                ("KSIAZKA", "Kryminał"),
+                ("KSIAZKA", "Literatura dziecięca"),
+                ("KSIAZKA", "Literatura piękna"),
+                ("KSIAZKA", "Literatura młodzieżowa"),
+                ("KSIAZKA", "Naukowa"),
+                ("KSIAZKA", "Obyczajowa"),
+                ("KSIAZKA", "Poezja"),
+                ("KSIAZKA", "Przygodowa"),
+                ("KSIAZKA", "Reportaż"),
+                ("KSIAZKA", "Romans"),
+                ("KSIAZKA", "Sci-Fi"),
+                ("KSIAZKA", "Thriller")
+            };
             (string Kategoria, string Nazwa, string? DozwoloneWartosci)[] cechy =
             {
                 ("FILM", "Data premiery", null),
                 ("FILM", "Reżyser", null),
+                ("FILM", "Scenariusz", null),
+                ("FILM", "Czas trwania", null),
+                ("FILM", "Kraj produkcji", null),
+                ("FILM", "Język", null),
+                ("FILM", "Produkcja", null),
                 ("SERIAL", "Data premiery", null),
                 ("SERIAL", "Twórca", null),
+                ("SERIAL", "Liczba sezonów", null),
+                ("SERIAL", "Liczba odcinków", null),
+                ("SERIAL", "Status emisji", null),
+                ("SERIAL", "Platforma", null),
+                ("SERIAL", "Kraj produkcji", null),
+                ("SERIAL", "Język", null),
                 ("KSIAZKA", "Data premiery", null),
-                ("KSIAZKA", "Autor", null)
+                ("KSIAZKA", "Autor", null),
+                ("KSIAZKA", "Wydawnictwo", null),
+                ("KSIAZKA", "Liczba stron", null),
+                ("KSIAZKA", "ISBN", null),
+                ("KSIAZKA", "Język", null),
+                ("KSIAZKA", "Seria", null)
             };
 
             var istniejaceKategorie = await context.Kategorie.ToListAsync();
