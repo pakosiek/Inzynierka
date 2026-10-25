@@ -1,5 +1,8 @@
+using System.Security;
+using System.Text;
 using Inzynierka.Data;
 using Inzynierka.Models;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -182,6 +185,171 @@ namespace Inzynierka.DataSeed
             }
 
             await context.SaveChangesAsync();
+
+            await SeedujZasobyDemonstracyjne(context, serviceProvider);
+        }
+
+        private static async Task SeedujZasobyDemonstracyjne(
+            ApplicationDbContext context,
+            IServiceProvider serviceProvider)
+        {
+            var zasobyDemo = ZasobDemo.Pobierz().ToList();
+            var identyfikatoryKategorii = await context.Kategorie
+                .ToDictionaryAsync(k => k.Nazwa, k => k.KategoriaId, StringComparer.OrdinalIgnoreCase);
+            var identyfikatoryGatunkow = await context.Gatunki
+                .Select(g => new { g.Id, g.KategoriaId, g.Nazwa })
+                .ToListAsync();
+            var identyfikatoryCech = (await context.CechyKategorii
+                .Select(c => new { c.Id, c.KategoriaId, c.Nazwa })
+                .ToListAsync())
+                .Select(c => (Id: c.Id, KategoriaId: c.KategoriaId, Nazwa: c.Nazwa))
+                .ToList();
+            var kategorieDemo = zasobyDemo.Select(d => d.Kategoria).Distinct().ToArray();
+            var istniejąceTytuły = await context.ZasobyCyfrowe
+                .Where(z => kategorieDemo.Contains(z.Kategoria.Nazwa))
+                .Select(z => new { z.KategoriaId, z.Tytul })
+                .ToListAsync();
+            var kluczeIstniejącychTytułów = new HashSet<string>(
+                istniejąceTytuły.Select(z => $"{z.KategoriaId}\u001f{z.Tytul}"),
+                StringComparer.OrdinalIgnoreCase);
+            var idRoliAdministratora = await context.Roles
+                .Where(r => r.Name == "Admin")
+                .Select(r => r.Id)
+                .FirstOrDefaultAsync();
+            var uzytkownikId = string.IsNullOrWhiteSpace(idRoliAdministratora)
+                ? null
+                : await context.UserRoles
+                    .Where(r => r.RoleId == idRoliAdministratora)
+                    .Select(r => r.UserId)
+                    .FirstOrDefaultAsync();
+            uzytkownikId ??= await context.Users
+                .OrderBy(u => u.Id)
+                .Select(u => u.Id)
+                .FirstOrDefaultAsync();
+
+            if (string.IsNullOrWhiteSpace(uzytkownikId))
+                return;
+
+            var webRootPath = serviceProvider.GetRequiredService<IWebHostEnvironment>().WebRootPath;
+            var katalogOkladek = Path.Combine(webRootPath, "images", "demo-covers");
+            Directory.CreateDirectory(katalogOkladek);
+
+            foreach (var demo in zasobyDemo)
+            {
+                if (!identyfikatoryKategorii.TryGetValue(demo.Kategoria, out var kategoriaId))
+                    continue;
+
+                var sciezkaPliku = Path.Combine(katalogOkladek, demo.NazwaOkladki);
+                if (!File.Exists(sciezkaPliku))
+                {
+                    var svg = UtworzOkladkeSvg(demo);
+                    await File.WriteAllTextAsync(sciezkaPliku, svg, new UTF8Encoding(false));
+                }
+
+                if (!kluczeIstniejącychTytułów.Add($"{kategoriaId}\u001f{demo.Tytul}"))
+                    continue;
+
+                var zasob = new ZasobCyfrowy
+                {
+                    Tytul = demo.Tytul,
+                    Opis = $"Pozycja demonstracyjna z gatunku {demo.Gatunek}, wydana w {demo.Rok} roku.",
+                    SciezkaOkladki = $"/images/demo-covers/{demo.NazwaOkladki}",
+                    Status = StatusZasobu.Zatwierdzony,
+                    KategoriaId = kategoriaId,
+                    UzytkownikId = uzytkownikId
+                };
+
+                var gatunek = identyfikatoryGatunkow.FirstOrDefault(g =>
+                    g.KategoriaId == kategoriaId &&
+                    string.Equals(g.Nazwa, demo.Gatunek, StringComparison.OrdinalIgnoreCase));
+                if (gatunek != null)
+                    zasob.GatunkiZasobu.Add(new GatunekZasobuCyfrowego { GatunekId = gatunek.Id });
+
+                DodajCeche(zasob, "Data premiery", demo.Rok.ToString(), kategoriaId, identyfikatoryCech);
+                var nazwaCechyTworcy = demo.Kategoria switch
+                {
+                    "FILM" => "Reżyser",
+                    "SERIAL" => "Twórca",
+                    _ => "Autor"
+                };
+                DodajCeche(zasob, nazwaCechyTworcy, demo.Tworca, kategoriaId, identyfikatoryCech);
+
+                context.ZasobyCyfrowe.Add(zasob);
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        private static void DodajCeche(
+            ZasobCyfrowy zasob,
+            string nazwaCechy,
+            string wartosc,
+            int kategoriaId,
+            IEnumerable<(int Id, int KategoriaId, string Nazwa)> definicjeCech)
+        {
+            var cecha = definicjeCech.FirstOrDefault(c =>
+                c.KategoriaId == kategoriaId &&
+                string.Equals(c.Nazwa, nazwaCechy, StringComparison.OrdinalIgnoreCase));
+            if (cecha.Id > 0)
+            {
+                zasob.CechyZasobu.Add(new CechaKategoriiZasobuCyfrowego
+                {
+                    CechaKategoriiId = cecha.Id,
+                    Wartosc = wartosc
+                });
+            }
+        }
+
+        private static string UtworzOkladkeSvg(ZasobDemo demo)
+        {
+            var (kolorPoczatkowy, kolorKonca, kolorAkcentu, etykieta) = demo.Kategoria switch
+            {
+                "FILM" => ("#101827", "#6d2038", "#f3bd69", "FILM DEMO"),
+                "SERIAL" => ("#0b2633", "#28566a", "#f2a65a", "SERIAL DEMO"),
+                _ => ("#201b2c", "#65445e", "#e9c87a", "KSIĄŻKA DEMO")
+            };
+
+            var linieTytulu = PodzielTytul(demo.Tytul, 19)
+                .Take(4)
+                .Select(linia => SecurityElement.Escape(linia) ?? string.Empty)
+                .ToList();
+            var rozmiarCzcionki = demo.Tytul.Length > 30 ? 34 : 42;
+            var tekstTytulu = string.Join("", linieTytulu.Select((linia, indeks) =>
+                $"<tspan x=\"52\" dy=\"{(indeks == 0 ? 0 : 1.16)}em\">{linia}</tspan>"));
+            var wzor = demo.NazwaOkladki.Sum(znak => znak);
+
+            return $"""
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
+<defs><linearGradient id="tlo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{kolorPoczatkowy}"/><stop offset="1" stop-color="{kolorKonca}"/></linearGradient><radialGradient id="blask"><stop stop-color="{kolorAkcentu}" stop-opacity=".76"/><stop offset="1" stop-color="{kolorAkcentu}" stop-opacity="0"/></radialGradient></defs>
+<rect width="600" height="900" fill="url(#tlo)"/><circle cx="{160 + wzor % 270}" cy="{210 + wzor % 230}" r="250" fill="url(#blask)"/>
+<path d="M0 650 L180 360 L300 560 L430 300 L600 600 L600 900 L0 900Z" fill="#07111b" opacity=".48"/><path d="M0 735 L170 520 L300 710 L455 430 L600 690" fill="none" stroke="{kolorAkcentu}" stroke-opacity=".65" stroke-width="5"/>
+<circle cx="{420 + wzor % 80}" cy="{300 + wzor % 90}" r="68" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="2"/><path d="M65 165 H535" stroke="#ffffff" stroke-opacity=".4"/>
+<text x="52" y="125" fill="#ffffff" fill-opacity=".78" font-family="Arial,sans-serif" font-size="20" letter-spacing="5">{etykieta}</text>
+<text x="52" y="600" fill="#ffffff" font-family="Arial,sans-serif" font-size="{rozmiarCzcionki}" font-weight="700">{tekstTytulu}</text>
+<path d="M52 760 H548" stroke="{kolorAkcentu}" stroke-width="3"/><text x="52" y="807" fill="#ffffff" fill-opacity=".78" font-family="Arial,sans-serif" font-size="21">{SecurityElement.Escape(demo.Tworca)}</text>
+<text x="52" y="850" fill="#ffffff" fill-opacity=".6" font-family="Arial,sans-serif" font-size="18">{demo.Rok}  •  {SecurityElement.Escape(demo.Gatunek)}</text>
+</svg>
+""";
+        }
+
+        private static IEnumerable<string> PodzielTytul(string tytul, int limit)
+        {
+            var linia = new StringBuilder();
+            foreach (var slowo in tytul.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (linia.Length > 0 && linia.Length + slowo.Length + 1 > limit)
+                {
+                    yield return linia.ToString();
+                    linia.Clear();
+                }
+
+                if (linia.Length > 0)
+                    linia.Append(' ');
+                linia.Append(slowo);
+            }
+
+            if (linia.Length > 0)
+                yield return linia.ToString();
         }
     }
 }
