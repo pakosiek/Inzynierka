@@ -187,6 +187,7 @@ namespace Inzynierka.DataSeed
             await context.SaveChangesAsync();
 
             await SeedujZasobyDemonstracyjne(context, serviceProvider);
+            await SeedujOcenyDemonstracyjne(context);
         }
 
         private static async Task SeedujZasobyDemonstracyjne(
@@ -278,6 +279,113 @@ namespace Inzynierka.DataSeed
             }
 
             await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedujOcenyDemonstracyjne(ApplicationDbContext context)
+        {
+            var kategorieDemo = new[] { "FILM", "SERIAL", "KSIAZKA" };
+            var identyfikatoryKategorii = await context.Kategorie
+                .Where(k => kategorieDemo.Contains(k.Nazwa))
+                .ToDictionaryAsync(k => k.Nazwa, k => k.KategoriaId, StringComparer.OrdinalIgnoreCase);
+            var zasobyDemo = ZasobDemo.Pobierz().ToList();
+            var kluczeDemo = zasobyDemo
+                .Where(d => identyfikatoryKategorii.ContainsKey(d.Kategoria))
+                .Select(d => $"{identyfikatoryKategorii[d.Kategoria]}\u001f{d.Tytul}")
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var zasoby = await context.ZasobyCyfrowe
+                .Where(z => z.Status == StatusZasobu.Zatwierdzony && kategorieDemo.Contains(z.Kategoria.Nazwa))
+                .Select(z => new { z.Id, z.KategoriaId, z.Tytul })
+                .ToListAsync();
+            zasoby = zasoby
+                .Where(z => kluczeDemo.Contains($"{z.KategoriaId}\u001f{z.Tytul}"))
+                .ToList();
+
+            if (zasoby.Count == 0)
+                return;
+
+            const int liczbaUzytkownikowWidmo = 20;
+            var uzytkownicyWidmo = new List<ApplicationUser>(liczbaUzytkownikowWidmo);
+            for (var indeks = 1; indeks <= liczbaUzytkownikowWidmo; indeks++)
+            {
+                var numer = indeks.ToString("D2");
+                var id = $"demo-rating-user-{numer}";
+                var email = $"oceny.demo.{numer}@example.invalid";
+                var uzytkownik = await context.Users.SingleOrDefaultAsync(u => u.Id == id);
+
+                if (uzytkownik == null)
+                {
+                    uzytkownik = new ApplicationUser
+                    {
+                        Id = id,
+                        UserName = $"demo_oceny_{numer}",
+                        NormalizedUserName = $"DEMO_OCENY_{numer}",
+                        Email = email,
+                        NormalizedEmail = email.ToUpperInvariant(),
+                        EmailConfirmed = false,
+                        Pseudonim = $"Użytkownik demo {numer}",
+                        SecurityStamp = Guid.NewGuid().ToString(),
+                        ConcurrencyStamp = Guid.NewGuid().ToString(),
+                        LockoutEnabled = true
+                    };
+                    context.Users.Add(uzytkownik);
+                }
+
+                uzytkownicyWidmo.Add(uzytkownik);
+            }
+
+            await context.SaveChangesAsync();
+
+            var idZasobow = zasoby.Select(z => z.Id).ToArray();
+            var idUzytkownikow = uzytkownicyWidmo.Select(u => u.Id).ToArray();
+            var istniejaceOceny = await context.Oceny
+                .Where(o => idZasobow.Contains(o.ZasobCyfrowyId) && idUzytkownikow.Contains(o.UzytkownikId))
+                .Select(o => new { o.ZasobCyfrowyId, o.UzytkownikId })
+                .ToListAsync();
+            var kluczeOcen = istniejaceOceny
+                .Select(o => $"{o.ZasobCyfrowyId}\u001f{o.UzytkownikId}")
+                .ToHashSet(StringComparer.Ordinal);
+
+            foreach (var zasob in zasoby)
+            {
+                var seed = ObliczStabilnySeed($"{zasob.KategoriaId}\u001f{zasob.Tytul}");
+                var losowanie = new Random(seed);
+                var liczbaOcen = losowanie.Next(5, 11);
+                var wybraniUzytkownicy = uzytkownicyWidmo
+                    .OrderBy(_ => losowanie.Next())
+                    .Take(liczbaOcen);
+
+                foreach (var uzytkownik in wybraniUzytkownicy)
+                {
+                    if (!kluczeOcen.Add($"{zasob.Id}\u001f{uzytkownik.Id}"))
+                        continue;
+
+                    context.Oceny.Add(new Ocena
+                    {
+                        ZasobCyfrowyId = zasob.Id,
+                        UzytkownikId = uzytkownik.Id,
+                        Wartosc = losowanie.Next(1, 11),
+                        Status = 2,
+                        DataWystawienia = DateTime.UtcNow.AddDays(-losowanie.Next(0, 731))
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        private static int ObliczStabilnySeed(string wartosc)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                foreach (var znak in wartosc)
+                {
+                    hash ^= znak;
+                    hash *= 16777619;
+                }
+
+                return (int)hash;
+            }
         }
 
         private static void DodajCeche(
