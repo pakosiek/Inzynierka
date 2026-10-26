@@ -6,6 +6,7 @@ public sealed record ZasobDemo(
     string Tytul,
     string Tworca,
     int Rok,
+    int MiesiacPremiery,
     string Gatunek,
     string NazwaOkladki)
 {
@@ -202,6 +203,8 @@ public sealed record ZasobDemo(
                 pola[0],
                 pola[1],
                 int.TryParse(pola[2], out var rok) ? rok : 0,
+                // Dane demonstracyjne mają tylko rok, więc rozkładamy przykładowe miesiące po całym roku.
+                (index * 7 % 12) + 1,
                 pola[3],
                 $"{prefiks}-{index + 1:000}.svg");
         }

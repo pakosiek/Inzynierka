@@ -230,13 +230,14 @@ namespace Inzynierka.DataSeed
                 .Select(c => (Id: c.Id, KategoriaId: c.KategoriaId, Nazwa: c.Nazwa))
                 .ToList();
             var kategorieDemo = zasobyDemo.Select(d => d.Kategoria).Distinct().ToArray();
-            var istniejąceTytuły = await context.ZasobyCyfrowe
+            var istniejąceZasoby = await context.ZasobyCyfrowe
+                .Include(z => z.CechyZasobu)
+                    .ThenInclude(cz => cz.CechaKategorii)
                 .Where(z => kategorieDemo.Contains(z.Kategoria.Nazwa))
-                .Select(z => new { z.KategoriaId, z.Tytul })
                 .ToListAsync();
-            var kluczeIstniejącychTytułów = new HashSet<string>(
-                istniejąceTytuły.Select(z => $"{z.KategoriaId}\u001f{z.Tytul}"),
-                StringComparer.OrdinalIgnoreCase);
+            var zasobyPoTytule = istniejąceZasoby
+                .GroupBy(z => $"{z.KategoriaId}\u001f{z.Tytul}", StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             var idRoliAdministratora = await context.Roles
                 .Where(r => r.Name == "Admin")
                 .Select(r => r.Id)
@@ -271,8 +272,23 @@ namespace Inzynierka.DataSeed
                     await File.WriteAllTextAsync(sciezkaPliku, svg, new UTF8Encoding(false));
                 }
 
-                if (!kluczeIstniejącychTytułów.Add($"{kategoriaId}\u001f{demo.Tytul}"))
+                var kluczZasobu = $"{kategoriaId}\u001f{demo.Tytul}";
+                var wartoscDatyPremiery = $"{demo.Rok:D4}-{demo.MiesiacPremiery:D2}";
+                if (zasobyPoTytule.TryGetValue(kluczZasobu, out var istniejacyZasob))
+                {
+                    var cechaDatyPremiery = istniejacyZasob.CechyZasobu
+                        .FirstOrDefault(cz => cz.CechaKategorii.Nazwa == "Data premiery");
+                    if (cechaDatyPremiery == null)
+                    {
+                        DodajCeche(istniejacyZasob, "Data premiery", wartoscDatyPremiery, kategoriaId, identyfikatoryCech);
+                    }
+                    else if (cechaDatyPremiery.Wartosc == demo.Rok.ToString())
+                    {
+                        cechaDatyPremiery.Wartosc = wartoscDatyPremiery;
+                    }
+
                     continue;
+                }
 
                 var zasob = new ZasobCyfrowy
                 {
@@ -290,7 +306,7 @@ namespace Inzynierka.DataSeed
                 if (gatunek != null)
                     zasob.GatunkiZasobu.Add(new GatunekZasobuCyfrowego { GatunekId = gatunek.Id });
 
-                DodajCeche(zasob, "Data premiery", demo.Rok.ToString(), kategoriaId, identyfikatoryCech);
+                DodajCeche(zasob, "Data premiery", wartoscDatyPremiery, kategoriaId, identyfikatoryCech);
                 var nazwaCechyTworcy = demo.Kategoria switch
                 {
                     "FILM" => "Reżyser",
@@ -301,6 +317,7 @@ namespace Inzynierka.DataSeed
                 DodajCeche(zasob, nazwaCechyTworcy, demo.Tworca, kategoriaId, identyfikatoryCech);
 
                 context.ZasobyCyfrowe.Add(zasob);
+                zasobyPoTytule[kluczZasobu] = zasob;
             }
 
             await context.SaveChangesAsync();

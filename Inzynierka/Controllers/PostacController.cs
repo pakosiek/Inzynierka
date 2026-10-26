@@ -12,15 +12,13 @@ public class PostacController : Controller
     private const long MaksymalnyRozmiarZdjecia = 5 * 1024 * 1024;
     private const string OczekujaceZdjeciePrefix = "oczekujace:";
     private readonly ApplicationDbContext _context;
-    private readonly IWebHostEnvironment _webHostEnvironment;
     private readonly MagazynZdjecCloudinary _magazynZdjec;
     private readonly IndeksWyszukiwaniaPostaci _indeksWyszukiwania;
 
     // Inicjalizuje kontroler zależnościami do bazy, środowiskiem aplikacji i magazynem zdjęć.
-    public PostacController(ApplicationDbContext context, IWebHostEnvironment webHostEnvironment, MagazynZdjecCloudinary magazynZdjec, IndeksWyszukiwaniaPostaci indeksWyszukiwania)
+    public PostacController(ApplicationDbContext context, MagazynZdjecCloudinary magazynZdjec, IndeksWyszukiwaniaPostaci indeksWyszukiwania)
     {
         _context = context;
-        _webHostEnvironment = webHostEnvironment;
         _magazynZdjec = magazynZdjec;
         _indeksWyszukiwania = indeksWyszukiwania;
     }
@@ -80,7 +78,6 @@ public class PostacController : Controller
             .Where(p => administrator || p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
             .Include(p => p.PostaciZasobow.Where(pz =>
                 pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
-                !pz.CzyOczekujeNaUsuniecie &&
                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
                     .ThenInclude(z => z.Kategoria)
@@ -111,9 +108,6 @@ public class PostacController : Controller
         ViewBag.UlubioneZasobyIds = ulubioneZasobyIds;
         ViewBag.WybranyZasobId = wybranyZasobId;
         ViewBag.IsFavorite = ulubioneZasobyIds.Contains(wybranyZasobId);
-
-        ViewBag.OczekujacaEdycja = await _context.EdycjePostaci
-            .AnyAsync(e => e.PostacId == postac.Id && e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy);
 
         ViewBag.PodgladZdjecia = administrator && postac.SciezkaZdjecia?.StartsWith(OczekujaceZdjeciePrefix, StringComparison.Ordinal) == true
             ? Url.Action(nameof(PodgladPostaci), new { id = postac.Id })
@@ -337,7 +331,7 @@ public class PostacController : Controller
                 return RedirectToAction(nameof(Edit), new { id });
             }
 
-            TempData["SuccessMessage"] = "Zapisano zmiany postaci i przypisań. Zgłoszone propozycje oczekują na weryfikację administratora.";
+            TempData["SuccessMessage"] = "Propozycja zmian postaci i przypisań została wysłana do administratora i oczekuje na weryfikację.";
             return RedirectToAction(nameof(Edit), new { id = postacWBazie.Id });
         }
 
@@ -1156,21 +1150,13 @@ public class PostacController : Controller
         await _magazynZdjec.UsunOczekujaceAsync(sciezka);
     }
 
-    // Usuwa opublikowane zdjęcie z magazynu zewnętrznego lub starszego magazynu lokalnego.
+    // Usuwa opublikowane zdjęcie z magazynu zewnętrznego
     private async Task UsunZapisaneZdjecie(string? sciezka, string? idZewnetrzny)
     {
         if (!string.IsNullOrWhiteSpace(idZewnetrzny))
         {
             await _magazynZdjec.UsunOpublikowaneAsync(idZewnetrzny);
-            return;
         }
-
-        const string prefix = "/images/postacie/";
-        if (string.IsNullOrWhiteSpace(sciezka) || !sciezka.StartsWith(prefix, StringComparison.Ordinal)) return;
-        string nazwa = Path.GetFileName(sciezka[prefix.Length..]);
-        string katalog = Path.Combine(_webHostEnvironment.WebRootPath ?? Path.Combine(_webHostEnvironment.ContentRootPath, "wwwroot"), "images", "postacie");
-        string pelnaSciezka = Path.Combine(katalog, nazwa);
-        if (System.IO.File.Exists(pelnaSciezka)) System.IO.File.Delete(pelnaSciezka);
     }
 
     // Odtwarza formularz edycji z danymi postaci po nieudanej walidacji.

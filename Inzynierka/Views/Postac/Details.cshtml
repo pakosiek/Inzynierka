@@ -58,13 +58,6 @@
         @* Kolumna zawiera dane postaci, powiązane zasoby oraz dostępne akcje. *@
         <div class="col-md-8 d-flex flex-column">
 
-            @if (ViewBag.OczekujacaEdycja != null)
-            {
-                <div class="alert alert-info" role="status">
-                    Zmiany tej postaci zostały zgłoszone do moderacji i oczekują na decyzję administratora.
-                </div>
-            }
-
             <h1 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">
                 @Model.ImieINazwisko
             </h1>
