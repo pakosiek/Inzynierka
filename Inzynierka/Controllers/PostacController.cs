@@ -69,39 +69,48 @@ public class PostacController : Controller
 
     // Prezentuje zatwierdzoną postać wraz z jej zatwierdzonymi przypisaniami do zasobów.
     [AllowAnonymous]
-    public async Task<IActionResult> Details(int? id)
+    public async Task<IActionResult> Details(int? id, int? zasobCyfrowyId)
     {
-        // Pobieramy ID aktualnego użytkownika
+        if (id == null)
+            return NotFound();
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         bool administrator = User.IsInRole("Admin");
-
-        // Domyślnie zakładamy, że nie jest w ulubionych
-        ViewBag.IsFavorite = false;
-
-        if (!string.IsNullOrEmpty(userId))
-        {
-            // Jeśli user jest zalogowany, sprawdzamy bazę
-            ViewBag.IsFavorite = await _context.UlubionePostacie
-                .AnyAsync(u => u.PostacId == id && u.UzytkownikId == userId);
-        }
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        // Dodajemy Include i ThenInclude, żeby dociągnąć powiązane gry
         var postac = await _context.Postacie
             .Where(p => administrator || p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony)
             .Include(p => p.PostaciZasobow.Where(pz =>
                 pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                !pz.CzyOczekujeNaUsuniecie &&
                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
                 .ThenInclude(pz => pz.ZasobCyfrowy)
+                    .ThenInclude(z => z.Kategoria)
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (postac == null)
         {
             return NotFound();
         }
+
+        var dostępneZasobyIds = postac.PostaciZasobow
+            .Select(pz => pz.ZasobCyfrowyId)
+            .ToHashSet();
+        var wybranyZasobId = zasobCyfrowyId.HasValue && dostępneZasobyIds.Contains(zasobCyfrowyId.Value)
+            ? zasobCyfrowyId
+            : postac.PostaciZasobow
+                .OrderBy(pz => pz.ZasobCyfrowy.Kategoria.Nazwa)
+                .ThenBy(pz => pz.ZasobCyfrowy.Tytul)
+                .Select(pz => (int?)pz.ZasobCyfrowyId)
+                .FirstOrDefault();
+        var ulubioneZasobyIds = string.IsNullOrEmpty(userId)
+            ? new List<int?>()
+            : await _context.UlubionePostacie
+                .Where(u => u.PostacId == postac.Id && u.UzytkownikId == userId)
+                .Select(u => u.ZasobCyfrowyId)
+                .ToListAsync();
+
+        ViewBag.UlubioneZasobyIds = ulubioneZasobyIds;
+        ViewBag.WybranyZasobId = wybranyZasobId;
+        ViewBag.IsFavorite = ulubioneZasobyIds.Contains(wybranyZasobId);
 
         ViewBag.OczekujacaEdycja = await _context.EdycjePostaci
             .AnyAsync(e => e.PostacId == postac.Id && e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy);
@@ -872,9 +881,8 @@ public class PostacController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize] // Tylko zalogowani mogą dodawać do ulubionych
-    public async Task<IActionResult> ToggleUlubione(int postacId)
+    public async Task<IActionResult> ToggleUlubione(int postacId, int? zasobCyfrowyId)
     {
-        // Pobieramy ID aktualnie zalogowanego użytkownika
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(userId))
@@ -882,30 +890,52 @@ public class PostacController : Controller
             return Json(new { success = false, message = "Musisz być zalogowany." });
         }
 
-        // Sprawdzamy, czy ta postać jest już w ulubionych tego użytkownika
+        if (!await _context.Postacie.AnyAsync(p =>
+                p.Id == postacId && p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
+            return Json(new { success = false, message = "Ta postać nie jest dostępna." });
+
+        var maZatwierdzonePrzypisania = await _context.PostacieZasobow
+            .AnyAsync(pz => pz.PostacId == postacId &&
+                            pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                            !pz.CzyOczekujeNaUsuniecie &&
+                            pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony);
+
+        if (zasobCyfrowyId.HasValue)
+        {
+            var przypisanieJestDostepne = await _context.PostacieZasobow
+                .AnyAsync(pz => pz.PostacId == postacId &&
+                                pz.ZasobCyfrowyId == zasobCyfrowyId.Value &&
+                                pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                                !pz.CzyOczekujeNaUsuniecie &&
+                                pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony);
+            if (!przypisanieJestDostepne)
+                return Json(new { success = false, message = "Wybrane przypisanie postaci nie jest dostępne." });
+        }
+        else if (maZatwierdzonePrzypisania)
+        {
+            return Json(new { success = false, message = "Wybierz zasób, z którego postać ma być dodana do ulubionych." });
+        }
+
         var istniejaceUlubione = await _context.UlubionePostacie
-            .FirstOrDefaultAsync(u => u.PostacId == postacId && u.UzytkownikId == userId);
+            .Where(u => u.PostacId == postacId &&
+                        u.UzytkownikId == userId &&
+                        u.ZasobCyfrowyId == zasobCyfrowyId)
+            .ToListAsync();
 
         bool czyDodano;
 
-        if (istniejaceUlubione != null)
+        if (istniejaceUlubione.Count > 0)
         {
-            // Jeśli już jest, to usuwamy (Okliknięcie serduszka)
-            _context.UlubionePostacie.Remove(istniejaceUlubione);
+            _context.UlubionePostacie.RemoveRange(istniejaceUlubione);
             czyDodano = false;
         }
         else
         {
-            if (!await _context.Postacie.AnyAsync(p =>
-                    p.Id == postacId && p.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony))
-                return Json(new { success = false, message = "Ta postać nie jest dostępna." });
-
-            // Jeśli nie ma, to dodajemy
-            // Wewnątrz metody ToggleUlubione, w sekcji "else":
             var noweUlubione = new UlubionaPostac
             {
                 PostacId = postacId,
                 UzytkownikId = userId,
+                ZasobCyfrowyId = zasobCyfrowyId,
                 DataDodania = DateTime.UtcNow
             };
             _context.UlubionePostacie.Add(noweUlubione);
@@ -924,7 +954,12 @@ public class PostacController : Controller
         ViewBag.Kategoria = kategoria.ToUpper();
 
         var postacie = await _context.Postacie
-            .Include(p => p.UlubionePostacie)
+            .Include(p => p.UlubionePostacie.Where(u =>
+                u.PrzypisaniePostaci != null &&
+                u.PrzypisaniePostaci.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                !u.PrzypisaniePostaci.CzyOczekujeNaUsuniecie &&
+                u.PrzypisaniePostaci.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                u.PrzypisaniePostaci.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
             .Include(p => p.PostaciZasobow.Where(pz =>
                 pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                 pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
@@ -937,7 +972,16 @@ public class PostacController : Controller
                             pz.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                             pz.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
                             pz.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper()))
-            .OrderByDescending(p => p.UlubionePostacie.Count)
+            .OrderByDescending(p => _context.UlubionePostacie
+                .Where(u => u.PostacId == p.Id &&
+                            u.PrzypisaniePostaci != null &&
+                            u.PrzypisaniePostaci.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                            !u.PrzypisaniePostaci.CzyOczekujeNaUsuniecie &&
+                            u.PrzypisaniePostaci.ZasobCyfrowy.Status == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
+                            u.PrzypisaniePostaci.ZasobCyfrowy.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())
+                .Select(u => u.UzytkownikId)
+                .Distinct()
+                .Count())
             .Take(100)
             .ToListAsync();
 

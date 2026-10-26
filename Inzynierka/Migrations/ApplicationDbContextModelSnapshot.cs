@@ -547,11 +547,16 @@ namespace Inzynierka.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("ZasobCyfrowyId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PostacId");
 
-                    b.HasIndex("UzytkownikId");
+                    b.HasIndex("ZasobCyfrowyId", "PostacId");
+
+                    b.HasIndex("UzytkownikId", "PostacId", "ZasobCyfrowyId");
 
                     b.ToTable("UlubionePostacie");
                 });
@@ -995,7 +1000,14 @@ namespace Inzynierka.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Inzynierka.Models.PostacZasobu", "PrzypisaniePostaci")
+                        .WithMany()
+                        .HasForeignKey("ZasobCyfrowyId", "PostacId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Postac");
+
+                    b.Navigation("PrzypisaniePostaci");
 
                     b.Navigation("Uzytkownik");
                 });

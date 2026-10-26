@@ -55,7 +55,10 @@ namespace Inzynierka.Services
                         Id = p.Id,
                         Nazwa = p.ImieINazwisko,
                         SciezkaZdjecia = p.SciezkaZdjecia,
-                        LiczbaUlubionych = p.UlubionePostacie.Count()
+                        LiczbaUlubionych = p.UlubionePostacie
+                            .Select(u => u.UzytkownikId)
+                            .Distinct()
+                            .Count()
                     })
                     .ToListAsync();
 

@@ -84,42 +84,39 @@ namespace Inzynierka.Controllers
             }
             ViewBag.OstatnieAktywnosci = ostatnieAktywnosci;
 
-            // TODO: Dodać wybór konkretnych zasobów, do których użytkownik chce przypiąć tę samą postać.
             var ulubioneDane = await _context.UlubionePostacie
                 .Where(u => u.UzytkownikId == user.Id &&
-                            u.Postac.Status == StatusZasobu.Zatwierdzony)
+                            u.Postac.Status == StatusZasobu.Zatwierdzony &&
+                            (u.PrzypisaniePostaci == null ||
+                             (u.PrzypisaniePostaci.StatusPrzypisania == StatusZasobu.Zatwierdzony &&
+                              !u.PrzypisaniePostaci.CzyOczekujeNaUsuniecie &&
+                              u.PrzypisaniePostaci.ZasobCyfrowy.Status == StatusZasobu.Zatwierdzony)))
                 .OrderByDescending(u => u.DataDodania)
                 .Select(u => new
                 {
                     Postac = u.Postac,
-                    u.PostacId
+                    u.ZasobCyfrowyId,
+                    KategoriaNazwa = u.PrzypisaniePostaci == null
+                        ? "Inne"
+                        : u.PrzypisaniePostaci.ZasobCyfrowy.Kategoria.Nazwa,
+                    TytulZasobu = u.PrzypisaniePostaci == null
+                        ? null
+                        : u.PrzypisaniePostaci.ZasobCyfrowy.Tytul
                 })
                 .ToListAsync();
+            ulubioneDane = ulubioneDane
+                .GroupBy(x => new { x.Postac.Id, x.ZasobCyfrowyId })
+                .Select(g => g.First())
+                .ToList();
 
-            var ulubionePostaciIds = ulubioneDane.Select(x => x.PostacId).ToArray();
-            var zatwierdzoneKategoriePostaci = await _context.PostacieZasobow
-                .Where(pz => ulubionePostaciIds.Contains(pz.PostacId) &&
-                             pz.StatusPrzypisania == StatusZasobu.Zatwierdzony &&
-                             !pz.CzyOczekujeNaUsuniecie &&
-                             pz.ZasobCyfrowy.Status == StatusZasobu.Zatwierdzony)
-                .Select(pz => new
-                {
-                    pz.PostacId,
-                    KategoriaNazwa = pz.ZasobCyfrowy.Kategoria.Nazwa
-                })
-                .Distinct()
-                .ToListAsync();
-
-            var kategoriePoPostaci = zatwierdzoneKategoriePostaci
-                .GroupBy(x => x.PostacId)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.KategoriaNazwa).ToList());
-            var wpisyPostaciPoKategoriach = ulubioneDane
-                .SelectMany(x => kategoriePoPostaci.TryGetValue(x.PostacId, out var kategorie)
-                    ? kategorie.Select(kategoria => new { Kategoria = kategoria, x.Postac })
-                    : new[] { new { Kategoria = "Inne", x.Postac } });
-            var postaciePoKategoriach = wpisyPostaciPoKategoriach
-                .GroupBy(x => x.Kategoria)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.Postac).ToList());
+            var postaciePoKategoriach = ulubioneDane
+                .Select(x => new UlubionaPostacProfilViewModel(
+                    x.Postac,
+                    x.KategoriaNazwa,
+                    x.ZasobCyfrowyId,
+                    x.TytulZasobu))
+                .GroupBy(x => x.KategoriaNazwa)
+                .ToDictionary(g => g.Key, g => g.ToList());
 
             ViewBag.UlubionePostacie = postaciePoKategoriach;
 

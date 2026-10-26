@@ -22,12 +22,33 @@
         </div>
         @if (User?.Identity?.IsAuthenticated == true)
         {
-            // Kontroler ustala, czy zalogowany użytkownik dodał postać do ulubionych.
-            var isFavorite = ViewBag.IsFavorite != null && (bool)ViewBag.IsFavorite;
+            var przypisaniaDoUlubionych = Model.PostaciZasobow?.ToList() ?? new List<Inzynierka.Models.PostacZasobu>();
+            var ulubioneZasobyIds = ViewBag.UlubioneZasobyIds as List<int?> ?? new List<int?>();
+            int? wybranyZasobId = ViewBag.WybranyZasobId;
+            var isFavorite = ulubioneZasobyIds.Contains(wybranyZasobId);
 
             @Html.AntiForgeryToken()
             <div class="mt-3 mb-3">
-                <button id="btn-ulubione" data-id="@Model.Id" class="btn @(isFavorite ? "btn-danger" : "btn-outline-danger")">
+                @if (przypisaniaDoUlubionych.Count > 1)
+                {
+                    <label for="favorite-resource-select" class="form-label text-light small mb-1">Wybierz wersję postaci:</label>
+                    <select id="favorite-resource-select" class="form-select form-select-sm bg-dark text-light border-secondary mb-2" style="max-width: 360px;">
+                        @foreach (var przypisanie in przypisaniaDoUlubionych)
+                        {
+                            var czyWybrane = przypisanie.ZasobCyfrowyId == wybranyZasobId;
+                            var czyUlubione = ulubioneZasobyIds.Contains(przypisanie.ZasobCyfrowyId);
+                            <option value="@przypisanie.ZasobCyfrowyId" selected="@(czyWybrane ? "selected" : null)" data-ulubione="@(czyUlubione ? "true" : "false")">
+                                @przypisanie.ZasobCyfrowy.Kategoria.Nazwa — @przypisanie.ZasobCyfrowy.Tytul
+                            </option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input type="hidden" id="favorite-resource-id" value="@(wybranyZasobId?.ToString() ?? "")" />
+                }
+
+                <button id="btn-ulubione" data-id="@Model.Id" data-ulubione="@(isFavorite ? "true" : "false")" class="btn @(isFavorite ? "btn-danger" : "btn-outline-danger")">
                     <span id="heart-icon">@(isFavorite ? "❤️" : "🤍")</span>
                     <span id="fav-text">@(isFavorite ? "W ulubionych" : "Dodaj do ulubionych")</span>
                 </button>
@@ -82,15 +103,35 @@
 
 @section Scripts {
     <script>
+        function ustawStanUlubionych(btn, czyUlubione) {
+            btn.dataset.ulubione = czyUlubione ? 'true' : 'false';
+            btn.classList.toggle('btn-danger', czyUlubione);
+            btn.classList.toggle('btn-outline-danger', !czyUlubione);
+            document.getElementById('heart-icon').textContent = czyUlubione ? '❤️' : '🤍';
+            document.getElementById('fav-text').textContent = czyUlubione ? 'W ulubionych' : 'Dodaj do ulubionych';
+        }
+
+        document.getElementById('favorite-resource-select')?.addEventListener('change', function() {
+            var selectedOption = this.options[this.selectedIndex];
+            var btn = document.getElementById('btn-ulubione');
+            ustawStanUlubionych(btn, selectedOption.dataset.ulubione === 'true');
+        });
+
         document.getElementById('btn-ulubione')?.addEventListener('click', function() {
             var btn = this;
             var postacId = btn.getAttribute('data-id');
             var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+            var resourceSelect = document.getElementById('favorite-resource-select');
+            var zasobCyfrowyId = resourceSelect
+                ? resourceSelect.value
+                : document.getElementById('favorite-resource-id')?.value;
 
             btn.style.cursor = 'wait';
 
             // Adres akcji jest generowany przez routing ASP.NET Core.
-            var url = '@Url.Action("ToggleUlubione", "Postac")' + '?postacId=' + postacId;
+            var params = new URLSearchParams({ postacId: postacId });
+            if (zasobCyfrowyId) params.set('zasobCyfrowyId', zasobCyfrowyId);
+            var url = '@Url.Action("ToggleUlubione", "Postac")' + '?' + params.toString();
 
             fetch(url, {
                 method: 'POST',
@@ -107,19 +148,9 @@
             })
             .then(data => {
                 if (data.success) {
-                    var icon = document.getElementById('heart-icon');
-                    var text = document.getElementById('fav-text');
-
-                    if (data.isFavorite) {
-                        btn.classList.remove('btn-outline-danger');
-                        btn.classList.add('btn-danger');
-                        icon.textContent = '❤️';
-                        text.textContent = 'W ulubionych';
-                    } else {
-                        btn.classList.remove('btn-danger');
-                        btn.classList.add('btn-outline-danger');
-                        icon.textContent = '🤍';
-                        text.textContent = 'Dodaj do ulubionych';
+                    ustawStanUlubionych(btn, data.isFavorite);
+                    if (resourceSelect) {
+                        resourceSelect.options[resourceSelect.selectedIndex].dataset.ulubione = data.isFavorite ? 'true' : 'false';
                     }
                 } else {
                     alert('Serwer zwrócił błąd: ' + data.message);

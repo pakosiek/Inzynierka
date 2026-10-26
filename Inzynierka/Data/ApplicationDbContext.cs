@@ -85,6 +85,16 @@ namespace Inzynierka.Data
                 .HasOne(pz => pz.Postac)
                 .WithMany(p => p.PostaciZasobow)
                 .HasForeignKey(pz => pz.PostacId);
+
+            builder.Entity<UlubionaPostac>()
+                .HasOne(u => u.PrzypisaniePostaci)
+                .WithMany()
+                .HasForeignKey(u => new { u.ZasobCyfrowyId, u.PostacId })
+                .HasPrincipalKey(pz => new { pz.ZasobCyfrowyId, pz.PostacId })
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<UlubionaPostac>()
+                .HasIndex(u => new { u.UzytkownikId, u.PostacId, u.ZasobCyfrowyId });
         }
     }
 

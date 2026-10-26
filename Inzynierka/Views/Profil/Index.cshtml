@@ -115,6 +115,27 @@
         overflow: hidden;
         text-overflow: ellipsis;
     }
+
+    .favorite-scroll-button {
+        position: absolute;
+        z-index: 3;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 38px;
+        height: 48px;
+        border: 1px solid #89929b;
+        border-radius: 6px;
+        color: #fff;
+        background: rgba(20, 23, 26, 0.88);
+    }
+
+    .favorite-scroll-button:hover {
+        background: #0d6efd;
+        border-color: #0d6efd;
+    }
+
+    .favorite-scroll-left { left: 4px; }
+    .favorite-scroll-right { right: 4px; }
 </style>
 
 <div class="container mt-5">
@@ -309,23 +330,29 @@
     </div>
 
     @* Ulubione postacie są pogrupowane według kategorii zasobu. *@
-    @if (ViewBag.UlubionePostacie != null && ((Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie).Count > 0)
+    @if (ViewBag.UlubionePostacie != null && ((Dictionary<string, List<Inzynierka.ViewModels.UlubionaPostacProfilViewModel>>)ViewBag.UlubionePostacie).Count > 0)
     {
         <div class="row mt-5">
             <div class="col-12">
                 <h4 class="text-light fw-bold border-bottom border-secondary pb-2 mb-4">Ulubione Postacie</h4>
 
-                @foreach (var grupa in (Dictionary<string, List<Inzynierka.Models.Postac>>)ViewBag.UlubionePostacie)
+                @{
+                    var indeksKaruzeli = 0;
+                }
+                @foreach (var grupa in (Dictionary<string, List<Inzynierka.ViewModels.UlubionaPostacProfilViewModel>>)ViewBag.UlubionePostacie)
                 {
+                    var karuzelaId = $"ulubione-postacie-{indeksKaruzeli}";
                     <h5 class="text-light mb-3 mt-4 ps-2 border-start border-danger border-3">@grupa.Key</h5>
 
-                    <div class="netflix-row mb-2">
-                        @foreach (var postac in grupa.Value)
+                    <div class="favorite-carousel position-relative">
+                        <button type="button" class="favorite-scroll-button favorite-scroll-left" aria-label="Przewiń ulubione postacie w lewo" onclick="przewinUlubione('@karuzelaId', -1)">‹</button>
+                        <div id="@karuzelaId" class="netflix-row mb-2">
+                            @foreach (var ulubiona in grupa.Value)
                         {
-                            <a asp-controller="Postac" asp-action="Details" asp-route-id="@postac.Id" class="netflix-card bg-dark border border-secondary shadow">
-                                @if (!string.IsNullOrEmpty(postac.SciezkaZdjecia))
+                            <a asp-controller="Postac" asp-action="Details" asp-route-id="@ulubiona.Postac.Id" asp-route-zasobCyfrowyId="@ulubiona.ZasobCyfrowyId" class="netflix-card bg-dark border border-secondary shadow">
+                                @if (!string.IsNullOrEmpty(ulubiona.Postac.SciezkaZdjecia))
                                 {
-                                    <img src="@postac.SciezkaZdjecia" alt="@postac.ImieINazwisko" />
+                                    <img src="@ulubiona.Postac.SciezkaZdjecia" alt="@ulubiona.Postac.ImieINazwisko" />
                                 }
                                 else
                                 {
@@ -333,12 +360,30 @@
                                         Brak foto
                                     </div>
                                 }
-                                <div class="netflix-card-title">@postac.ImieINazwisko</div>
+                                <div class="netflix-card-title">
+                                    <div>@ulubiona.Postac.ImieINazwisko</div>
+                                    @if (!string.IsNullOrWhiteSpace(ulubiona.TytulZasobu))
+                                    {
+                                        <small class="d-block text-white-50">@ulubiona.TytulZasobu</small>
+                                    }
+                                </div>
                             </a>
                         }
+                        </div>
+                        <button type="button" class="favorite-scroll-button favorite-scroll-right" aria-label="Przewiń ulubione postacie w prawo" onclick="przewinUlubione('@karuzelaId', 1)">›</button>
                     </div>
+                    indeksKaruzeli++;
                 }
             </div>
         </div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        function przewinUlubione(karuzelaId, kierunek) {
+            const karuzela = document.getElementById(karuzelaId);
+            if (karuzela) karuzela.scrollBy({ left: kierunek * karuzela.clientWidth * 0.8, behavior: 'smooth' });
+        }
+    </script>
+}

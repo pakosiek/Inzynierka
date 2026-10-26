@@ -59,7 +59,10 @@
                         .Where(pz => pz.ZasobCyfrowy?.Kategoria?.Nazwa?.ToUpper() == ViewBag.Kategoria)
                         .Select(pz => pz.ZasobCyfrowy.Tytul));
 
-                    var liczbaUlubionych = postac.UlubionePostacie?.Count ?? 0;
+                    var liczbaUlubionych = postac.UlubionePostacie?
+                        .Select(u => u.UzytkownikId)
+                        .Distinct()
+                        .Count() ?? 0;
 
                     // Atrybut wyszukiwania umożliwia filtrowanie załadowanych wierszy.
                     var searchString = $"{postac.ImieINazwisko} {tytulyGier}".ToLower();
