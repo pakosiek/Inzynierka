@@ -22,7 +22,7 @@ namespace Inzynierka.Controllers
     {
         private static readonly HashSet<string> KategorieAktywne = new(StringComparer.OrdinalIgnoreCase)
         {
-            "GRA", "FILM", "SERIAL", "KSIAZKA"
+            "GRA", "FILM", "SERIAL", "KSIAZKA", "MUZYKA"
         };
 
         private readonly ApplicationDbContext _context;

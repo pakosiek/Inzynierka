@@ -70,7 +70,7 @@ namespace Inzynierka.Controllers
             ViewBag.StatystykiKategorii = statystyki;
 
             var ostatnieAktywnosci = new Dictionary<string, List<Ocena>>();
-            foreach (var kategoria in new[] { "GRA", "FILM", "SERIAL", "KSIAZKA" })
+            foreach (var kategoria in new[] { "GRA", "FILM", "SERIAL", "KSIAZKA", "MUZYKA" })
             {
                 ostatnieAktywnosci[kategoria] = await _context.Oceny
                     .AsNoTracking()

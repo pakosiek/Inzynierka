@@ -49,7 +49,7 @@ namespace Inzynierka.DataSeed
                 }
             }
 
-            string[] nazwyKategorii = { "FILM", "SERIAL", "KSIAZKA" };
+            string[] nazwyKategorii = { "FILM", "SERIAL", "KSIAZKA", "MUZYKA" };
             (string Kategoria, string Nazwa)[] gatunki =
             {
                 ("FILM", "Akcja"),
@@ -103,7 +103,22 @@ namespace Inzynierka.DataSeed
                 ("KSIAZKA", "Reportaż"),
                 ("KSIAZKA", "Romans"),
                 ("KSIAZKA", "Sci-Fi"),
-                ("KSIAZKA", "Thriller")
+                ("KSIAZKA", "Thriller"),
+
+                ("MUZYKA", "Pop"),
+                ("MUZYKA", "Rock"),
+                ("MUZYKA", "Hip-hop"),
+                ("MUZYKA", "R&B"),
+                ("MUZYKA", "Elektroniczna"),
+                ("MUZYKA", "Jazz"),
+                ("MUZYKA", "Klasyczna"),
+                ("MUZYKA", "Metal"),
+                ("MUZYKA", "Country"),
+                ("MUZYKA", "Soundtrack"),
+                ("MUZYKA", "Folk"),
+                ("MUZYKA", "Indie"),
+                ("MUZYKA", "Punk"),
+                ("MUZYKA", "Soul")
             };
             (string Kategoria, string Nazwa, string? DozwoloneWartosci)[] cechy =
             {
@@ -128,7 +143,14 @@ namespace Inzynierka.DataSeed
                 ("KSIAZKA", "Liczba stron", null),
                 ("KSIAZKA", "ISBN", null),
                 ("KSIAZKA", "Język", null),
-                ("KSIAZKA", "Seria", null)
+                ("KSIAZKA", "Seria", null),
+                ("MUZYKA", "Data premiery", null),
+                ("MUZYKA", "Wykonawca", null),
+                ("MUZYKA", "Album", null),
+                ("MUZYKA", "Wytwórnia", null),
+                ("MUZYKA", "Czas trwania", null),
+                ("MUZYKA", "Język", null),
+                ("MUZYKA", "Format", null)
             };
 
             var istniejaceKategorie = await context.Kategorie.ToListAsync();

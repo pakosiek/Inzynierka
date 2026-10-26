@@ -12,7 +12,7 @@ namespace Inzynierka.Controllers
     {
         private static readonly HashSet<string> KategoriePubliczne = new(StringComparer.OrdinalIgnoreCase)
         {
-            "GRA", "FILM", "SERIAL", "KSIAZKA"
+            "GRA", "FILM", "SERIAL", "KSIAZKA", "MUZYKA"
         };
 
         private readonly ApplicationDbContext _context;
@@ -181,6 +181,7 @@ namespace Inzynierka.Controllers
                 "GRA" => "Deweloper",
                 "FILM" => "Reżyser",
                 "KSIAZKA" => "Autor",
+                "MUZYKA" => "Wykonawca",
                 _ => "Twórca"
             };
 
@@ -295,6 +296,7 @@ namespace Inzynierka.Controllers
                 "GRA" => "Deweloper",
                 "FILM" => "Reżyser",
                 "KSIAZKA" => "Autor",
+                "MUZYKA" => "Wykonawca",
                 _ => "Twórca"
             };
 

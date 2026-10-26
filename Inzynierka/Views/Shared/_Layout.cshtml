@@ -33,7 +33,7 @@
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="GRA">Wyszukiwarka Gier</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="GRA">Top Gry</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="GRA" asp-route-rok="2026">Sezonowe Premiery</a></li>
-                                <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Ranking">Ranking postaci</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Ranking" asp-route-kategoria="GRA">Postacie z gier</a></li>
                             </ul>
                         </li>
 
@@ -45,6 +45,7 @@
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="FILM">Wyszukiwarka Filmów</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="FILM">Top Filmy</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="FILM">Premiery Kinowe</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Ranking" asp-route-kategoria="FILM">Postacie z filmów</a></li>
                             </ul>
                         </li>
 
@@ -56,6 +57,7 @@
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="SERIAL">Wyszukiwarka Seriali</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="SERIAL">Top Seriale</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="SERIAL">Nowe Sezony</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Ranking" asp-route-kategoria="SERIAL">Postacie z seriali</a></li>
                             </ul>
                         </li>
 
@@ -67,6 +69,18 @@
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="KSIAZKA">Wyszukiwarka książek</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="KSIAZKA">Top książki</a></li>
                                 <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="KSIAZKA">Nowości wydawnicze</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Postac" asp-action="Ranking" asp-route-kategoria="KSIAZKA">Postacie z książek</a></li>
+                            </ul>
+                        </li>
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-light fw-bold" href="#" id="muzykaDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Muzyka
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow" aria-labelledby="muzykaDropdown">
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Szukaj" asp-route-kategoria="MUZYKA">Wyszukiwarka muzyki</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Top" asp-route-kategoria="MUZYKA">Top muzyka</a></li>
+                                <li><a class="dropdown-item text-light" asp-controller="Katalog" asp-action="Sezonowe" asp-route-kategoria="MUZYKA">Nowości muzyczne</a></li>
                             </ul>
                         </li>
                     </ul>
