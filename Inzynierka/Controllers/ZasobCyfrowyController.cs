@@ -147,6 +147,7 @@ namespace Inzynierka.Controllers
 
             ViewBag.OcenaUzytkownika = 0;
             ViewBag.StatusUzytkownika = 0;
+            ViewBag.CzyNaLiscieUzytkownika = false;
 
             if (User.Identity?.IsAuthenticated == true)
             {
@@ -158,6 +159,7 @@ namespace Inzynierka.Controllers
                 {
                     ViewBag.OcenaUzytkownika = ocenaUsera.Wartosc;
                     ViewBag.StatusUzytkownika = ocenaUsera.Status;
+                    ViewBag.CzyNaLiscieUzytkownika = true;
                 }
             }
 

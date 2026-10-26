@@ -101,10 +101,25 @@
 
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <div class="d-flex align-items-center gap-2">
+                    @Html.AntiForgeryToken()
 
-                        @Html.AntiForgeryToken()
+                    <div id="add-to-list-panel" class="d-flex align-items-center gap-2 @(ViewBag.CzyNaLiscieUzytkownika == true ? "d-none" : "")">
+                        <button id="show-add-to-list-form" type="button" class="btn btn-primary btn-sm fw-bold" onclick="pokazFormularzDodaniaDoListy()">Dodaj do listy</button>
+                        <div id="add-to-list-form" class="d-none d-flex align-items-center gap-2">
+                            <select id="new-status-dropdown" class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" style="width: 150px;">
+                                <option value="" selected disabled>Wybierz status</option>
+                                <option value="1">W trakcie</option>
+                                <option value="2">Ukończone</option>
+                                <option value="3">Wstrzymane</option>
+                                <option value="4">Porzucone</option>
+                                <option value="5">Planowane</option>
+                            </select>
+                            <button type="button" class="btn btn-success btn-sm" onclick="dodajDoListy(@Model.Id)">Dodaj</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="anulujDodawanieDoListy()">Anuluj</button>
+                        </div>
+                    </div>
 
+                    <div id="active-list-panel" class="d-flex align-items-center gap-2 @(ViewBag.CzyNaLiscieUzytkownika == true ? "" : "d-none")">
                         <select id="status-dropdown" class="form-select form-select-sm bg-primary text-white border-primary fw-bold shadow-none" style="width: 150px; cursor: pointer;" onchange="wyslijDaneDoBiblioteki(@Model.Id)">
                             <option value="1" selected="@(ViewBag.StatusUzytkownika == 1 ? "selected" : null)">W trakcie</option>
                             <option value="2" selected="@(ViewBag.StatusUzytkownika == 2 ? "selected" : null)">Ukończone</option>
@@ -126,9 +141,9 @@
                             <option value="2" selected="@(ViewBag.OcenaUzytkownika == 2 ? "selected" : null)">2 - Okropne</option>
                             <option value="1" selected="@(ViewBag.OcenaUzytkownika == 1 ? "selected" : null)">1 - Beznadziejne</option>
                         </select>
-
-                        <span id="save-status" class="text-success small fw-bold ms-2" style="opacity: 0; transition: opacity 0.3s;">Zapisano ✓</span>
                     </div>
+
+                    <span id="save-status" class="text-success small fw-bold ms-2" style="opacity: 0; transition: opacity 0.3s;">Zapisano ✓</span>
                 }
 
                 <div class="ms-auto">
@@ -447,17 +462,42 @@
 
 @section Scripts {
     <script>
+        // Otwiera wybór statusu wymagany przed dodaniem zasobu do biblioteki.
+        function pokazFormularzDodaniaDoListy() {
+            document.getElementById('show-add-to-list-form').classList.add('d-none');
+            document.getElementById('add-to-list-form').classList.remove('d-none');
+            document.getElementById('new-status-dropdown').focus();
+        }
+
+        // Zamyka formularz dodawania i przywraca przycisk listy.
+        function anulujDodawanieDoListy() {
+            document.getElementById('add-to-list-form').classList.add('d-none');
+            document.getElementById('show-add-to-list-form').classList.remove('d-none');
+            document.getElementById('new-status-dropdown').value = '';
+        }
+
+        // Dodaje zasób do biblioteki dopiero po wybraniu przez użytkownika statusu.
+        function dodajDoListy(zasobId) {
+            var status = document.getElementById('new-status-dropdown').value;
+            if (!status) {
+                document.getElementById('new-status-dropdown').focus();
+                return;
+            }
+
+            wyslijDaneDoBiblioteki(zasobId, status, '0', true);
+        }
+
         // Zapisuje status i ocenę użytkownika bez przeładowania strony.
-        function wyslijDaneDoBiblioteki(zasobId) {
-            var status = document.getElementById('status-dropdown').value;
-            var ocena = document.getElementById('ocena-dropdown').value;
+        function wyslijDaneDoBiblioteki(zasobId, statusOverride, ocenaOverride, dodawanieDoListy) {
+            var status = statusOverride ?? document.getElementById('status-dropdown').value;
+            var ocena = ocenaOverride ?? document.getElementById('ocena-dropdown').value;
             var saveStatus = document.getElementById('save-status');
             var scoreContainer = document.getElementById('score-container');
             var statusBtn = document.getElementById('status-dropdown');
-            if(status !== "0") {
+            if(statusBtn && status !== "0") {
                 statusBtn.classList.remove('bg-primary', 'border-primary');
                 statusBtn.classList.add('bg-secondary', 'border-secondary', 'text-light');
-            } else {
+            } else if (statusBtn) {
                 statusBtn.classList.remove('bg-secondary', 'border-secondary', 'text-light');
                 statusBtn.classList.add('bg-primary', 'border-primary');
             }
@@ -476,9 +516,18 @@
                 },
                 body: `zasobId=${zasobId}&wartoscOceny=${ocena}&statusZasobu=${status}`
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) throw new Error('Nie udało się zapisać zmian na liście.');
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
+                    if (dodawanieDoListy) {
+                        document.getElementById('status-dropdown').value = status;
+                        document.getElementById('add-to-list-panel').classList.add('d-none');
+                        document.getElementById('active-list-panel').classList.remove('d-none');
+                    }
+
                     var wyswietlacz = document.getElementById('srednia-ocen-wyswietlacz');
                     wyswietlacz.innerText = data.nowaSrednia;
 

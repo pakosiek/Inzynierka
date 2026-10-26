@@ -86,24 +86,40 @@ namespace Inzynierka.Controllers
 
             // TODO: Dodać wybór konkretnych zasobów, do których użytkownik chce przypiąć tę samą postać.
             var ulubioneDane = await _context.UlubionePostacie
-                .Where(u => u.UzytkownikId == user.Id)
+                .Where(u => u.UzytkownikId == user.Id &&
+                            u.Postac.Status == StatusZasobu.Zatwierdzony)
                 .OrderByDescending(u => u.DataDodania)
                 .Select(u => new
                 {
                     Postac = u.Postac,
-                    KategoriaNazwa = _context.Set<PostacZasobu>()
-                        .Where(pz => pz.PostacId == u.PostacId)
-                        .Select(pz => pz.ZasobCyfrowy.Kategoria.Nazwa)
-                        .FirstOrDefault() ?? "Inne"
+                    u.PostacId
                 })
                 .ToListAsync();
 
-            var postaciePoKategoriach = ulubioneDane
-                .GroupBy(x => x.KategoriaNazwa)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Select(x => x.Postac).ToList()
-                );
+            var ulubionePostaciIds = ulubioneDane.Select(x => x.PostacId).ToArray();
+            var zatwierdzoneKategoriePostaci = await _context.PostacieZasobow
+                .Where(pz => ulubionePostaciIds.Contains(pz.PostacId) &&
+                             pz.StatusPrzypisania == StatusZasobu.Zatwierdzony &&
+                             !pz.CzyOczekujeNaUsuniecie &&
+                             pz.ZasobCyfrowy.Status == StatusZasobu.Zatwierdzony)
+                .Select(pz => new
+                {
+                    pz.PostacId,
+                    KategoriaNazwa = pz.ZasobCyfrowy.Kategoria.Nazwa
+                })
+                .Distinct()
+                .ToListAsync();
+
+            var kategoriePoPostaci = zatwierdzoneKategoriePostaci
+                .GroupBy(x => x.PostacId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.KategoriaNazwa).ToList());
+            var wpisyPostaciPoKategoriach = ulubioneDane
+                .SelectMany(x => kategoriePoPostaci.TryGetValue(x.PostacId, out var kategorie)
+                    ? kategorie.Select(kategoria => new { Kategoria = kategoria, x.Postac })
+                    : new[] { new { Kategoria = "Inne", x.Postac } });
+            var postaciePoKategoriach = wpisyPostaciPoKategoriach
+                .GroupBy(x => x.Kategoria)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.Postac).ToList());
 
             ViewBag.UlubionePostacie = postaciePoKategoriach;
 
