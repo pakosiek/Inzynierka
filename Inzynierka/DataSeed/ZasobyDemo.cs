@@ -1,6 +1,6 @@
 namespace Inzynierka.DataSeed;
 
-// Przykładowe pozycje katalogu używane do demonstracji filmów, seriali i książek.
+// Przykładowe pozycje katalogu używane do demonstracji filmów, seriali, książek i muzyki.
 public sealed record ZasobDemo(
     string Kategoria,
     string Tytul,
@@ -167,6 +167,28 @@ public sealed record ZasobDemo(
             "Pacjentka|Alex Michaelides|2019|Thriller",
             "Igrzyska śmierci|Suzanne Collins|2008|Przygodowa",
             "Złodziej pioruna|Rick Riordan|2005|Fantasy"
+        ])).Concat(Parsuj("MUZYKA", "muzyka",
+        [
+            "Bohemian Rhapsody|Queen|1975|Rock",
+            "Billie Jean|Michael Jackson|1982|Pop",
+            "Smells Like Teen Spirit|Nirvana|1991|Rock",
+            "Imagine|John Lennon|1971|Rock",
+            "Like a Rolling Stone|Bob Dylan|1965|Folk",
+            "Take On Me|a-ha|1985|Pop",
+            "Nothing Else Matters|Metallica|1991|Metal",
+            "Take Five|The Dave Brubeck Quartet|1959|Jazz",
+            "Clair de Lune|Claude Debussy|1905|Klasyczna",
+            "Crazy in Love|Beyoncé feat. Jay-Z|2003|R&B",
+            "Lose Yourself|Eminem|2002|Hip-hop",
+            "Get Lucky|Daft Punk|2013|Elektroniczna",
+            "Shape of You|Ed Sheeran|2017|Pop",
+            "Bad Guy|Billie Eilish|2019|Pop",
+            "Blinding Lights|The Weeknd|2019|Pop",
+            "HUMBLE.|Kendrick Lamar|2017|Hip-hop",
+            "Stayin' Alive|Bee Gees|1977|Disco",
+            "Bad Romance|Lady Gaga|2009|Pop",
+            "The Ecstasy of Gold|Ennio Morricone|1966|Soundtrack",
+            "One|U2|1991|Rock"
         ]));
     }
 

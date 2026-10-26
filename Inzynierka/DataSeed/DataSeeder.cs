@@ -115,6 +115,7 @@ namespace Inzynierka.DataSeed
                 ("MUZYKA", "Metal"),
                 ("MUZYKA", "Country"),
                 ("MUZYKA", "Soundtrack"),
+                ("MUZYKA", "Disco"),
                 ("MUZYKA", "Folk"),
                 ("MUZYKA", "Indie"),
                 ("MUZYKA", "Punk"),
@@ -209,6 +210,7 @@ namespace Inzynierka.DataSeed
             await context.SaveChangesAsync();
 
             await SeedujZasobyDemonstracyjne(context, serviceProvider);
+            await SeedujPostacieDemonstracyjne(context);
             await SeedujOcenyDemonstracyjne(context);
         }
 
@@ -293,6 +295,7 @@ namespace Inzynierka.DataSeed
                 {
                     "FILM" => "Reżyser",
                     "SERIAL" => "Twórca",
+                    "MUZYKA" => "Wykonawca",
                     _ => "Autor"
                 };
                 DodajCeche(zasob, nazwaCechyTworcy, demo.Tworca, kategoriaId, identyfikatoryCech);
@@ -303,9 +306,96 @@ namespace Inzynierka.DataSeed
             await context.SaveChangesAsync();
         }
 
+        // Tworzy zatwierdzone postacie demo i wiąże je z zasobami, które istnieją w katalogu.
+        private static async Task SeedujPostacieDemonstracyjne(ApplicationDbContext context)
+        {
+            var przypisaniaDemo = PrzypisaniePostaciDemo.Pobierz();
+            var zasoby = await context.ZasobyCyfrowe
+                .Where(z => z.Status == StatusZasobu.Zatwierdzony)
+                .Select(z => new { z.Id, z.Kategoria.Nazwa, z.Tytul })
+                .ToListAsync();
+            var zasobyPoKluczu = zasoby
+                .GroupBy(z => KluczZasobu(z.Nazwa, z.Tytul), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+            var pasujacePrzypisania = przypisaniaDemo
+                .Where(p => zasobyPoKluczu.ContainsKey(KluczZasobu(p.Kategoria, p.TytulZasobu)))
+                .ToList();
+
+            if (pasujacePrzypisania.Count == 0)
+                return;
+
+            var nazwyPostaci = pasujacePrzypisania
+                .Select(p => p.NazwaPostaci)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var istniejacePostacie = await context.Postacie
+                .Where(p => nazwyPostaci.Contains(p.ImieINazwisko))
+                .ToListAsync();
+            var zajeteNazwy = istniejacePostacie
+                .Select(p => p.ImieINazwisko)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var nazwa in nazwyPostaci)
+            {
+                if (zajeteNazwy.Add(nazwa))
+                {
+                    context.Postacie.Add(new Postac
+                    {
+                        ImieINazwisko = nazwa,
+                        Status = StatusZasobu.Zatwierdzony
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+
+            var postaciePoNazwie = await context.Postacie
+                .Where(p => nazwyPostaci.Contains(p.ImieINazwisko) &&
+                            p.Status == StatusZasobu.Zatwierdzony)
+                .ToListAsync();
+            var idPostaciPoNazwie = postaciePoNazwie
+                .GroupBy(p => p.ImieINazwisko, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+            var idZasobow = pasujacePrzypisania
+                .Select(p => zasobyPoKluczu[KluczZasobu(p.Kategoria, p.TytulZasobu)])
+                .Distinct()
+                .ToArray();
+            var istniejaceRelacje = await context.PostacieZasobow
+                .Where(pz => idZasobow.Contains(pz.ZasobCyfrowyId) &&
+                             nazwyPostaci.Contains(pz.Postac.ImieINazwisko))
+                .Select(pz => new { pz.ZasobCyfrowyId, pz.PostacId })
+                .ToListAsync();
+            var kluczeRelacji = istniejaceRelacje
+                .Select(pz => $"{pz.ZasobCyfrowyId}\u001f{pz.PostacId}")
+                .ToHashSet(StringComparer.Ordinal);
+
+            foreach (var przypisanie in pasujacePrzypisania)
+            {
+                if (!idPostaciPoNazwie.TryGetValue(przypisanie.NazwaPostaci, out var postacId))
+                    continue;
+
+                var zasobId = zasobyPoKluczu[KluczZasobu(przypisanie.Kategoria, przypisanie.TytulZasobu)];
+                if (!kluczeRelacji.Add($"{zasobId}\u001f{postacId}"))
+                    continue;
+
+                context.PostacieZasobow.Add(new PostacZasobu
+                {
+                    ZasobCyfrowyId = zasobId,
+                    PostacId = postacId,
+                    Rola = przypisanie.Rola,
+                    StatusPrzypisania = StatusZasobu.Zatwierdzony
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        private static string KluczZasobu(string kategoria, string tytul) =>
+            $"{kategoria}\u001f{tytul}";
+
         private static async Task SeedujOcenyDemonstracyjne(ApplicationDbContext context)
         {
-            var kategorieDemo = new[] { "FILM", "SERIAL", "KSIAZKA" };
+            var kategorieDemo = new[] { "FILM", "SERIAL", "KSIAZKA", "MUZYKA" };
             var identyfikatoryKategorii = await context.Kategorie
                 .Where(k => kategorieDemo.Contains(k.Nazwa))
                 .ToDictionaryAsync(k => k.Nazwa, k => k.KategoriaId, StringComparer.OrdinalIgnoreCase);
@@ -436,6 +526,7 @@ namespace Inzynierka.DataSeed
             {
                 "FILM" => ("#101827", "#6d2038", "#f3bd69", "FILM DEMO"),
                 "SERIAL" => ("#0b2633", "#28566a", "#f2a65a", "SERIAL DEMO"),
+                "MUZYKA" => ("#19152e", "#523b73", "#6ce5c1", "MUZYKA DEMO"),
                 _ => ("#201b2c", "#65445e", "#e9c87a", "KSIĄŻKA DEMO")
             };
 
