@@ -17,8 +17,7 @@
                 <a class="navbar-brand fw-bold text-primary fs-4" asp-area="" asp-controller="Home" asp-action="Index">
                     MojaBiblioteka
                 </a>
-                @* Puste miejsce przeznaczone na własne logo serwisu. *@
-                <span class="navbar-logo-placeholder" aria-hidden="true"></span>
+                <img src="~/images/logo.webp" alt="Logo MojaBiblioteka" class="navbar-logo-placeholder" />
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -146,8 +145,8 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
+    <footer class="border-top footer text-muted text-start">
+        <div class="container text-start">
             &copy; 2026 - Inzynierka - <a asp-area="" asp-controller="Home" asp-action="Privacy">Polityka prywatności</a>
         </div>
     </footer>
