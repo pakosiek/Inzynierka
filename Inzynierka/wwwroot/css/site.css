@@ -22,33 +22,37 @@ body {
 }
 
 .home-brand-hero {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(1.25rem, 4vw, 3rem);
   max-width: 1050px;
-  min-height: 250px;
+  min-height: 280px;
   margin-right: auto;
   margin-left: auto;
-  padding: clamp(1.25rem, 4vw, 2.5rem);
-  background: linear-gradient(120deg, rgba(13, 202, 240, .09), rgba(33, 37, 41, .96) 58%, rgba(13, 110, 253, .10));
-  border: 1px solid rgba(108, 117, 125, .55);
-  border-radius: 1rem;
-  box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .18);
+  padding: 2rem 1rem;
+  overflow: hidden;
 }
 
 .home-brand-logo {
   display: block;
-  flex: 0 0 auto;
-  width: clamp(150px, 22vw, 230px);
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 4%;
+  width: clamp(260px, 38vw, 440px);
   height: auto;
-  border: 1px solid rgba(13, 202, 240, .25);
-  border-radius: .75rem;
-  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .25);
+  opacity: .22;
+  mix-blend-mode: screen;
+  transform: translateY(-50%);
 }
 
 .home-brand-copy {
-  max-width: 620px;
+  position: relative;
+  z-index: 1;
+  max-width: 760px;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .8);
 }
 
 .home-brand-label {
@@ -63,8 +67,14 @@ body {
 
 @media (max-width: 767.98px) {
   .home-brand-hero {
-    flex-direction: column;
-    text-align: center;
+    min-height: 250px;
+  }
+
+  .home-brand-logo {
+    right: 50%;
+    width: min(390px, 85vw);
+    opacity: .16;
+    transform: translate(50%, -50%);
   }
 }
 
