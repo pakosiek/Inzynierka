@@ -129,11 +129,7 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
-    var poweruser = await userManager.FindByEmailAsync("damian.pakosinski@gmail.com");
-    if (poweruser != null && !await userManager.IsInRoleAsync(poweruser, "Admin"))
-    {
-        await userManager.AddToRoleAsync(poweruser, "Admin");
-    }
+    
 }
 
 app.Run();
