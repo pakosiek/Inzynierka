@@ -22,59 +22,37 @@ body {
 }
 
 .home-brand-hero {
-  position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 34%);
   align-items: center;
-  justify-content: center;
-  max-width: 1050px;
+  gap: 2rem;
   min-height: 280px;
-  margin-right: auto;
-  margin-left: auto;
-  padding: 2rem 1rem;
-  overflow: hidden;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
 }
 
 .home-brand-logo {
   display: block;
-  position: absolute;
-  z-index: 0;
-  top: 50%;
-  right: 4%;
-  width: clamp(260px, 38vw, 440px);
+  width: 100%;
+  max-width: 350px;
+  justify-self: end;
   height: auto;
-  opacity: .22;
-  mix-blend-mode: screen;
-  transform: translateY(-50%);
 }
 
 .home-brand-copy {
-  position: relative;
-  z-index: 1;
-  max-width: 760px;
-  text-align: center;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, .8);
-}
-
-.home-brand-label {
-  display: inline-block;
-  margin-bottom: .5rem;
-  color: #39c5f3;
-  font-size: .8rem;
-  font-weight: 700;
-  letter-spacing: .14em;
-  text-transform: uppercase;
+  text-align: left;
 }
 
 @media (max-width: 767.98px) {
   .home-brand-hero {
-    min-height: 250px;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    min-height: 0;
   }
 
   .home-brand-logo {
-    right: 50%;
-    width: min(390px, 85vw);
-    opacity: .16;
-    transform: translate(50%, -50%);
+    width: min(280px, 80%);
+    justify-self: center;
   }
 }
 
