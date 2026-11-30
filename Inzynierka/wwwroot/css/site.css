@@ -21,32 +21,51 @@ body {
   margin-bottom: 60px;
 }
 
-.brand-wordmark {
-  display: inline-flex;
+.home-brand-hero {
+  display: flex;
   align-items: center;
-  margin-right: .75rem;
-  color: #f8f9fa;
-  font-size: 1.5rem;
-  letter-spacing: -.04em;
-  white-space: nowrap;
-  text-decoration: none;
+  justify-content: center;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  max-width: 1050px;
+  min-height: 250px;
+  margin-right: auto;
+  margin-left: auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: linear-gradient(120deg, rgba(13, 202, 240, .09), rgba(33, 37, 41, .96) 58%, rgba(13, 110, 253, .10));
+  border: 1px solid rgba(108, 117, 125, .55);
+  border-radius: 1rem;
+  box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .18);
 }
 
-.brand-wordmark-accent {
-  color: #258cfb;
-}
-
-.navbar-logo-placeholder {
+.home-brand-logo {
   display: block;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  margin-right: .9rem;
-  padding: 3px;
-  object-fit: contain;
-  background-color: rgba(255, 255, 255, .035);
-  border: 1px solid rgba(13, 202, 240, .28);
-  border-radius: 8px;
+  flex: 0 0 auto;
+  width: clamp(150px, 22vw, 230px);
+  height: auto;
+  border: 1px solid rgba(13, 202, 240, .25);
+  border-radius: .75rem;
+  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .25);
+}
+
+.home-brand-copy {
+  max-width: 620px;
+}
+
+.home-brand-label {
+  display: inline-block;
+  margin-bottom: .5rem;
+  color: #39c5f3;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 767.98px) {
+  .home-brand-hero {
+    flex-direction: column;
+    text-align: center;
+  }
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
