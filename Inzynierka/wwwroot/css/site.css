@@ -21,12 +21,32 @@ body {
   margin-bottom: 60px;
 }
 
+.brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  margin-right: .75rem;
+  color: #f8f9fa;
+  font-size: 1.5rem;
+  letter-spacing: -.04em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.brand-wordmark-accent {
+  color: #258cfb;
+}
+
 .navbar-logo-placeholder {
-  display: inline-block;
-  flex: 0 0 48px;
-  width: 48px;
-  height: 40px;
-  margin-right: .5rem;
+  display: block;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin-right: .9rem;
+  padding: 3px;
+  object-fit: contain;
+  background-color: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(13, 202, 240, .28);
+  border-radius: 8px;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
