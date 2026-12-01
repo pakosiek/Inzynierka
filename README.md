@@ -69,6 +69,7 @@ Example setup in PowerShell:
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=mojabiblioteka;Username=postgres;Password=postgres"
+```
 
 ### Start the application
 
@@ -83,9 +84,8 @@ The application will print its local address in the terminal. On startup, databa
 
 When starting with an empty database, a default administrator account is created automatically:
 
-Email: admin@mojabiblioteka.local
-
-Password: Admin123!
+- **Email:** `admin@mojabiblioteka.local`
+- **Password:** `Admin123!`
 
 ## Project structure
 
