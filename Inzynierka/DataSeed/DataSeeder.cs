@@ -49,9 +49,29 @@ namespace Inzynierka.DataSeed
                 }
             }
 
-            string[] nazwyKategorii = { "FILM", "SERIAL", "KSIAZKA", "MUZYKA" };
+            string[] nazwyKategorii = { "GRA", "FILM", "SERIAL", "KSIAZKA", "MUZYKA" };
             (string Kategoria, string Nazwa)[] gatunki =
             {
+                ("GRA", "Action RPG"),
+                ("GRA", "Action-Adventure"),
+                ("GRA", "Bijatyka"),
+                ("GRA", "Hack and slash"),
+                ("GRA", "Horror"),
+                ("GRA", "Indie"),
+                ("GRA", "JRPG"),
+                ("GRA", "MMORPG"),
+                ("GRA", "Platformówka 3D"),
+                ("GRA", "Przygodowa"),
+                ("GRA", "Roguelike"),
+                ("GRA", "RPG"),
+                ("GRA", "Sandbox"),
+                ("GRA", "Strategia czasu rzeczywistego (RTS)"),
+                ("GRA", "Strategia turowa (TBS)"),
+                ("GRA", "Strzelanka (FPS)"),
+                ("GRA", "Strzelanka (TPS)"),
+                ("GRA", "Survival"),
+                ("GRA", "Symulacja"),
+                ("GRA", "Wyścigi zręcznościowe"),
                 ("FILM", "Akcja"),
                 ("FILM", "Animacja"),
                 ("FILM", "Biograficzny"),
@@ -123,6 +143,13 @@ namespace Inzynierka.DataSeed
             };
             (string Kategoria, string Nazwa, string? DozwoloneWartosci)[] cechy =
             {
+                ("GRA", "Data premiery", null),
+                ("GRA", "Deweloper", null),
+                ("GRA", "Platforma", null),
+                ("GRA", "Tryb gry", null),
+                ("GRA", "Klasyfikacja wiekowa", null),
+                ("GRA", "Polska wersja językowa", null),
+                ("GRA", "Model biznesowy", null),
                 ("FILM", "Data premiery", null),
                 ("FILM", "Reżyser", null),
                 ("FILM", "Scenariusz", null),
@@ -309,6 +336,7 @@ namespace Inzynierka.DataSeed
                 DodajCeche(zasob, "Data premiery", wartoscDatyPremiery, kategoriaId, identyfikatoryCech);
                 var nazwaCechyTworcy = demo.Kategoria switch
                 {
+                    "GRA" => "Deweloper",
                     "FILM" => "Reżyser",
                     "SERIAL" => "Twórca",
                     "MUZYKA" => "Wykonawca",
@@ -541,6 +569,7 @@ namespace Inzynierka.DataSeed
         {
             var (kolorPoczatkowy, kolorKonca, kolorAkcentu, etykieta) = demo.Kategoria switch
             {
+                "GRA" => ("#0f1c2e", "#1f4e5f", "#5ce1e6", "GRA DEMO"),
                 "FILM" => ("#101827", "#6d2038", "#f3bd69", "FILM DEMO"),
                 "SERIAL" => ("#0b2633", "#28566a", "#f2a65a", "SERIAL DEMO"),
                 "MUZYKA" => ("#19152e", "#523b73", "#6ce5c1", "MUZYKA DEMO"),

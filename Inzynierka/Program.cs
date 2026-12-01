@@ -111,25 +111,42 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
-// Aktualizuje schemat bazy, tworzy wymagane role i nadaje rolę administratora wskazanemu kontu.
+// Aktualizuje schemat bazy, tworzy wymagane role oraz konto systemowe na potrzeby danych demo.
 using (var scope = app.Services.CreateScope())
 {
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-    scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+    await dbContext.Database.MigrateAsync();
 
     string[] roleNames = { "Admin", "User" };
     foreach (var roleName in roleNames)
     {
-        var roleExist = await roleManager.RoleExistsAsync(roleName);
-        if (!roleExist)
+        if (!await roleManager.RoleExistsAsync(roleName))
         {
             await roleManager.CreateAsync(new IdentityRole(roleName));
         }
     }
 
-    
+    // Jeśli baza jest całkowicie pusta, tworzy konto techniczne, aby DataSeeder mógł przypisać do niego zasoby.
+    if (!await userManager.Users.AnyAsync())
+    {
+        var adminUser = new ApplicationUser
+        {
+            UserName = "admin@mojabiblioteka.local",
+            Email = "admin@mojabiblioteka.local",
+            EmailConfirmed = true,
+            Pseudonim = "Administrator"
+        };
+
+        var result = await userManager.CreateAsync(adminUser, "Admin123!");
+        if (result.Succeeded)
+        {
+            await userManager.AddToRoleAsync(adminUser, "Admin");
+        }
+    }
 }
+
 
 app.Run();

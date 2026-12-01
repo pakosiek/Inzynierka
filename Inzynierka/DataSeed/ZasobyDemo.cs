@@ -12,7 +12,18 @@ public sealed record ZasobDemo(
 {
     public static IEnumerable<ZasobDemo> Pobierz()
     {
-        return Parsuj("FILM", "film",
+        return Parsuj("GRA", "gra",
+        [
+            "Wiedźmin 3: Dziki Gon|CD Projekt Red|2015|Action RPG",
+            "Baldur's Gate 3|Larian Studios|2023|RPG",
+            "Elden Ring|FromSoftware|2022|Action RPG",
+            "Clair Obscur: Expedition 33|Sandfall Interactive|2025|RPG",
+            "Grand Theft Auto V|Rockstar North|2013|Action-Adventure",
+            "World of Warcraft: The War Within|Blizzard Entertainment|2024|MMORPG",
+            "Valorant|Riot Games|2020|Strzelanka (FPS)",
+            "The Legend of Zelda: Breath of the Wild|Nintendo EPD|2017|Action-Adventure",
+            "Minecraft|Mojang Studios|2011|Sandbox"
+        ]).Concat(Parsuj("FILM", "film",
         [
             "Skazani na Shawshank|Frank Darabont|1994|Dramat",
             "Ojciec chrzestny|Francis Ford Coppola|1972|Dramat",
@@ -190,7 +201,7 @@ public sealed record ZasobDemo(
             "Bad Romance|Lady Gaga|2009|Pop",
             "The Ecstasy of Gold|Ennio Morricone|1966|Soundtrack",
             "One|U2|1991|Rock"
-        ]));
+        ])));
     }
 
     private static IEnumerable<ZasobDemo> Parsuj(string kategoria, string prefiks, string[] dane)
