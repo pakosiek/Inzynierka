@@ -53,8 +53,6 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 
 var app = builder.Build();
 
-// Uzupełnia słownik kategorii i podstawowe cechy, jeśli nie zostały wcześniej dodane.
-await DataSeeder.InitializeAsync(app.Services);
 
 app.UseRequestLocalization();
 
@@ -148,5 +146,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// Uzupełnia słownik kategorii, podstawowe cechy oraz dane demonstracyjne.
+await DataSeeder.InitializeAsync(app.Services);
 
 app.Run();
