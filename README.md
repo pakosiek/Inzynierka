@@ -82,10 +82,7 @@ dotnet run --project Inzynierka/Inzynierka.csproj
 
 The application will print its local address in the terminal. On startup, database migrations are applied automatically and the data seeder populates categories, sample catalog entries, and character relationships.
 
-When starting with an empty database, a default administrator account is created automatically:
-
-- **Email:** `admin@mojabiblioteka.local`
-- **Password:** `Admin123!`
+On first startup, the application creates a local administrator account for development. Configure a unique password before running the application. Do not use the development account in a deployed environment.
 
 ## Project structure
 
